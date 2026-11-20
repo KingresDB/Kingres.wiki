@@ -56,6 +56,28 @@ SELECT kingres.alter_distributed_table('orders', colocate_with => 'none');
 
 These four functions are built and not reviewed yet.
 
+## Function reference of the lifecycle
+
+From `kingres_shard--0.7.sql`. All run on the map group primary as a superuser, except `table_change_report`, which runs on any node that has the catalog.
+
+| Function | Arguments | Purpose |
+|---|---|---|
+| `table_change_report` | `kind text, relation regclass, options jsonb DEFAULT '{}'` | What prevents a change (blocker), what it would not carry (warning), what is good to know (note). |
+| `create_distributed_table` | `relation regclass, dist_column name, colocate_with regclass DEFAULT NULL, bucket_count int DEFAULT NULL` | Blocking form. |
+| `create_reference_table` | `relation regclass` | Blocking form. |
+| `create_distributed_table_concurrently` | same as `create_distributed_table` | Online form; returns the operation id. |
+| `create_reference_table_concurrently` | `relation regclass` | Online form; returns the operation id. |
+| `undistribute_table` | `relation regclass, cascade_via_foreign_keys bool DEFAULT false, target_group int DEFAULT NULL` | Back to an ordinary table. |
+| `undistribute_table_concurrently` | same | Online form. |
+| `alter_distributed_table` | `relation regclass, distribution_column name DEFAULT NULL, bucket_count int DEFAULT NULL, colocate_with text DEFAULT NULL, cascade_to_colocated bool DEFAULT false` | Changes the distribution column, bucket count or colocation. |
+| `alter_distributed_table_concurrently` | same | Online form for one table; returns the operation id (NULL when only the catalog changed). |
+| `begin_table_operation`, `table_operation_advance` | `kind text, relation regclass, options jsonb` and `op_id bigint, to_phase text, timeout_ms int DEFAULT NULL` | The steps of an online operation: check, claim and record it; run it to the end of a phase. The `_concurrently` functions call them. |
+| `cancel_table_operation` | `op_id bigint` | Undoes an online operation that has not switched. |
+| `resume_table_operations` | none | Undoes operations whose session is gone and that did not switch, finishes those that switched; returns how many. |
+| `cleanup_table_operations` | `force bool DEFAULT false` | Drops the old copies of replaced tables whose time has come; returns how many. |
+
+Views: `kingres.table_operations` (progress of the operations; readable by `pg_monitor`) and `kingres.partitions`. `kingres.check_cluster()` also reports leftovers of table operations.
+
 ## Upgrade note
 
 Load the new library on every node, then run `ALTER EXTENSION kingres_shard UPDATE` on every node. Until a node is updated, `create_distributed_table` and `create_reference_table` refuse to run, and the version handshake names the node that is behind.

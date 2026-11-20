@@ -21,18 +21,54 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 The exact state of every phase, with links to the design documents and to the review reports, is on [[Status and Roadmap]]. This wiki states open findings plainly; where it says a part is unreviewed, it is.
 
+## Map of the documentation
+
+The wiki follows the standard documentation set. The sidebar groups the same pages.
+
+### 1. Product documentation
+
+| Page | Content |
+|---|---|
+| [[Product Overview and Features]] | What exists and what is planned, by component and phase |
+| [[Status and Roadmap]] | The phase table, with the state of every review |
+| [[User Guide]] | SQL usage of every extension, with worked examples; details in [[Sharding]], [[Sharding Query Pushdown]], [[Sharding Table Lifecycle]], [[Ledger]], [[The Verifier]] and [[Analytics Extensions]] |
+| [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]] |
+| [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
+| [[Web Console]] | A guide to every page of the console |
+| [[Limitations and Known Issues]] | Open findings and stated limits |
+| [[Release Notes]] | Unreleased; what has been built, by date |
+
+### 2. Architecture (arc42, with C4 diagrams)
+
+[[Architecture]] is the entry and the map. The chapters are [[Architecture Introduction and Goals]], [[Architecture Constraints]], [[Architecture System Context]], [[Architecture Containers]], [[Architecture Components]], [[Architecture Runtime Views Sharding]], [[Architecture Runtime Views Availability and Ledger]], [[Architecture Deployment]], [[Architecture Crosscutting Concepts]] (with [[Security Model]]), [[Architecture Decisions]], [[Architecture Quality Requirements]] and [[Architecture Risks and Technical Debt]]. The platform view and the capability map are in [[Enterprise Architecture]].
+
+### 3. Data architecture
+
+[[Data Architecture]] is the entry. The models are [[Data Model Sharding]], [[Data Model Ledger]], [[Data Model System Database]] and [[Data Model Analytics]]. Then [[Data Lifecycle]], [[Backup Restore and PITR]], [[Data Security]] and [[Data Quality and Integrity]].
+
+### 4. Development documentation
+
+[[Building from Source]], [[Development and Testing]], [[Repository Layout]], [[Coding Standards]], [[Branching and Synchronisation]], [[Testing Strategy]], [[Review Process]], [[Release Process]] and [[Contributing]].
+
+### 5. Operations
+
+[[Operations]] is the entry. [[Installing and Packaging]], [[Upgrades]], [[Backup Restore and PITR]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
+
+### 6. Glossary and FAQ
+
+[[Glossary]] and [[FAQ]].
+
 ## Where to start
 
 | You want to | Read |
 |---|---|
+| Know what KingresDB is and what is built | [[Product Overview and Features]] |
 | Understand the design | [[Architecture]], then [[Glossary]] |
-| See what is done and what is open | [[Status and Roadmap]] |
+| Try SQL on the extensions | [[User Guide]] |
 | Build it | [[Building from Source]] |
 | Install a package or run a container | [[Installing and Packaging]] |
-| Create a distributed table | [[Sharding]] |
-| Use the ledger | [[Ledger]] and [[The Verifier]] |
-| Run and configure a cluster | [[Control Plane and REST API]], [[Configuration]], [[Web Console]] |
-| Understand the security design | [[Security Model]] |
+| Run and configure a cluster | [[Administrator Guide]] and [[Operations]] |
+| Fix a problem | [[Troubleshooting]] and [[Runbooks]] |
 | Work on the code | [[Development and Testing]] and [[Contributing]] |
 | Find a quick answer | [[FAQ]] |
 

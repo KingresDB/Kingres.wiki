@@ -83,6 +83,61 @@ Requirements: `wal_level = logical` on every node, room in `max_replication_slot
 
 Limits: one bucket per call; no splitting; a move does not change the bucket count (`alter_distributed_table` does, see [[Sharding Table Lifecycle]]). Several moves at once, a strategy by disk size and draining a server in the control plane are phase 10, designed and not implemented.
 
+## SQL function reference
+
+Functions of `kingres_shard` 0.7 in schema `kingres`, from the install script and the "SQL interface" section of the README. Names that start with `internal_` are used by the extension and the control plane and are not listed. Unless a row says otherwise, a function is for superusers and runs on the map group primary. Functions of the table lifecycle are in the table on [[Sharding Table Lifecycle]].
+
+| Function | Arguments | Purpose |
+|---|---|---|
+| `version` | none | The KingresDB product version (text). |
+| `init_cluster` | `host text, port int` | Registers this node as node 1 of group 0. |
+| `add_node` | `host text, port int, group_id int DEFAULT NULL, role text DEFAULT 'primary'` | Registers a node (a new group when `group_id` is null) and copies the catalog and tables to it in one two-phase transaction; a `standby` is only registered and must name the group of its primary. Returns the node id. |
+| `remove_node` | `node_id int` | Unregisters a node whose group owns no buckets (a primary that has standbys: not before them). |
+| `sync_catalog` | none | Pushes the catalog to every active primary node, atomically. |
+| `create_distributed_table` | `relation regclass, dist_column name, colocate_with regclass DEFAULT NULL, bucket_count int DEFAULT NULL` | Distributes a table, empty or not. |
+| `create_reference_table` | `relation regclass` | Makes a table a reference table on every node. |
+| `bucket_for` | `relation regclass, value anyelement` or `colocation_id int, value anyelement` | The bucket of a key (int). |
+| `set_node_property` | `node_id int, should_have_shards bool` | Whether a node accepts buckets; `false` makes the rebalance plan drain its group. |
+| `rebalance_plan` | `max_moves int DEFAULT NULL` | The moves that even out the buckets per shard group, in order; changes nothing. |
+| `move_bucket` | `colocation_id int, bucket int, target_group int` | Moves one bucket with logical replication; returns the id of the move. |
+| `resume_bucket_moves` | none | Undoes moves interrupted before the switch and finishes those that switched; returns how many it resolved. |
+| `cancel_bucket_move` | `move_id bigint` | Stops a move that has not reached the switch and undoes it. |
+| `cleanup_moved_buckets` | `force bool DEFAULT false` | Drops the old tables of moves whose `move_cleanup_delay` is over (all with `force`). |
+| `check_cluster` | `p_prepared_older_than interval DEFAULT '5 minutes'` | One row per inconsistency of the cluster (catalogs, partitions against the bucket map, leftovers of moves and table operations, old prepared transactions); no row when consistent. |
+| `recover_prepared_transactions` | none | Commits or rolls back the prepared transactions this node originated; returns how many. Not on a standby. |
+| `detect_distributed_deadlocks` | none | One pass of the deadlock detector (the recovery worker runs it); returns the number of transactions cancelled. |
+| `rotate_secret` | none | Replaces the secret behind the tokens of node-to-node sessions on every active primary; refused while a distributed transaction is prepared. |
+| `create_restore_point` | `name text` | A restore point on every primary with no distributed transaction half way through its commit. |
+| `promote_node` | `node_id int` | After a standby was promoted in PostgreSQL, makes it the primary of its group in the catalog; returns jsonb. See [[High Availability]]. |
+| `promote_map_group_without_majority` | `node_id int, acknowledgement text` | The operator's way out when the majority rule refuses for ever; needs an exact acknowledgement text given in the README. See [[High Availability]]. |
+| `standby_status`, `standby_name_matches`, `switchover_mark`, `switchover_replayed`, `switchover_verify` | see the README | Standby state and the proof of a planned switchover. See [[High Availability]]. |
+| `forget_dropped_tables` | none | Removes catalog rows of dropped distributed tables. |
+
+Views: `kingres.nodes` (the node table plus `is_local`), `kingres.buckets` (every bucket with its group, owning node, state and partition size), `kingres.bucket_move_status`, `kingres.catalog_status` (catalog term and whether this node was superseded), `kingres.partitions`, `kingres.table_operations`.
+
+## Error codes (SQLSTATE)
+
+The error codes of the extension are in the class `KS`. The README table gives the action of the caller for each; the main ones:
+
+| SQLSTATE | Meaning | What to do |
+|---|---|---|
+| `KS001` | stale bucket map (also a failover of a group during a read) | Repeat the statement. |
+| `KS002` | the sender's catalog is superseded by a newer catalog term | Stop sending from that node; `sync_catalog()` brings it up to date. |
+| `KS004` | a bucket move gave up waiting for its switch | The move goes back to catching up by itself. |
+| `KS005` | a participant could not get its own standby to confirm durability | Fix that node's standby list or standby, repeat; nothing was committed. |
+| `KS006` | a planned switchover cannot be proven loss-free | Treat the promotion as a failover. |
+| `KS007` | a node accepted the session and did not answer one statement within `node_timeout` | Do not repeat against that node: probe it, fence or restart it. |
+| `KS008` | another call that changes the catalog is running on this node | Nothing was changed; repeat later. |
+| `KS009` | the node cannot commit: its synchronous standbys do not confirm | Fix the list or the standby, repeat. |
+| `KS010` | the call went to the wrong node (not the map group primary, a superseded one, and so on) | Send it where the message says. |
+| `KS011` | the node to promote is still in recovery | Promote it in PostgreSQL first, repeat. |
+| `KS012` | promoting would not be safe (a newer catalog term, or only a minority reachable) | Not a retry: a decision of the operator. |
+| `KS013` | distributed transactions are in doubt | Run recovery, wait until `check_cluster()` shows none, repeat. |
+| `KS014` | two nodes hold cluster secrets that do not match | Not a retry; the README says how to tell which node is behind. |
+| `KS015` | the call took longer than `kingres_shard.control_call_timeout` as a whole | Repeat with a longer or no limit; it does not say a node is dead. |
+
+`KS003` is not used. A distributed deadlock victim gets `40P01`. See [[Troubleshooting]].
+
 ## Settings
 
 Settings that exist in the source (prefix `kingres_shard.`; the README of the extension gives the meaning of each):

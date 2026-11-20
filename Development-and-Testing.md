@@ -15,6 +15,8 @@ From [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/d
 
 ## Test layers
 
+The strategy behind the layers is on [[Testing Strategy]].
+
 | Layer | Tool | Where |
 |---|---|---|
 | Extension, single server (SQL interface, error codes, GUCs, upgrade) | pg_regress | `contrib/kingres_*/sql/` and `expected/` |
@@ -86,21 +88,19 @@ New C code is formatted with the tree's `pgindent`, using `src/tools/pgindent/ty
 
 A change is done when: it has tests at the right layer and the relevant suites pass locally; the formatters and linters pass; the documentation is updated; any change to an upstream file has a row in the core-patches register; and a dated entry in the work log records what was done, how it was verified and what is still open.
 
-## Independent reviews
+## Reviews, mutants, fuzzing
 
-A large part of the work is checked by independent reviews, each written as a report in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). A review reads the code against its design, compares generated statements with a single node, injects faults, and tries to break the claims in the README. Findings are graded (critical, high, medium, low), fixed with a test that fails without the fix, and the fixes are reviewed again in a later round. The README says plainly which fixes have not been reviewed yet. See [[Status and Roadmap]] for the state.
+Independent reviews, one-line mutants, fuzzing of the verifier and comparison of generated statements with a single node are part of how the project is checked, not of a pipeline. They are described on [[Review Process]] and [[Testing Strategy]]; the reports are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). The state of the reviews is on [[Status and Roadmap]] and [[Limitations and Known Issues]].
 
-## Mutants
+## Shared machines and resources
 
-To check that a test really tests the fix, a reviewer or the author applies a one-line mutant (the fix removed or a condition changed) and requires the test to fail. The reports list the mutants of a round; for example the review of the failover fixes lists which tests fail for their one-line mutants. A test that passes with the fix removed is a finding.
+- The control plane's integration script takes a system-wide Windows mutex, so runs by several people or agents on one machine queue behind each other ([[Testing Strategy]]). A review may report that a cluster test was not run because the mutex was held.
+- On Windows with WSL, a full disk on C: stops WSL: check free space before runs, clean scratch areas and cap fuzzers.
+- Each test run or agent uses its own private copy of a PostgreSQL installation, because `ext.sh` installs extensions into the installation it is given.
 
-## Fuzzing and generated comparison
+## Where to go next
 
-The sharding reviews compare thousands of generated statements with a single node on both majors; the verifier is fuzzed and tested with single-bit changes of bundles; the Ed25519 checks are compared against an independent model. These runs are described in the reports; they are part of the review, not of a CI pipeline.
-
-## Resource cautions
-
-On Windows with WSL, a full disk on C: stops WSL; check free space before runs, clean scratch areas, and cap fuzzers. Each test run or agent should use its own private copy of a PostgreSQL installation, because `ext.sh` installs extensions into the installation it is given.
+[[Repository Layout]] (where code goes), [[Coding Standards]], [[Branching and Synchronisation]], [[Release Process]], [[Contributing]].
 
 ## Sources
 
@@ -115,3 +115,5 @@ On Windows with WSL, a full disk on C: stops WSL; check free space before runs, 
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/dev/ext-majors.sh)
 - [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
+- [kingres/control-plane/scripts/run-integration.ps1](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/scripts/run-integration.ps1)
+- [kingres/verifier/scripts/fuzz.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/scripts/fuzz.sh)

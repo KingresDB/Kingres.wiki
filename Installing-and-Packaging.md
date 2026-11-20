@@ -77,6 +77,40 @@ kingres-psql -h 127.0.0.1 -p 5432 -U <administrator> postgres
 
 Use TCP. Logins from other addresses need access rules, set in the panel's network access page. Logical backup: `kingres-pg_dump -h 127.0.0.1 -U <admin> -Fc shop > shop.dump`. The whole state of a node is `/var/lib/kingres`; a cold copy includes the certificate authority key and the service credentials, so treat it as a secret.
 
+## Installed layout
+
+| Path | Content |
+|---|---|
+| `/opt/kingres/{bin,lib,share}` | the product: server, clients, `kingresd`, `kingres-verify`, extensions, `share/BUILD-INFO` |
+| `/usr/bin/kingres-psql`, `kingres-pg_dump`, `kingres-pg_dumpall`, `kingres-pg_restore`, `kingres-pg_basebackup`, `kingres-pg_isready`, `kingres-pg_config`, `kingresd`, `kingres-verify` | symbolic links into `/opt/kingres/bin`. The server programs (`postgres`, `initdb`, `pg_ctl`) are not on the `PATH` |
+| `/usr/lib/systemd/system/kingres.service` | the one service of the node |
+| `/etc/kingres/kingresd.json` | settings (conffile): listen address, data directory, `pg-bin-dir`, `socket-dir`, `pg-port`, `pg-listen`, log settings |
+| `/etc/kingres/kingresd.env` | environment and secrets such as `KINGRES_METRICS_TOKEN` and the TLS file names (conffile, 0600, root) |
+| `/var/lib/kingres` | the node's state, created by `postinst`: `node-state.json`, `setup-token` (only while uninitialized), `audit.jsonl`, `pki/` (the CA key `ca.key` and the certificates), `service-credentials`, `ledger/keys` (signing keys, on the servers that may sign), `instances/1/pgdata` (the database) |
+| `/var/lib/kingres/instances/1/pgdata/log/` | PostgreSQL server log, rotated by weekday; the log of `kingresd` is in the journal (`journalctl -u kingres`) |
+| `/run/kingres/1` | the Unix socket of the instance |
+| `/usr/share/doc/kingres/` | copyright, the AGPL-3.0 text, changelog, dependency lists |
+
+## Ports
+
+| Port | Use | Default |
+|---|---|---|
+| 8091 | REST API and console (`listen`) | `127.0.0.1` only |
+| 8092 | internal server-to-server API with mutual TLS (`internal-listen`), by convention the port above `listen`; needed to join, add or remove servers and for forwarding | off until set |
+| 5432 | the PostgreSQL instance (`pg-port`, `pg-listen`) | `127.0.0.1`; in a cluster `pg-listen` must include the address the other servers reach |
+| `ledger-publication-listen` | the published ledger, no authentication by design | off |
+| `client-listen`, `client-standby-listen` | the client entry point | off |
+
+Between the servers of a cluster open the internal API port and the PostgreSQL port. See [[Configuration]] and [[Cluster Setup]].
+
+## Upgrade, remove, purge
+
+- **Upgrade**: `apt install ./kingres_<new>.deb`. Settings you changed are kept; the service restarts, which restarts the database; data in `/var/lib/kingres` is untouched. Update the extensions yourself ([[Upgrades]]). On a rolling upgrade of a cluster with standbys, upgrade the standbys first (a primary that begins to write columnar WAL under a new preload list would otherwise be ahead of a standby that cannot replay it).
+- **Remove** (`apt remove kingres`): the service and the database are stopped cleanly, the program files go; data, settings and the `kingres` user stay.
+- **Purge** (`apt purge kingres`): also deletes `/var/lib/kingres` (every database of this node, the certificates, the audit log), `/etc/kingres`, the user and the group. Take a backup first ([[Backup Restore and PITR]]).
+- The package of the other major is refused by `preinst`; the way to the other major is a purge (after a logical backup) or another machine.
+- A change of the preload list: an old instance keeps `shared_preload_libraries = kingres_shard,kingres_ledger` after an upgrade until `kingresd` is changed to bring it up to date; this change was listed as still to be made when the packaging README was written. Check `SHOW shared_preload_libraries` before relying on columnar writes ([[Analytics Extensions]]).
+
 ## The service and its restart modes
 
 `kingres.service` runs as `kingres:kingres` (never root) with a hardened sandbox. The database is an independent process:
@@ -87,11 +121,11 @@ Use TCP. Logins from other addresses need access rules, set in the panel's netwo
 | Restart everything | `systemctl restart kingres` | the database is shut down fast, then everything starts again |
 | Stop everything | `systemctl stop kingres` | the database is shut down |
 
-A package upgrade restarts everything. After an upgrade, update the extensions of existing databases yourself with `ALTER EXTENSION ... UPDATE`; nothing does it for you.
+A package upgrade restarts everything. After an upgrade, update the extensions of existing databases yourself with `ALTER EXTENSION ... UPDATE`; nothing does it for you ([[Upgrades]]). For monitoring and runbooks see [[Operations]].
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); no `kingres-cli`; no RPM, arm64 or Windows; no package signing or apt repository; no image publishing; no SBOM; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); no `kingres-cli`; no RPM, arm64 or Windows; no package signing or apt repository; no image publishing; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The README of the packaging lists the rest. Its text that the compose test does not exercise failover is older than the failover code; see [[High Availability]].
 
 ## Sources
 
@@ -103,4 +137,5 @@ No Patroni, no etcd and no metrics store (by decision); no `kingres-cli`; no RPM
 - [kingres/packaging/deb/kingres.service](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingres.service)
 - [kingres/packaging/docker/build-image.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/docker/build-image.sh)
 - [kingres/packaging/docker/compose.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/docker/compose.yaml)
+- [kingres/packaging/deb/postinst](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/postinst)
 - [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)

@@ -75,6 +75,10 @@ The release build recipe (`kingres/packaging/build/build.sh`) builds all of them
 - A PowerShell or `wsl.exe` inline `bash -c "..."` rewrites quotes and `$`. For anything longer than one simple command, put it in a script file.
 - The packaging recipe checks that `go` resolves to a Linux program, not a Windows one under `/mnt`.
 
+## See also
+
+[[Repository Layout]] for what is where, [[Coding Standards]] for the rules the code follows, [[Branching and Synchronisation]] for the two product branches, [[Testing Strategy]] for the test layers and [[Release Process]] for the release recipe.
+
 ## Sources
 
 - [kingres/docs/dev/getting-started.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/getting-started.md)

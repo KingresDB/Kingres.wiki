@@ -43,7 +43,40 @@ The main settings (the full table, with timeouts and limits, is in the [control-
 | `ledger-publication-listen` | `KINGRES_LEDGER_PUBLICATION_LISTEN` | empty (off) | listener that serves the published ledger without authentication |
 | `ledger-publication-tls-cert`, `-tls-key` | `KINGRES_LEDGER_PUBLICATION_TLS_CERT`, `KINGRES_LEDGER_PUBLICATION_TLS_KEY` | none | TLS for that listener |
 
-Settings for the certificates (`certificate-lifetime`, `certificate-renew-fraction`, ...), the health monitor (`monitor-interval`), the failover timings (`KINGRES_HEARTBEAT_INTERVAL`, `KINGRES_SUSPECT_TIMEOUT`, `KINGRES_FAILURE_TIMEOUT`, `KINGRES_LEASE_DURATION`, `KINGRES_LEASE_RENEW`, `KINGRES_LEASE_MARGIN`) and the client entry point (`KINGRES_CLIENT_LISTEN` and others) are described in the README of the control plane. `kingresd -h` lists the flags and `kingresd -version` prints the version and the contract revision.
+More settings of `kingresd`, all with an environment variable of the same name in upper case with `KINGRES_` and underscores (the README has the complete table):
+
+| File key | Default | Meaning |
+|---|---|---|
+| `audit-file` | `<data-dir>/audit.jsonl` | append-only audit log |
+| `read-header-timeout`, `read-timeout`, `write-timeout`, `idle-timeout` | `10s`, `30s`, `60s`, `120s` | HTTP server timeouts |
+| `request-timeout`, `shutdown-timeout` | `30s`, `15s` | processing time of one API request; graceful shutdown |
+| `max-body-bytes` | `1048576` | request body limit |
+| `certificate-lifetime` | `8760h` | validity of server certificates signed by this server (at least `5s`) |
+| `certificate-renew-fraction` | `0.3333` | renew when less than this part of the lifetime is left (above 0, at most 0.9) |
+| `certificate-check-interval`, `certificate-retry-interval` | `1h`, `1m` | how often the renewal job looks; pause after a failed renewal (doubles up to the check interval) |
+| `monitor-interval` | `10s` | health checks and the metric sampler |
+| `ledger-pending-max-age` | `5m` | age of the oldest pending ledger transaction that raises `ledgerPendingTooOld` |
+| `version-check-interval` | `1m` | how often the manager leader compares server versions (`versionMismatch`) |
+| `gather-timeout` | `3s` | time one server gets to answer its part of a cluster-wide read of logs, alerts or metrics |
+
+Failover timings (high availability; see [[High Availability]]):
+
+| File key | Environment variable | Default | Meaning |
+|---|---|---|---|
+| `heartbeat-interval` | `KINGRES_HEARTBEAT_INTERVAL` | `1s` | heartbeat to every other server; at most half of `suspect-timeout` |
+| `suspect-timeout` | `KINGRES_SUSPECT_TIMEOUT` | `5s` | silence after which a server is `suspect` |
+| `failure-timeout` | `KINGRES_FAILURE_TIMEOUT` | `10s` | silence after which a server is `dead` |
+| `lease-duration` | `KINGRES_LEASE_DURATION` | `10s` | validity of a lease from the start of its round |
+| `lease-renew` | `KINGRES_LEASE_RENEW` | `2s` | how often the holder renews |
+| `lease-margin` | `KINGRES_LEASE_MARGIN` | `3s` | the grantor waits it after expiry, the holder fences that long before |
+
+The lease settings must be the same on every server; a failover is refused with `lease_settings_differ` otherwise.
+
+Client entry point (off unless set): `client-listen` (`KINGRES_CLIENT_LISTEN`, to the primary), `client-standby-listen` (`KINGRES_CLIENT_STANDBY_LISTEN`, to a local standby for lag-tolerant reads), `client-max-connections` (`1000`), `client-connect-timeout` (`5s`), `client-idle-timeout` (`1h`).
+
+Other flags: `-version` prints the version, the contract revision and the build commit; `-stop-instances` stops the managed instances with a fast shutdown and exits; `-h` lists the flags. A directory in `pg-bin-dir` that is not a KingresDB build of PostgreSQL 18 or 19 stops the server. Unset, it uses the directory of the binary, then `PATH`; with none found instance management is off and `init-cluster` answers 422.
+
+Where the settings are used: [[Cluster Setup]] (a server of a cluster needs `server-host`, `internal-listen` and `pg-listen`), [[Installing and Packaging]] (the package files) and [[Upgrades]] (a package upgrade keeps the files you changed).
 
 The role in the `pg-dsn` is the service role; it needs `CONNECT`, `SELECT` on the `kingres` schema and membership in `pg_monitor`. It is not used to authenticate users.
 

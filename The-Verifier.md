@@ -58,6 +58,15 @@ kingres-verify checkpoint --trust trust.json --log chain:<id>[:e<N>]|aggregate:<
 
 Proofs are for one entry with the operation `I` (inserted) or `D` (removed). `--op I` or `--op D` makes the expected operation your explicit choice.
 
+## Worked example: is this row in the ledger
+
+1. On the server, export a digest and keep it outside the database: `psql -X -At -c "SELECT kingres.ledger_generate_digest()" > digest.json`.
+2. From your own copy of the row, build `columns.json`: one object per non-NULL column in column order, with `name` and `send_hex` (the hex of the type's binary send form; for example `encode(int4send(id), 'hex')` after `SET client_encoding = 'UTF8'`). The table id is `SELECT table_id FROM kingres.ledger_table WHERE relid = 'app.accounts'::regclass`.
+3. `kingres-verify row-hash --table-id N --columns columns.json` prints the row hash (64 hex characters).
+4. Later, export a proof from the server (`kingres.ledger_inclusion_proof(...)`, see above) and run `kingres-verify proof --proof proof.json --digest digest.json --table-id N --row-hash HEX --op I`. A digest of the same block as the proof or later is needed; an older digest fails at the step `chain-walk`.
+
+Exit status `0` and the word `VERIFIED` mean the entry is in the chain the digest commits to. Per the README, only `checkpoint` and `consistency` can end with status 3, and only `checkpoint --state` with status 4.
+
 ## Exit statuses
 
 | Status | Meaning |

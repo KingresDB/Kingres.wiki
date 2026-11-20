@@ -37,11 +37,11 @@ curl -s -X POST http://127.0.0.1:8091/api/v1/setup/init-cluster \
 curl -s http://127.0.0.1:8091/api/v1/setup/state
 ```
 
-A second server joins with `POST /api/v1/setup/join-cluster` (it registers with the leader at `existingNodeAddress`, receives the certificates, and creates a primary of a new shard group and the standby of a neighbouring group; it appears as `pendingRebalance` and no data moves until a rebalance is started). Joining, adding and removing servers need `internal-listen`, the mutual-TLS listener of the internal server-to-server API (by convention the REST port plus one). See [[Configuration]] for the settings and [[Installing and Packaging]] for the package.
+See [[Cluster Setup]] for the whole procedure, ports and certificates. A second server joins with `POST /api/v1/setup/join-cluster` (it registers with the leader at `existingNodeAddress`, receives the certificates, and creates a primary of a new shard group and the standby of a neighbouring group; it appears as `pendingRebalance` and no data moves until a rebalance is started). Joining, adding and removing servers need `internal-listen`, the mutual-TLS listener of the internal server-to-server API (by convention the REST port plus one). See [[Configuration]] for the settings and [[Installing and Packaging]] for the package.
 
 ## Rebalance
 
-A rebalance is one task of kind `rebalance` on the leader: check the cluster, compute the plan with `kingres.rebalance_plan()`, move buckets one at a time with `kingres.move_bucket(...)`, write the report. It can be stopped and started again, is taken over after a restart or a leader change, and has a page in the console. Several moves at once, the strategy by disk size and draining a server are phase 10 and are not built. The reviews found and fixed fencing defects; the latest round's fixes have not been reviewed again ([[Status and Roadmap]]). See [[Sharding]] for bucket moves in the extension.
+A rebalance is one task of kind `rebalance` on the leader: check the cluster, compute the plan with `kingres.rebalance_plan()`, move buckets one at a time with `kingres.move_bucket(...)`, write the report. It can be stopped and started again, is taken over after a restart or a leader change, and has a page in the console. Several moves at once, the strategy by disk size and draining a server are phase 10 and are not built. The reviews found and fixed fencing defects; the latest round's fixes have not been reviewed again ([[Status and Roadmap]]). See [[Rebalancing]] for the procedure and [[Sharding]] for bucket moves in the extension.
 
 ## Authentication model
 
@@ -56,7 +56,7 @@ See [[Security Model]].
 
 ## Operation groups
 
-All paths are below `/api/v1`. The list is taken from `openapi.yaml`.
+All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full list of 132 operations with their roles, the error codes and the versioning rules are on [[REST API Reference]].
 
 | Tag | Paths (examples) |
 |---|---|
@@ -82,6 +82,29 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## Process model
+
+- **One unit.** The package has one systemd unit, `kingres.service`: `kingresd` starts and adopts the PostgreSQL instances, which are independent processes. A crash or a restart of `kingresd` leaves the database running (to restart only the manager send it `SIGTERM`); `systemctl stop` stops the database too (`ExecStop` runs `kingresd -stop-instances`; `KillMode=process`, `TimeoutStopSec=120`). `kingresd` sends `READY=1` and `STOPPING=1` to systemd. The unit is sandboxed (no capabilities, `ProtectSystem=strict`, writes only under `/var/lib/kingres`).
+- **Watchdog.** `kingres-watchdog` is a small standard-library program next to `kingresd`; it covers a dead or hung `kingresd` by reading a lease file that `kingresd` replaces after every renewal (it holds no time of day) and stopping the instance with an immediate shutdown when the lease would have lapsed. See [[High Availability]].
+- **Scheduler.** The manager leader runs the recurring jobs. On becoming leader it waits one `lease-margin`, increments the term and starts its jobs; every write made under a term is guarded by it.
+- **Task engine.** Tasks are durable, resumable step by step, and fenced by leases and an epoch: a holder that lost a lease writes nothing. A task is claimed by one server at a time.
+
+## Internal API
+
+Servers talk to each other over a separate TLS 1.3 listener (`internal-listen`, mutual TLS under the cluster certificate authority; the public listener never accepts a client certificate and the internal listener never accepts a session or token). It is not part of the public contract, carries the header `X-Kingres-Internal-Version` and a server answers 409 `version_mismatch` to a peer of another version. The certificate is checked at every request, and a revoked or expired certificate is refused. The calls are authorised by a fixed table: leader-only calls (instances, trust, certificates, globals, apply) cannot be made by a server that is not the leader. See [[Cluster Setup]] and [[Security Model]]. Reference: [internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal-api.md).
+
+## Headers and cookies
+
+Every response of the listener, including errors, the console files and `/metrics`, carries a strict content security policy (`default-src 'self'`, no inline script or style, no external origin, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`, and a `Permissions-Policy` that disables camera, microphone and geolocation. `Strict-Transport-Security` is sent only when TLS is on (`tls-cert-file` set), never over plain HTTP, and `X-Forwarded-Proto` is not trusted. API responses, errors and `/metrics` are `no-store`; `index.html` is `no-cache`; hashed assets are `public, max-age=31536000, immutable`. A TLS-terminating proxy in front of a plain `kingresd` must add HSTS itself. The session cookie is `kingres_session`, `HttpOnly; Secure; SameSite=Strict`, with no `Domain`; `Secure` is set even without TLS, as the contract states.
+
+## Observability
+
+Structured logs (text or JSON, no query strings, headers or bodies), the audit log `audit.jsonl`, alerts (`GET /alerts`), cluster-wide log search, and metrics: a short in-memory history for the console charts and a Prometheus-format `/metrics` endpoint for an external store (no bundled metrics store, [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)). The alert kinds and their meaning are on [[Monitoring and Alerts]].
+
+## Related pages
+
+[[Administrator Guide]], [[REST API Reference]], [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Web Console]], [[Upgrades]].
 
 ## Tests
 

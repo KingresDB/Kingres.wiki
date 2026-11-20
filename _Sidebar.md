@@ -1,39 +1,87 @@
 **KingresDB**
 
 - [[Home]]
-- [[Status and Roadmap]]
-- [[FAQ]]
 - [[Glossary]]
+- [[FAQ]]
 
-**Design**
+**1. Product**
 
-- [[Architecture]]
-- [[Security Model]]
+- [[Product Overview and Features]]
+- [[Status and Roadmap]]
+- [[User Guide]]
+- [[Administrator Guide]]
+- [[REST API Reference]]
+- [[Web Console]]
+- [[Limitations and Known Issues]]
+- [[Release Notes]]
 
-**Sharding**
+**Features in detail**
 
 - [[Sharding]]
 - [[Sharding Query Pushdown]]
 - [[Sharding Table Lifecycle]]
 - [[High Availability]]
-
-**Ledger**
-
 - [[Ledger]]
 - [[Ledger Signing and Publication]]
 - [[Ledger Anchoring]]
 - [[The Verifier]]
-
-**Operations**
-
-- [[Installing and Packaging]]
-- [[Configuration]]
-- [[Control Plane and REST API]]
-- [[Web Console]]
 - [[Analytics Extensions]]
 
-**Development**
+**Administration**
+
+- [[Cluster Setup]]
+- [[Servers Databases and Roles]]
+- [[Rebalancing]]
+- [[Configuration]]
+- [[Control Plane and REST API]]
+- [[Upgrades]]
+
+**2. Architecture (arc42)**
+
+- [[Architecture]]
+- [[Architecture Introduction and Goals]]
+- [[Architecture Constraints]]
+- [[Architecture System Context]]
+- [[Architecture Containers]]
+- [[Architecture Components]]
+- [[Architecture Runtime Views Sharding]]
+- [[Architecture Runtime Views Availability and Ledger]]
+- [[Architecture Deployment]]
+- [[Architecture Crosscutting Concepts]]
+- [[Security Model]]
+- [[Architecture Decisions]]
+- [[Architecture Quality Requirements]]
+- [[Architecture Risks and Technical Debt]]
+- [[Enterprise Architecture]]
+
+**3. Data architecture**
+
+- [[Data Architecture]]
+- [[Data Model Sharding]]
+- [[Data Model Ledger]]
+- [[Data Model System Database]]
+- [[Data Model Analytics]]
+- [[Data Lifecycle]]
+- [[Backup Restore and PITR]]
+- [[Data Security]]
+- [[Data Quality and Integrity]]
+
+**4. Development**
 
 - [[Building from Source]]
 - [[Development and Testing]]
+- [[Repository Layout]]
+- [[Coding Standards]]
+- [[Branching and Synchronisation]]
+- [[Testing Strategy]]
+- [[Review Process]]
+- [[Release Process]]
 - [[Contributing]]
+
+**5. Operations**
+
+- [[Operations]]
+- [[Installing and Packaging]]
+- [[Monitoring and Alerts]]
+- [[Runbooks]]
+- [[Troubleshooting]]

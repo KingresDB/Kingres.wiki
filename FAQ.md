@@ -64,6 +64,38 @@ Privately, through the repository's Security tab, "Report a vulnerability". See 
 
 [[Architecture]] and the [architecture document](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md).
 
+## How do I back up a node?
+
+`kingres-pg_dump` for a logical backup of a database and `kingres-pg_basebackup` for a physical copy are installed; the whole node state is `/var/lib/kingres`, and a copy of it contains the certificate authority key, so treat it as a secret. There is no automated backup and no point-in-time-recovery configuration. A `pg_dump` restore gives an empty ledger with a new chain identity; a physical backup keeps the chain. See [[Backup Restore and PITR]].
+
+## What happens to the ledger if I restore an older backup?
+
+The chain becomes shorter than what was published or anchored and, once it takes new transactions, differs from it: a fork. The publisher stops that chain, raises `ledgerChainDiverged` and nothing is signed over it until an operator acknowledges the cut, which closes the old epoch with a signed event. See [[Runbooks]] and [[Ledger Signing and Publication]].
+
+## How do I upgrade?
+
+Install the new package of the same major; it restarts the database. Then update the extensions of each database with `ALTER EXTENSION ... UPDATE`; nothing does it for you. The package of the other major is refused, and there is no rollback. See [[Upgrades]].
+
+## Which ports does it use?
+
+`8091` for the REST API and console (loopback by default), `8092` for the internal server-to-server API (by convention one above `listen`, off until set), `5432` for the database. Open the internal API port and the database port between the servers. See [[Installing and Packaging]].
+
+## Where are the logs?
+
+`journalctl -u kingres` for `kingresd`; the PostgreSQL log in `/var/lib/kingres/instances/1/pgdata/log/`; the audit log in `/var/lib/kingres/audit.jsonl`. See [[Monitoring and Alerts]].
+
+## What do I do when an alert is raised?
+
+Look up its kind in [[Monitoring and Alerts]]; the critical kinds have steps in [[Runbooks]] where the sources document any, and say so where they do not.
+
+## What does a `KS001` error mean?
+
+A stale bucket map: the statement was routed on an old map, because a bucket moved or a group failed over. Retry. The other `KS` and `KL` codes are in [[Troubleshooting]].
+
+## What is the structure of this documentation?
+
+Product documentation ([[Product Overview and Features]], [[User Guide]], [[Administrator Guide]], [[REST API Reference]], [[Web Console]], [[Limitations and Known Issues]], [[Release Notes]]); the architecture in the arc42 structure ([[Architecture]]); the data architecture ([[Data Architecture]]); development ([[Repository Layout]], [[Testing Strategy]], [[Release Process]]); operations ([[Operations]]); this glossary and FAQ. [[Home]] has the map.
+
 ## Sources
 
 - [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)

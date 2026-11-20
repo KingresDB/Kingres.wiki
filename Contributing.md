@@ -1,6 +1,6 @@
 # Contributing
 
-The full rules are in [CONTRIBUTING.md](https://github.com/KingresDB/Kingres/blob/kingres-18/.github/CONTRIBUTING.md) in the repository (on the branch `docs-community` until it is merged). This page is a summary for the wiki.
+The full rules are in [CONTRIBUTING.md](https://github.com/KingresDB/Kingres/blob/kingres-18/.github/CONTRIBUTING.md) in the repository. This page is a summary for the wiki.
 
 ## Report an issue
 
@@ -18,7 +18,7 @@ Open an issue on <https://github.com/KingresDB/Kingres/issues>. Say which branch
 - **English only**, in code, comments, commit messages and documents. Plain prose without marketing language.
 - **Licence.** KingresDB's own code is AGPL-3.0-only. New files carry the header `SPDX-License-Identifier: AGPL-3.0-only` (and the copyright line the neighbouring files use). Files from PostgreSQL keep their licence and are changed as little as possible; every change to an upstream file needs a row in the [core patches register](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md). Contributions are accepted under the project's licence (inbound equals outbound); there is no contributor licence agreement.
 - **One source for PostgreSQL 18 and 19.** Every extension is one source that builds and passes its tests on both majors; version differences live only in the compatibility header ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
-- **Every change has tests.** A bug fix starts with a test that fails without the fix. See [[Development and Testing]].
+- **Every change has tests.** A bug fix starts with a test that fails without the fix. See [[Development and Testing]] and [[Testing Strategy]].
 - **Do not claim more than is verified.** Documentation states what is built, what is reviewed and what is open.
 - The name is KingresDB, short name `kingres`.
 
@@ -30,7 +30,7 @@ cd kingres/control-plane && go vet ./... && go test ./...
 cd kingres/web && npm run lint && npm test
 ```
 
-Details are in [[Building from Source]] and [[Development and Testing]].
+Details are in [[Building from Source]] and [[Development and Testing]]. The standards are summarised on [[Coding Standards]], the branches on [[Branching and Synchronisation]], where files go on [[Repository Layout]], and how changes are reviewed on [[Review Process]].
 
 ## Code of conduct
 

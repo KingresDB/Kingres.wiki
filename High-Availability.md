@@ -2,7 +2,7 @@
 
 > **Warning: do not rely on failover yet.** High availability (phase 5) is "in progress" in the [project README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md). Failover started by hand and planned switchover are built, and automatic failover is built but off by default. None of them is fully reviewed: the last review (2026-11-20) found three high defects, which are being fixed, and the README says plainly that a failover must not be relied on before these are built and reviewed. Treat every item below as a description of what is built, not as a promise.
 
-See [[Status and Roadmap]] for the state of every phase and [[Control Plane and REST API]] for the services that run these functions.
+See [[Status and Roadmap]] for the state of every phase and [[Control Plane and REST API]] for the services that run these functions. Settings and timings are in [[Configuration]]; the steps for an incident are in [[Runbooks]]; the alerts raised are in [[Monitoring and Alerts]]; the console parts are in [[Web Console]].
 
 ## Model
 
@@ -47,6 +47,15 @@ Built, off by default, not reviewed. A server is failed over when its tracker ha
 `failoverServer` with `mode: graceful` moves the primaries of a live server to standbys that stream from them. For each group it pauses the writes, lets distributed transactions end, stops the old primary cleanly, proves that the standby replayed everything (the shutdown checkpoint), then promotes it. Any failure before the promotion rolls back: the old primary takes the writes again, and the task ends `failed` with `standby_behind`, `switchover_unproven`, `cannot_quiesce` or `prepared_transactions_pending`. The task can be cancelled until the promotion begins. Limits: the map group cannot be switched over yet, and the pause of writes is not kept across a restart of `kingresd`.
 
 `POST /api/v1/replication/restore-preferred-primaries` (operation `restorePreferredPrimaries`) switches groups back to their home servers after a failed server returned, one group at a time, also with `dryRun`.
+
+## Operating notes
+
+- **Settings.** The timings (`heartbeat-interval` 1s, `suspect-timeout` 5s, `failure-timeout` 10s, `lease-duration` 10s, `lease-renew` 2s, `lease-margin` 3s) and the client entry point are listed in [[Configuration]]. The lease settings must be equal on every server (`lease_settings_differ`).
+- **Replica count.** `PATCH /settings/cluster` with `defaultReplicaCount` (0 to 3) starts the task `standby.reconcile`, which adds, removes and rebuilds standby instances until every group has that many. A group without a standby has no failover target; the alert `groupUnderReplicated` (warning) shows fewer standbys than the count, and `groupWithoutSynchronousStandby` (critical) shows that the primary no longer waits for an unreachable standby, so acknowledged commits exist on one server only.
+- **Lost lease.** The alert `leaseLost` (critical): the `kingresd` that runs a group's primary could not renew the lease in time; for a group with a standby the instance was stopped (fenced), for a group without one it keeps running and the alert is the only effect.
+- **Rebalance and failover exclude each other.** A failover first stops a running rebalance and nothing resumes it afterwards ([[Rebalancing]]).
+- **Map group.** The failover of the server that holds the primary of the map group (the leader) is started in mode `hard` only; a dry run and a graceful switchover of the map group answer `unsupported_operation`. The certificate authority key is not escrowed (see [[Cluster Setup]]).
+- **Console.** The Replication page shows the groups, the last failover, the lease and whether a commit waits for a standby; the dialogs plan, run and report a failover, switch a group over and restore preferred primaries.
 
 ## Design and review status (ha-phase5-part2)
 

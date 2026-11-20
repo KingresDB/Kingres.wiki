@@ -42,6 +42,15 @@ Write the row as `a.*`, not `a`. `ledger_enable` and the block builder need the 
 
 For an updatable table, an `UPDATE` writes a `D` entry for the old version and an `I` entry for the new one. A `DELETE` writes a `D` entry. The old version goes to the history table.
 
+```sql
+SELECT kingres.ledger_enable('public.inventory', 'updatable');
+UPDATE inventory SET qty = qty - 1 WHERE id = 7;   -- D of the old version, I of the new one
+DELETE FROM inventory WHERE id = 8;                -- D of the old version
+SELECT * FROM inventory_ledger_history ORDER BY ledger_txid, ledger_seq;   -- every removed version
+```
+
+The history table has the columns of the table plus `ledger_txid`, `ledger_seq` and `ledger_op`. Only the extension owner and the owner of the ledger table (and roles that inherit it) can read it, and it bypasses row security and column privileges of the table. `ledger_enable` is not executable by PUBLIC; an administrator grants it: `GRANT EXECUTE ON FUNCTION kingres.ledger_enable(regclass, text) TO table_admin;`.
+
 ## Installation
 
 The library must be loaded at server start, then the extension is created as a superuser in each database:
@@ -75,9 +84,53 @@ Settings named in the README: `kingres_ledger.block_interval`, `max_block_transa
 | `ledger_verify_recorded` | a verification that is recorded in `ledger_verification` |
 | `ledger_inclusion_proof`, `ledger_verify_proof` | prove that one row version is in the ledger; the proof is checked with its digest alone |
 | `ledger_head`, `ledger_blocks_entries`, `ledger_block_preimage` | read-only functions that the publisher in `kingresd` uses to build tile logs |
-| `ledger_status` | table counts, the last verification, worker state and the roles that can drop the database |
+| `ledger_status` (a view, not a function) | table counts, latest block, pending transactions and the age of the oldest, the last digest and verification, worker state and the roles that can drop the database |
 
 `ledger_head` and `ledger_blocks_entries` are not executable by PUBLIC. Grant `EXECUTE` to the service role of `kingresd`. They detect changed fields, wrong links or hashes, gaps, and rows that point above the head. They do not detect blocks removed from the end together with the rows that refer to them; a digest or signed checkpoint kept elsewhere does.
+
+## SQL function reference
+
+From `kingres_ledger--0.3.sql`, schema `kingres`. Pure helpers of the hash format (`ledger_leaf_hash`, `ledger_node_hash`, `ledger_merkle_root`, `ledger_merkle_path`, `ledger_tx_leaf`, `ledger_block_tx_leaf`, `ledger_block_hash`, `ledger_genesis_hash`, `ledger_row_hash`, `ledger_history_row_hash`, `ledger_timestamptz_us`) are in the same schema; the hash format is in the README, "Hash format version 1". Internal functions and triggers are not listed.
+
+| Function | Arguments | Returns and purpose |
+|---|---|---|
+| `ledger_enable` | `relation regclass, mode text DEFAULT 'append_only'` | Puts a table under ledger control (`'append_only'` or `'updatable'`); existing rows are entered. |
+| `ledger_build_block` | none | Builds a block from the pending transactions by hand. |
+| `ledger_generate_digest` | none | jsonb: chain identity, height and block hash of the latest block (closes a block if needed and records the digest); NULL when the ledger is empty. |
+| `ledger_verify` | `from_height bigint DEFAULT 0, to_height bigint DEFAULT NULL` | One row per finding (`check_name`, `object`, `detail`); none means consistent. |
+| `ledger_verify_recorded` | same | Like `ledger_verify` and records the result in `ledger_verification`. |
+| `ledger_verify_digest` | `digest jsonb` | boolean: does the chain match a digest exported earlier. |
+| `ledger_inclusion_proof` | `relation regclass, row_hash bytea [, op "char"]` | jsonb proof that a row version is in the ledger. |
+| `ledger_verify_proof` | `proof jsonb, digest jsonb [, expected_table_id int, expected_row_hash bytea [, expected_op "char"]]` | boolean; uses only its arguments. |
+| `ledger_head`, `ledger_blocks_entries` | `ledger_blocks_entries(from_height bigint, max_count int)` | Read functions for the publisher; not executable by PUBLIC. |
+| `ledger_block_preimage` | `hash_version smallint, height bigint, prev_hash bytea, tx_merkle_root bytea, tx_count int, closed_at timestamptz` | The bytes a block hash covers. |
+| `ledger_remove_stray` | `reason text` | Superuser with `allow_manual_write` on: takes out a row that stops `ledger_head`; a copy is kept in `ledger_removed`. |
+| `ledger_client_key_register` | `public_key bytea, role_name name, label text` | Registers a client Ed25519 key. |
+| `ledger_client_key_revoke` | `key_id bytea, reason text` | Revokes a client key. |
+| `ledger_attest` | `relation regclass, row_hash bytea, op "char", key_id bytea, nonce bytea, signature bytea` | Records a client signature of an entry written in this transaction. |
+| `ledger_attestation_message` | `chain_id bytea, table_id int, op "char", row_hash bytea, key_id bytea, nonce bytea` | The message a client signs. |
+| `ledger_set_signature_policy` | `relation regclass, policy text` | `optional` to `required`, never back. |
+| `ledger_worker_state`, `ledger_hook_active` | none | State of the block worker; whether the protection hook is installed. |
+
+Tables: `ledger_table`, `ledger_chain`, `ledger_entry`, `ledger_pending`, `ledger_tx`, `ledger_blocks`, `ledger_digest`, `ledger_verification`, `ledger_removed`, and for client signatures `ledger_client_key`, `ledger_client_key_revocation`, `ledger_attestation`. The model is on [[Data Model Ledger]].
+
+## Error codes
+
+| SQLSTATE | Meaning |
+|---|---|
+| `KL001` | modification of an append-only table |
+| `KL002` | statement rejected by the protection hook or event trigger |
+| `KL003` | the library is not preloaded |
+| `KL004` | the previous block is closed ahead of the clock (`max_clock_skew`); the builder refuses to build and transactions stay pending |
+| `KL005` | the SQL of the extension is older than the library |
+| `KL006` | a call out of the order of the locks |
+| `KL010` | a transaction leaves an entry of a table with signature policy `required` without an attestation (at `COMMIT` or `PREPARE TRANSACTION`) |
+| `KL011` | `ledger_attest` finds no such entry in this transaction, or every one is attested |
+| `KL012` | the key is unknown, revoked or not allowed for the role |
+| `KL013` | the signature does not verify |
+| `KL014` | the nonce was used with the key before |
+
+The short descriptions are taken from the README text around each code; the README is the reference. See [[Troubleshooting]].
 
 ## The guard
 

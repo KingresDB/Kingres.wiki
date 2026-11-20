@@ -59,6 +59,81 @@ Codecs: `none`, `pglz`, `lz4`, `zstd` (setting `kingres_columnar.compression`, d
 
 Review state: twelve review rounds and a closing check judged the 0.1 feature set fit for insert-only analytic data within what it claims. The parallel scan, indexes, logical decoding and space reuse were added later; their review ([report](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md)) found no crash and no WAL defect, and two high defects that are being fixed (a `REPEATABLE READ` transaction whose snapshot is older than a compaction finds no rows through an index built after it; a role that may insert into an indexed table can use up its row numbers with rolled-back transactions) and three medium ones. The WAL resource manager id (128) must be replaced by a registered id before a release, because it is part of the WAL format. No release has been made.
 
+## Function reference
+
+Taken from the install scripts (`kingres_sketch--1.0.sql`, `kingres_timepart--0.2.sql`, `kingres_columnar--0.2.sql`) and the "SQL interface" sections of the READMEs. Internal helpers (names with `__`, aggregate support functions) are not listed.
+
+### kingres_sketch (schema `kingres_sketch`)
+
+All functions are `IMMUTABLE` and `PARALLEL SAFE`; a NULL argument gives NULL unless the README says otherwise. Types: `hll` (precision 4 to 18), `topn` (capacity 1 to 100000), `tdigest` (compression 10 to 10000); each has casts to and from `bytea`.
+
+| Function or aggregate | Arguments | Result and purpose |
+|---|---|---|
+| `hll_empty` | `precision int DEFAULT 14` | An empty sketch. |
+| `hll_hash` | `anyelement` | The 64-bit hash of an element (bigint). |
+| `hll_add`, `hll_add_hash` | `hll, anyelement` / `hll, bigint` | The sketch with an element or hash added. |
+| `hll_union`, `hll_fold` | `hll, hll` / `hll, precision int` | Union (error `22023` if precisions differ); lower the precision. |
+| `hll_cardinality`, `hll_precision`, `hll_is_empty` | `hll` | The estimate (bigint), the precision, whether empty. |
+| `hll_add_agg` | `anyelement [, precision int]` | Aggregate: the sketch of the non-NULL inputs. |
+| `hll_union_agg` | `hll` | Aggregate: union of sketches of one precision. |
+| `approx_count_distinct` | `anyelement [, precision int]` | Aggregate: the estimate in one step (bigint); 0 over no rows. |
+| `topn_empty` | `capacity int DEFAULT 1000` | An empty summary. |
+| `topn_add`, `topn_union` | `topn, anyelement` / `topn, topn` | Add an item; merge (error `22023` if capacities differ). |
+| `topn_list` | `topn, n int DEFAULT NULL` | Table `(item text, frequency bigint, max_error bigint)`, most frequent first. |
+| `topn_total`, `topn_capacity` | `topn` | Number of items added; capacity. |
+| `topn_add_agg`, `topn_union_agg` | `anyelement [, capacity int]` / `topn` | Aggregates. |
+| `tdigest_empty` | `compression int DEFAULT 100` | An empty digest. |
+| `tdigest_add`, `tdigest_union` | `tdigest, x float8, weight bigint DEFAULT 1` / `tdigest, tdigest` | Add a value; merge. |
+| `tdigest_quantile` | `tdigest, q float8` or `q float8[]` | The value at a fraction; NULL for an empty digest. |
+| `tdigest_rank` | `tdigest, x float8` | The estimated fraction of the weight at or below `x`. |
+| `tdigest_count`, `tdigest_min`, `tdigest_max`, `tdigest_compression` | `tdigest` | Exact count, minimum, maximum; compression. |
+| `tdigest_agg`, `tdigest_weighted_agg`, `tdigest_union_agg` | `x float8 [, compression int]` / `x float8, weight bigint, compression int` / `tdigest` | Aggregates. |
+| `approx_percentile` | `q float8, x float8 [, compression int]` | Aggregate: the approximate value at fraction `q`. |
+| `self_test`, `sketch_kind`, `state_bytes`, `state_limit` | none / `bytea` | Diagnostics: a text that must be equal on every node that exchanges sketches; the kind of a sketch's bytes; the memory of aggregate states in this backend and its limit. |
+
+Settings: `kingres_sketch.state_memory_ceiling` (superuser) and `kingres_sketch.state_memory_limit`.
+
+### kingres_timepart (schema `kingres`)
+
+Execute rights are revoked from `PUBLIC`; an administrator grants them (the README lists the `GRANT` statements). Policy and history are read through the views `kingres.timepart_policy`, `kingres.timepart_run` and `kingres.timepart_run_action`; a role sees the rows of tables it owns.
+
+| Function or procedure | Arguments | Purpose |
+|---|---|---|
+| `create_time_partitions` | `rel regclass, partition_every interval, end_at timestamptz, start_from timestamptz DEFAULT now(), access_method name DEFAULT NULL, timezone text DEFAULT 'UTC'` | Creates the partitions from `start_from` to `end_at`. |
+| `drop_old_time_partitions` | `rel regclass, older_than timestamptz, detach_only boolean DEFAULT false, timezone text DEFAULT 'UTC'` | Drops (or detaches) partitions older than a time; takes any partition, also a misaligned one. |
+| `timepart_set_policy` | `rel regclass, partition_every interval, create_ahead interval DEFAULT '7 days', retention interval DEFAULT NULL, retention_action text DEFAULT 'drop', columnar_after interval DEFAULT NULL, columnar_sort text[] DEFAULT NULL, columnar_options jsonb DEFAULT NULL, timezone text DEFAULT 'UTC', run_every interval DEFAULT '1 hour', enabled boolean DEFAULT true` | Sets the policy of a table. `retention_action` is `drop` or `detach`. |
+| `timepart_unset_policy` | `rel regclass` | Removes the policy. |
+| `timepart_plan` | `rel regclass, as_of timestamptz DEFAULT now()` | What a run would do; changes nothing. |
+| `timepart_run` (procedure) | `rel regclass, as_of timestamptz DEFAULT now(), phases text[] DEFAULT '{create,convert,retire}', INOUT run_id bigint DEFAULT NULL` | Runs the policy; superuser as the README states; cannot run in a transaction block. |
+| `timepart_due` | `as_of_time timestamptz DEFAULT now()` | The tables whose policy is due (schema, table, time). |
+| `timepart_begin_run`, `timepart_finish_run` | `rel regclass, as_of timestamptz, trigger text` / `run_id bigint` | The two ends of a run for a caller that drives the steps itself (a scheduler). |
+| `timepart_partitions` | `rel regclass` | The partitions of a table with their state. |
+| `timepart_check` | `min_ahead interval DEFAULT NULL, as_of timestamptz DEFAULT now()` | Table `(schema_name, table_name, problem, detail)`; problems include `ahead_low`, `last_run_failed`, `retire_blocked`, `default_partition_present`. |
+| `convert_partition` (procedure) | `parent regclass, part regclass, access_method name DEFAULT 'columnar', sort_by text[] DEFAULT NULL, options jsonb DEFAULT NULL` | Converts one partition. Needs `kingres_columnar`. |
+| `convert_old_partitions` (procedure) | `parent regclass, older_than timestamptz, access_method name DEFAULT 'columnar', sort_by text[] DEFAULT NULL, options jsonb DEFAULT NULL` | Converts every partition older than a time. |
+| `timepart_adopt` | `p_own_stamp boolean DEFAULT false` | Superuser: makes policies restored from a dump active. |
+| `timepart_grant_driver`, `timepart_revoke_driver` | `role name` | Superuser. Gives a role, or takes from it, the EXECUTE to drive the maintenance of its own tables from its own session. |
+| `timepart_prune_runs`, `timepart_part_name` | see the README | History clean-up (runs are kept for 90 days, at most 1000 per table); the name of a partition. |
+
+### kingres_columnar (schema `kingres`)
+
+| Function | Arguments | Purpose |
+|---|---|---|
+| `columnar_set_options` | `rel regclass, compression text, compression_level int, stripe_row_count int, chunk_row_count int` (all but `rel` default NULL = keep) | Options for stripes written from now on; owner only. |
+| `columnar_options` | `rel regclass` | The options in force. |
+| `columnar_info` | `rel regclass` | Stripes, chunk groups, rows, bytes on disk and uncompressed, ratio, `unreferenced_bytes`. |
+| `columnar_stripes` | `rel regclass` | One row per visible stripe. |
+| `columnar_compact` | `rel regclass, min_rows int DEFAULT NULL` | Merges small stripes; returns the number of stripes written; owner only. |
+| `columnar_check` | `fix boolean DEFAULT false` | Superuser. Any returned row means "not clean". |
+| `columnar_check_clean` | none | Superuser. True only if every table was checked and nothing was found. |
+| `columnar_check_indexes` | `rel regclass` | Superuser. Cross-checks the indexes of a table against its stripes. |
+| `columnar_reconcile` | none | Superuser. Deletes catalog rows of files no relation uses; returns how many (NULL if it did nothing). |
+| `columnar_write_paths` | `reset boolean DEFAULT false` | Diagnostic counters of the write side (superuser, grantable). |
+| `columnar_identity`, `columnar_creating_xid`, `columnar_table_xid` | `rel regclass` | Identity and transaction ids stored in the metapage (need `SELECT`). |
+| `columnar_is_columnar_am`, `columnar_on_drop`, `columnar_check_ddl`, `columnar_finish_rewrites` | see the README | Internal guards. |
+
+Settings (README, "Settings"): `kingres_columnar.compression` (`auto`), `compression_level` (3), `stripe_row_count` (150000), `chunk_row_count` (10000), `write_buffer_memory` (128MB), `enable_custom_scan` and `enable_chunk_skipping` (on); the others are developer settings.
+
 ## Sources
 
 - [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md)

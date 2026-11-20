@@ -33,6 +33,20 @@ Example of narrowing: `SET kingres_shard.shippable_extensions = 'none';` makes t
 
 Not shipped as a closed query (the scan, or partial aggregation, answers): a grouping or `DISTINCT` without the key, grouping sets, `DISTINCT ON`, a function that is not built in and immutable (`now()`), a sub-select, a CTE, a view, a local table, a table of another colocation group, row-level security, and statements that lock rows. `FROM ONLY` a distributed table and `TABLESAMPLE` of one are refused with an error on every path.
 
+## Using it
+
+Nothing needs to be called: the planner picks a path by cost. What a user does is look and, when needed, switch. With the table `users` of [[Sharding]] distributed on `id`:
+
+```sql
+EXPLAIN SELECT count(*) FROM users;                  -- partial aggregation: a Finalize Aggregate over a Kingres Fragment Scan
+EXPLAIN (VERBOSE) SELECT count(*) FROM users;        -- says why a statement was not pushed (Pushdown: not used: ...)
+SET kingres_shard.enable_partial_aggregation = off;  -- back to the row-moving scan for this session
+SET kingres_shard.enable_pushdown = off;             -- master switch: every faster path off
+SET kingres_shard.shippable_extensions = 'none';     -- do not ship kingres_sketch functions
+```
+
+The README of the extension has a section for each path, with the statement shapes it accepts and the reasons it leaves a statement to the scan.
+
 ## How a group trusts a fragment
 
 A fragment is a text with a marker (`kingres:query-fragment`, `kingres:partial-fragment`). The group parses it and checks it against its own rules again. A forged text or a marker the statement does not fit is refused with `0A000`; a stale placement or a different extension version is `KS001`. A fragment runs with the rights of the session role (never the node's), and a table with row-level security is not shipped.

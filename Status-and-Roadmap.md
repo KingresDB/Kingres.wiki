@@ -1,6 +1,6 @@
 # Status and Roadmap
 
-This page is a reader's summary of the phase table in [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which is the authority and which carries the full review history. The README states the state on 2026-11-17 and was extended afterwards; when this page and the README differ, the README is right.
+This page is a reader's summary of the phase table in [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which is the authority and which carries the full review history. The README's status table is headed "State on 2026-11-17" but its rows were extended up to 2026-11-20; this page follows the rows. When this page and the README differ, the README is right. See [[Product Overview and Features]] for a capability view and [[Limitations and Known Issues]] for the open findings.
 
 **No release and no beta has been made.** The project owner decided on 2026-11-15 that the first release contains every phase except phase 8 (phases 0 to 7, 2b and 9 to 13), and that nothing is tagged or published before all of them are finished. Phase 8 is future roadmap.
 
@@ -24,7 +24,7 @@ How to read the words below:
 | 6 | Ledger | Done (`kingres_ledger` 0.2, the verifier, the Ledger page) | [ledger-mvp.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-mvp.md), [ledger-0.2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-0.2.md) |
 | 7 | Signing, anchoring, publication, aggregate digest | In progress; most of it is built; anchoring has an open high finding | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md) |
 | 2b | Query pushdown, bulk routing | All thirteen steps built; the review of the last step's fixes is still to come | [shard-phase2b.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2b.md) |
-| 9 | Table lifecycle | In progress: four of ten increments built (`kingres_shard` 0.7) | [shard-phase9.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md) |
+| 9 | Table lifecycle | In progress: four of ten increments built (`kingres_shard` 0.7); the fourth (undistribute, alter) is not reviewed | [shard-phase9.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md) |
 | 10 | Elasticity (split, strategy by disk size, draining) | Designed, not implemented | [shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md) |
 | 11 | Distributed schemas | Designed, not implemented | [shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md) |
 | 12 | Real-time analytics | In progress: three extensions built; the control plane, console and sharding parts are not | [analytics-phase12-queries.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md), [analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md) |
@@ -61,6 +61,17 @@ Built. A check against the design found two warnings of the preview and five int
 ## Versions of the extensions
 
 `kingres_shard` 0.7, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.2 and `kingres_columnar` 0.2 are in the current package build ([packaging README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)). The REST contract is at revision 0.13.0 ([api README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)). The control plane and the packaging have not been checked on PostgreSQL 19 beyond the integration suite and the package tests the README names.
+
+## Reviews owed
+
+The work log of 2026-11-20 lists the reviews that have not been done yet: step 13 of phase 2b (its fixes), failover increments 4 to 7, the publication and anchoring, `kingres_timepart` 0.2, columnar C5 to C8, the verifier's anchors, the console and the packaging. In progress at the same date: switchover (failover increment 7, round 1 built), phase 9 increment 9.4 (the online forms), and steps 17 and 20 of phase 7. `kingres_columnar` uses `RM_EXPERIMENTAL_ID` for its WAL; a custom id must be reserved before a release.
+
+## Related pages
+
+- [[Product Overview and Features]]: what exists and what is planned, by component and by phase.
+- [[Limitations and Known Issues]]: every open finding and every stated limit, grouped by area.
+- [[Release Notes]]: what was built, by date (unreleased).
+- [[Architecture]] and [[Enterprise Architecture]]: the design and the roadmap as a capability map.
 
 ## Where the history is
 
