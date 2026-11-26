@@ -36,7 +36,7 @@ erDiagram
 
 Columns of `kingres.columnar_stripe` (key `(rel_uid, stripe_id)`; no privilege for PUBLIC): `rel_uid` is the identity of the stored content (not the relation's OID, so a byte-for-byte copy keeps its stripes), `first_row`, `row_count`, `chunk_groups`, `natts`, `first_block`, `block_count`, `blob_len`, `raw_bytes`, `footer_offset`, `cid_points` (command-id change points of the writer), `col_stats` (stripe-level statistics), `maintenance` (written by `columnar_compact`) and, since 0.2, `reserved` (a claim on row numbers whose stripe is not yet written; readers skip it).
 
-WAL: the resource manager `KingresColumnar` logs whole-page images only (stripe pages, metapage, freeze, and since 0.2 a record that returns the tail of a reservation). Options are kept in the metapage, so they are not in a dump.
+WAL: the resource manager `KingresColumnar` (id 255, registered on the [PostgreSQL wiki list of custom WAL resource managers](https://wiki.postgresql.org/wiki/CustomWALResourceManagers); the id is part of the WAL format and never changes) logs whole-page images only (stripe pages, metapage, freeze, and since 0.2 a record that returns the tail of a reservation). Options are kept in the metapage, so they are not in a dump.
 
 B-tree indexes (0.2) rely on a row having its final row number when it is inserted; see the README sections "B-tree indexes" and "Reserved row numbers". The review of these increments (2026-11-20) reported two high findings that were being fixed when the README was written (see [[Limitations and Known Issues]]).
 

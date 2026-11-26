@@ -13,6 +13,26 @@ go build -o kingres-verify ./cmd/kingres-verify
 
 Go 1.27.3 or later. `go test ./...` needs no database.
 
+## The release key
+
+The release files of `kingres-verify` (the binaries, `RELEASE` and `SHA256SUMS`) are signed: `SHA256SUMS.note` is a signed note over `SHA256SUMS`, made with the project's release key. The key is Ed25519, key name `kingres-verify-release`, held by the project owner:
+
+```
+public key:  bbwi8vQotQ8amSyMOM70mk1Q+JSSD2gmbBDxnYiTma0=
+key string:  kingres-verify-release+dc5771ec+AW28IvL0KLUPGpksjDjO9JpNUPiUkg9oJmwQ8Z2Ik5mt
+fingerprint: 81ac03cf18cf327bcdb757473e71851ec1d8c19eb6d6a8f33a08cb2574bcffd5
+```
+
+Check the files before you run anything, with a verifier you already trust (a build of your own, or one from an earlier release):
+
+```
+kingres-verify release verify --sums SHA256SUMS --note SHA256SUMS.note \
+    --key kingres-verify-release+dc5771ec+AW28IvL0KLUPGpksjDjO9JpNUPiUkg9oJmwQ8Z2Ik5mt \
+    --binary kingres-verify-linux-amd64
+```
+
+The line you want is `VERIFIED`. The same values are printed in [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md) ("The release key"); do not trust a key that is not in both places. The key has no expiry date; if it is ever replaced, the new key is announced on this page and in the README before a release is signed with it.
+
 ## What it can and cannot prove
 
 It verifies what is in the files you give it, nothing else.

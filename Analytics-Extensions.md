@@ -39,7 +39,7 @@ Conversion (0.2) needs `kingres_columnar` and refuses partitions with hash, GiST
 
 ## kingres_columnar
 
-A table access method, `columnar`, that stores each column separately and compressed in stripes of rows (150000 by default), with minimum and maximum values to skip stripes. It is meant for append-only analytic data: time series, events, logs and old partitions. The library must be preloaded on every node that writes, replays or restores columnar data, standbys included:
+A table access method, `columnar`, that stores each column separately and compressed in stripes of rows (150000 by default), with minimum and maximum values to skip stripes. It is meant for append-only analytic data: time series, events, logs and old partitions. Its WAL is logged under the resource manager id 255, registered for `KingresColumnar` on the [PostgreSQL wiki list of custom WAL resource managers](https://wiki.postgresql.org/wiki/CustomWALResourceManagers). The library must be preloaded on every node that writes, replays or restores columnar data, standbys included:
 
 ```
 shared_preload_libraries = 'kingres_columnar'
