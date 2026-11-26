@@ -86,7 +86,7 @@ The task is resumable. A failure before the registration step cleans up (the new
 
 Under `<data-dir>` (`/var/lib/kingres` in the package): `node-state.json`, `setup-token` (until setup finishes), `service-credentials` (0600), `audit.jsonl`, `pki/`, `ledger/keys/signing/` (on the leader and on servers of shard group 0), `instances/<id>/pgdata` with `kingres-managed.conf`, `kingres-config.conf`, `pg_hba.conf` and `pg_ident.conf` (generated; do not edit), and the sockets under `run/<id>` (`/run/kingres` in the package, never `/tmp`). The whole directory contains the CA key and the service credentials: treat any copy as a secret.
 
-When `kingresd` stops, the instances keep running and `kingresd` re-adopts them on start; `kingresd -stop-instances` stops them. In the package one `systemctl stop kingres` stops the database too.
+When `kingresd` stops, the instances keep running and `kingresd` re-adopts them on start; `kingresd -stop-instances` stops them (every instance is asked for a fast shutdown at once, primaries first; see [[High Availability]], "Stopping and starting a node"). In the package one `systemctl stop kingres` stops the database too.
 
 ## Limits
 
