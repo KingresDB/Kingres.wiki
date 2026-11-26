@@ -27,7 +27,7 @@ The strategy behind the layers is on [[Testing Strategy]].
 | Control plane, integration | `go test` against real instances, three-`kingresd` cluster tests | `kingres/control-plane/` |
 | API contract | `npm run check` in `kingres/api`; contract tests on both sides | `kingres/api`, `kingres/control-plane`, `kingres/web` |
 | Web | Vitest, a real-browser suite, an end-to-end run | `kingres/web` |
-| Packaging | image, compose and Debian package tests (each once per major) | `kingres/packaging/test/` |
+| Packaging | Debian package (`test-deb.sh`), image (`test-image.sh`), three-node compose cluster (`test-compose.sh`), the verifier package and the release script (`test-verifier-package.sh`, `test-release.sh`); the package and image tests run once per major | `kingres/packaging/test/` |
 
 For C code run the tests on a build with assertions enabled; `build.sh` configures one. Every extension has a test that loads another module using the same hook, and an upgrade test from the oldest supported version.
 
@@ -58,11 +58,11 @@ go test ./...                       # unit tests; integration tests skip without
 CGO_ENABLED=1 go test -race ./...   # needs a C compiler on PATH
 ```
 
-Integration tests run against real PostgreSQL instances when `KINGRES_PG_BIN` is set. `scripts/run-integration.ps1` builds the test binaries for Linux, copies them into WSL2 and runs them against a private installation; `-Install` points it at an installation of another major, so the same suite runs on 18 and 19. `KINGRES_TEST_KEEP=1` keeps the directories of a run for a post-mortem. After `openapi.yaml` changes, regenerate the operation table with `go generate ./internal/contract`; a test fails while it is stale.
+Integration tests run against real PostgreSQL instances when `KINGRES_PG_BIN` is set. On Windows, `scripts/run-integration.ps1` builds the test binaries for Linux, copies them into WSL2 and runs them there with `scripts/run-wsl-tests.sh` against a private installation. Its parameters include `-Packages` (one or several packages), `-Run` (a test name pattern), `-Race`, `-Count` (repeat the selected tests), `-Install` (an installation of another major, so the same suite runs on 18 and 19) and `-Lane` (runs of one lane queue behind each other; runs of different lanes run side by side, each with its own staging area and installation). `KINGRES_TEST_KEEP=1` keeps the directories of a run for a post-mortem. After `openapi.yaml` changes, regenerate the operation table with `go generate ./internal/contract`; a test fails while it is stale.
 
 ### Verifier
 
-From `kingres/verifier`: `go test ./...` (needs no database; the fixtures are checked in). There are scripts for generating fixtures (`scripts/gen-fixtures.sh`) and for fuzzing (`scripts/fuzz.sh`).
+From `kingres/verifier`: `go test ./...` (needs no database; the fixtures are checked in). There are scripts for generating fixtures (`scripts/gen-fixtures.sh`), for fuzzing (`scripts/fuzz.sh`), for checking that two builds of the release files are byte for byte the same (`scripts/repro-check.sh`) and for making the signed release (`scripts/release.sh`, see [[Release Process]]).
 
 ### API contract
 
@@ -94,9 +94,8 @@ Independent reviews, one-line mutants, fuzzing of the verifier and comparison of
 
 ## Shared machines and resources
 
-- The control plane's integration script takes a system-wide Windows mutex, so runs by several people or agents on one machine queue behind each other ([[Testing Strategy]]). A review may report that a cluster test was not run because the mutex was held.
-- On Windows with WSL, a full disk on C: stops WSL: check free space before runs, clean scratch areas and cap fuzzers.
-- Each test run or agent uses its own private copy of a PostgreSQL installation, because `ext.sh` installs extensions into the installation it is given.
+- The control plane's integration script takes a system-wide Windows mutex per lane, so runs of the same lane by several people on one machine queue behind each other ([[Testing Strategy]]); give each lane its own installation (`-Install`) when the extensions differ.
+- Each test run uses its own private copy of a PostgreSQL installation, because `ext.sh` installs extensions into the installation it is given.
 
 ## Where to go next
 

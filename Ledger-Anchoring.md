@@ -1,6 +1,6 @@
 # Ledger Anchoring
 
-**Warning: until the open high finding is fixed, treat nothing as anchored.** The review of the wiring of anchoring into `kingresd` (2026-11-20) found that a hundred OpenTimestamps records that wait for a block header stop every other record of every target from being anchored. This is being fixed. It also found five medium defects, listed below.
+**What is built, and what is not.** Anchoring is built: a WORM object store, an RFC 3161 time-stamp authority and OpenTimestamps, with write-only credentials, alerts and evidence download. **The RFC 3161 and OpenTimestamps paths were tested against local fakes only**, never against a real authority, calendar or Bitcoin node. The check `anchors` of a ledger verification (`startLedgerVerification`, which answers 422 `unsupported_operation`) and a scheduled audit of the publication are **not built**. The first release, 0.1.0, is being prepared.
 
 ## What anchoring is
 
@@ -15,6 +15,8 @@ Anchoring shortens the window in which an attacker could rewrite history unnotic
 | `worm` | an S3-compatible object store with Object Lock | credentials are write-only (`accessKeyId`, `secretAccessKey`, optional `sessionToken`) and are never returned; a target may instead name `credentialsPath` |
 | `tsa` | an RFC 3161 time-stamp authority | needs a `caBundlePath` against which the token is checked; tested against local fakes only |
 | `ots` | OpenTimestamps (calendars and Bitcoin headers) | tested against local fakes only; without a `headerSource` a calendar's answer is only a claim, shown as `submitted` and never counted as anchored |
+
+Each credentials file carries a rotation generation: the leader gives a file to a holder with a lower generation and takes the file of a holder with a higher one first, and a server refuses to write a lower generation over a higher one (409 `older_generation`). When two holders have different files of the same generation, the alert `ledgerAnchorFailed` asks you to enter the credentials again, which makes a higher generation. A pass has one worker for each target, so a target that hangs does not hold up the others, and a bounded number of records per target is taken in a pass, so a hundred OpenTimestamps records waiting for a block header do not stop the rest.
 
 Targets are managed through the REST operations `listLedgerAnchorTargets`, `createLedgerAnchorTarget`, `getLedgerAnchorTarget`, `updateLedgerAnchorTarget`, `deleteLedgerAnchorTarget` and `testLedgerAnchorTarget`. Records are managed with `listLedgerAnchors`, `retryLedgerAnchor` and `downloadLedgerAnchor` (formats `json`, `tsr`, `ots`). Outgoing requests go to the configured host and port only, follow no redirect and use no proxy.
 
@@ -36,12 +38,12 @@ None says that the checkpoint is the latest or that no other history was anchore
 
 The standalone verifier re-checks anchors from the auditor's own inputs (`kingres-verify anchors`): a time-stamp token against the certificates the auditor pinned, an OpenTimestamps proof against a Bitcoin header the auditor supplies, and a WORM object that the auditor fetches again. Without those inputs the result is status 3 (could not check), never success. See [[The Verifier]].
 
-## Open items (from the review of 2026-11-20)
+## Not built, and not proven
 
-- High, being fixed: a hundred OpenTimestamps records waiting for a block header stop every other record of every target from being anchored.
-- Medium: a real restore of the system database has no way back to signing; the credentials of a target reach the other holders only once; one target that hangs holds up the whole pass; the last step does not check again that the evidence is of its own checkpoint; one wrong answer of a group retires a real chain for good.
-- The "anchored" outcome through the Bitcoin header source could not be shown without a library change; the claim path is tested up to `claimed`.
-- The verifier's anchor checks have not been reviewed yet.
+- The check `anchors` of a ledger verification and a scheduled audit of the publication are not built. The verifier's own `anchors` command is built and checks evidence from the auditor's inputs.
+- RFC 3161 and OpenTimestamps were tested against local fakes only. The "anchored" outcome of OpenTimestamps through the Bitcoin header source could not be shown through the wiring without a library change; the claim path is tested up to `claimed`, and a calendar's answer without a header source stays `submitted`.
+- Not in the first release: the anchor probe from another server (phase 7 step 24).
+- After a restore of the system database the way back to signing is an operator's decision and forks the logs against a mirror ([[Ledger Signing and Publication]]).
 
 The Ledger page of the console has an anchoring tab (targets, their test, the records and the evidence); see [[Web Console]].
 
@@ -52,5 +54,7 @@ The Ledger page of the console has an anchoring tab (targets, their test, the re
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md (section 8)
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingresd-anchoring-libraries-fifth.md

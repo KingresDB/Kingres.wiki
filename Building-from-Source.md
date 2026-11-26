@@ -1,6 +1,6 @@
 # Building from Source
 
-KingresDB is built with meson. The autoconf build is not supported. The server and extensions build on Linux only (Ubuntu 24.04; on Windows use WSL2). The Go control plane builds on any OS and the web panel on any OS with Node.js. The pinned tool versions are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md) and, for release builds, in `kingres/packaging/build/versions.env`.
+KingresDB is built with meson. The autoconf build is not supported. The server and extensions build on Linux only (Ubuntu 24.04; on Windows use WSL2). The Go control plane builds on any OS and the web panel on any OS with Node.js. The Go modules (`kingres/control-plane` and `kingres/verifier`) say `go 1.27.3` in their `go.mod`, and the release build pins Go 1.27.3 and Node.js 24.22.1 with their checksums in `kingres/packaging/build/versions.env` (the `engines` field of the console's `package.json` asks for Node.js 22 or newer). The coding rules are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md).
 
 ## Git settings
 
@@ -58,7 +58,7 @@ KINGRES_PG18=<installation> KINGRES_PG19=<installation> kingres/dev/ext-majors.s
 
 It runs `sync clean build install regress tap` on each configured major, builds with warnings as errors, prints one line per major and exits non-zero if any failed. `KINGRES_PG18` defaults to the installation `build.sh` makes; with no `KINGRES_PG19` only 18 runs. Each major needs an installation of its own, because `ext.sh` installs into the installation it is given.
 
-A PostgreSQL 19 installation is built from an upstream tag until `kingres-19` is used for it: [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md) gives the steps that were run on `REL_19_RC2`.
+A PostgreSQL 19 installation is the one `build.sh` makes from a checkout of the branch `kingres-19`, which is on `REL_19_0` ([testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md), "Running the suites on both PostgreSQL majors"). Give it its own `KINGRES_WORK`, so the two majors do not share a work area.
 
 ## Control plane, verifier and console
 
@@ -67,6 +67,8 @@ cd kingres/control-plane && go build ./cmd/kingresd
 cd kingres/verifier && go test ./...
 cd kingres/web && npm ci && npm run build
 ```
+
+`npm run build` type-checks the console and builds it into `dist/`; the release recipe copies that into `kingres/control-plane/internal/webui/dist`, which `kingresd` embeds. `kingres-watchdog` (`go build ./cmd/kingres-watchdog` in the control plane) is the second program of the control plane: a server that runs the lease protocol does not start without it.
 
 The release build recipe (`kingres/packaging/build/build.sh`) builds all of them from a clean snapshot of a branch; see [[Installing and Packaging]]. The checks for each part are in [[Development and Testing]].
 

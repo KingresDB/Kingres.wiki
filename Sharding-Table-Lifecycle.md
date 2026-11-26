@@ -1,13 +1,18 @@
 # Sharding Table Lifecycle
 
-Phase 9 of `kingres_shard` (version 0.7) changes tables that already exist: distribute a table that holds rows, turn a distributed table back into an ordinary one, and change its distribution. See [[Sharding]] for the concepts. The phase is in progress: of ten increments the first four are built.
+Phase 9 of `kingres_shard` (introduced in version 0.7, current version 0.9) changes tables that already exist: distribute a table that holds rows, turn a distributed table back into an ordinary one, change its distribution, and manage the partitions of a user-partitioned distributed table. See [[Sharding]] for the concepts.
 
 ## Status
 
-- Increments 1 to 3 (the report, `create_distributed_table` of a table with rows, and the online forms): built and reviewed twice ([first](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase9-increments-1-2.md), [second](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md)). The reviews found no lost, doubled or changed row in 309 generated tables and a matrix of 42 faults, and found critical and high defects (a change committed by a transaction that was already open when the call began was lost; a function of a non-superuser role ran as a superuser during the copy; a change to a row with a float key could be lost). All are fixed with tests. One thing stays and is named: the check after the switch cannot see a loss once the table has been written after the swap.
-- Increment 4 (`undistribute_table` and `alter_distributed_table`, blocking and online): built and **not reviewed**.
-- Partitioned tables (user partitions of a distributed table): **not built**. `table_change_report` reports `partitioned_table` as a blocker, and the partition kinds answer `not_available_yet`.
-- The control plane and console parts of the phase and the remaining increments are not built.
+Phase 9 is built, including the control-plane tasks and the console dialogs:
+
+- The report, `create_distributed_table` of a table with rows, and the online forms.
+- `undistribute_table` and `alter_distributed_table`, blocking and online.
+- Tables partitioned by the user (RANGE or LIST) can be distributed, and their partitions can be created, attached, detached and dropped.
+- Dependent views (`kingres_shard.dependent_views = 'recreate'`) and storage parameters are carried.
+- Distribute with related tables (through the control plane) and the operation indicator of a table (`Table.operation`).
+
+The limits that remain are listed below and on [[Limitations and Known Issues]].
 
 ## What prevents a change: table_change_report
 
@@ -27,7 +32,7 @@ SELECT kingres.create_reference_table('countries');
 
 Map group primary only; superuser; `READ COMMITTED` only (`REPEATABLE READ` and `SERIALIZABLE` are refused). This is the blocking form: readers go on and writers wait from the lock until the commit, and readers wait too between the drop of the old table and the commit. The new table is built under a shadow name on every node, the rows are copied through the row router to the groups that own their buckets (the row counts must match or the call fails), and the swap and the commit are one two-phase transaction. A failure at any point before the decision leaves the old table as it was. Memory does not depend on the number of rows.
 
-Carried: columns, defaults, identity and generated columns, constraints, indexes, owned sequences, owner, privileges, comments, and foreign keys to reference tables or to distributed tables of the same group on the distribution column. Refused: triggers, rules, row-level security, exclusion constraints, inheritance, partitioned tables, temporary and unlogged tables, storage parameters, tablespaces, ledger tables, views and other objects that depend on the table, and code of a non-superuser role that the copy would reach. Not carried (a warning): statistics objects, per-column storage options, `CLUSTER ON` and the replica identity. Every unique constraint must include the distribution column. Sequences stay per node.
+Carried: columns, defaults, identity and generated columns, constraints, indexes, owned sequences, owner, privileges, comments, storage parameters (`fillfactor`, `autovacuum_*`, `toast.*`; they are kept on the bucket partitions and recorded in `kingres.dist_table.reloptions`), and foreign keys to reference tables or to distributed tables of the same group on the distribution column. Refused: triggers, rules, row-level security, exclusion constraints, inheritance, temporary and unlogged tables, tablespaces, ledger tables (`KS016`), and code of a non-superuser role that the copy would reach. A view, materialized view or other object that depends on the table is refused unless `kingres_shard.dependent_views = 'recreate'` (below). A table partitioned by the user is taken as described under "User-partitioned tables". Not carried (a warning): statistics objects, per-column storage options, `CLUSTER ON` and the replica identity. Every unique constraint must include the distribution column. Sequences stay per node.
 
 ## The online forms
 
@@ -54,11 +59,26 @@ SELECT kingres.alter_distributed_table('orders', colocate_with => 'none');
 - The blocking forms run in one transaction and writers wait. All rows of a rebuild pass through the session of the map group primary, so the cost is the size of the table.
 - The online forms `undistribute_table_concurrently` and `alter_distributed_table_concurrently` let writers go on, need a primary key or a unique index over `NOT NULL` columns, and refuse foreign keys to or from another hash-distributed table; cascades are the work of the blocking forms.
 
-These four functions are built and not reviewed yet.
+## User-partitioned tables
+
+`create_distributed_table` takes a table that the user partitioned by RANGE or LIST (one level, ordinary partitions with nothing of their own, at most `kingres_shard.max_partition_leaves` leaves, the bucket count times the number of partitions). The blocking form only: the online variants refuse it. The layout is hash on top and the user's partitioning below: every bucket partition `<table>_bNNNN` is itself partitioned, with a leaf `<partition>_bNNNN` per user partition. A user partition is a row of `kingres.dist_partition`, not a table, so `SELECT * FROM <partition>` does not work; query the table with the key condition (the planner prunes both levels). Four functions manage the partitions, and the statements `CREATE TABLE ... PARTITION OF`, `ALTER TABLE ... ATTACH PARTITION`, `... DETACH PARTITION` and `DROP TABLE <partition>` are mapped to them on the map group primary:
+
+- `create_partition(parent, partition_name, bound, if_not_exists)`, `drop_partition(parent, partition_name, missing_ok)`, `detach_partition(parent, partition_name)` (the partition becomes a distributed table of the same group, no row moves) and `attach_partition(parent, partition, bound)`.
+- `partition_leaves(parent, partition_name)` lists the leaves, and `check_cluster()` reports `dist_partition_mismatch`.
+- A bucket move moves the whole tree of a bucket. `undistribute_table` and `alter_distributed_table` of a user-partitioned table are not available (`not_available_yet`).
+- `kingres_timepart` 0.3 runs time-partition policies on these tables ([[Analytics Extensions]]).
+
+## Dependent views and storage parameters
+
+A table operation replaces the table by a new one, and a view is bound to a table by its identity, so by default a view that uses the table stops the operation (`dependent_object`). With `kingres_shard.dependent_views = 'recreate'` the plain views that use the table, and the views that use those, are dropped and made again in the same transaction as the swap, with the same definition, owner, options, privileges and comments. Refused before anything is made: a materialized view, a view with a trigger or a rule of its own or with privileges on a column, and a view that a function or publication uses. Storage parameters are carried by every operation, including a bucket move.
+
+## Through the control plane and the console
+
+On a database with sharding on, the operations are tasks of the control plane: `table.distribute`, `table.undistribute`, `table.alter` and `table.partition`, with a preview (`POST .../distribution/preview`) that shows what would prevent a change. A change runs in mode `auto` (the default: online when the table has a usable key and more than 100000 estimated rows), `online` or `blocking`. These calls refuse `REPEATABLE READ` and `SERIALIZABLE` sessions. Distribute with related tables (contract 0.32.0) takes the ordinary tables that foreign keys link to the table and distributes them with it, colocated, in one task: the keys between the tables are taken out, each table is distributed in a step of its own (blocking copy only), and the keys are added back `NOT VALID` and validated. `Table.operation` in `listTables` and `getTable` says which long operation runs on a table, also one started from SQL, and the console shows it as a badge and turns the conflicting buttons off. See [[Control Plane and REST API]] and [[Web Console]].
 
 ## Function reference of the lifecycle
 
-From `kingres_shard--0.7.sql`. All run on the map group primary as a superuser, except `table_change_report`, which runs on any node that has the catalog.
+From `kingres_shard--0.9.sql` (the lifecycle functions are those of 0.7). All run on the map group primary as a superuser, except `table_change_report`, which runs on any node that has the catalog.
 
 | Function | Arguments | Purpose |
 |---|---|---|
@@ -76,7 +96,7 @@ From `kingres_shard--0.7.sql`. All run on the map group primary as a superuser, 
 | `resume_table_operations` | none | Undoes operations whose session is gone and that did not switch, finishes those that switched; returns how many. |
 | `cleanup_table_operations` | `force bool DEFAULT false` | Drops the old copies of replaced tables whose time has come; returns how many. |
 
-Views: `kingres.table_operations` (progress of the operations; readable by `pg_monitor`) and `kingres.partitions`. `kingres.check_cluster()` also reports leftovers of table operations.
+The partition functions are listed above. Views: `kingres.table_operations` (progress of the operations; readable by `pg_monitor`) and `kingres.partitions`. `kingres.check_cluster()` also reports leftovers of table operations.
 
 ## Upgrade note
 
@@ -84,12 +104,13 @@ Load the new library on every node, then run `ALTER EXTENSION kingres_shard UPDA
 
 ## Settings
 
-`kingres_shard.rebuild_batch_rows` (10000), `rebuild_drain_threshold` (1000), `rebuild_lock_timeout` (200ms), `rebuild_switch_timeout` (10s), `rebuild_switch_max_attempts` (30), `table_cleanup_delay` (10min) and `rebuild_verify` (on). Failures for tests are injected with `kingres_shard.fault_injection`. See also [[Configuration]].
+`kingres_shard.rebuild_batch_rows` (10000), `rebuild_drain_threshold` (1000), `rebuild_lock_timeout` (200ms), `rebuild_switch_timeout` (10s), `rebuild_switch_max_attempts` (30), `table_cleanup_delay` (10min), `rebuild_verify` (on), `dependent_views` (`refuse`) and `max_partition_leaves` (8192). Failures for tests are injected with `kingres_shard.fault_injection`. See also [[Configuration]].
 
 ## Sources
 
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase9-increments-1-2.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md

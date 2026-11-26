@@ -24,8 +24,10 @@ Run it on the map group primary as a superuser. It returns one row `(check_name,
 
 - Catalog: `catalog_differs`, `extension_version_differs`, `secret_missing`, `server_major_differs`, `node_unreachable`.
 - Buckets: `partition_missing`, `partition_misplaced`, `stray_bucket_table`, `bucket_map_incomplete`, `group_without_primary`.
-- Moves: `orphan_table`, `stalled_move`, `replication_slot`, `publication`, `subscription`, `replication_origin`, `bucket_moving_without_move`, `move_without_moving_bucket`.
-- Transactions: `prepared_transaction` (older than the argument), `prepared_rolled_back_after_failover`, `participant_lost_committed_transaction`, `decision_unconfirmed`.
+- Moves and splits: `orphan_table`, `orphan_blocked` (an old copy that objects of its owner keep from being dropped), `stalled_move`, `split_stalled`, `replication_slot`, `publication`, `subscription`, `replication_origin`, `bucket_moving_without_move`, `move_without_moving_bucket`.
+- Transactions: `prepared_transaction` (older than the argument), `foreign_prepared_transaction`, `prepared_rolled_back_after_failover`, `participant_lost_committed_transaction`, `decision_unconfirmed`.
+- Partitions and layout: `bucket_layout`, `dist_partition_mismatch`, `leaf_conversion_stale` (a claim of `kingres_timepart` on the leaves of a partition that nobody renewed).
+- Distributed schemas: `schema_missing`, `schema_table_missing`, `schema_structure_differs`, `stray_schema_rows`, `schema_catalog_differs`. For ledger tables: `ledger_distributed_table` (a ledger table that the catalog also lists as a distributed or reference table) and `ledger_on_non_owner` (a ledger table on a node that does not own its distributed schema).
 - Reference tables: `reference_table_differs` (copies compared by their rows).
 - Standbys: `standby_unreachable` and related problems.
 - Online table operations: `table_operation_stalled`, `shadow_table`, `log_table`, `capture_trigger`, `old_table`, `table_verification_failed`.
@@ -69,9 +71,9 @@ SELECT kingres.columnar_reconcile();              -- deletes catalog rows of fil
 ```
 
 - `columnar_check` reports catalog rows of files nobody uses, stripes beyond the end of the file, stripes whose first page is not theirs, stripes over the row limit and unreadable relations. It reads the catalog as of now, never waits for a lock, and reports `not_checked` for a table it could not lock. `columnar_check(true)` deletes the first two kinds.
-- `columnar_check_clean()` is the strict form for a monitor: `false` for any row `columnar_check()` would return, a `not_checked` table included. The eleventh review found it unfit for a monitor and the fixes are tested; the twelfth review found medium defects in it that are fixed.
+- `columnar_check_clean()` is the strict form for a monitor: `false` for any row `columnar_check()` would return, a `not_checked` table included. A monitor tests that the result is empty, or calls `columnar_check_clean()`.
 - Every stored chunk has a CRC-32C checked before decoding, so damage gives SQLSTATE `XX001`.
-- **amcheck.** `bt_index_check(idx)`, `bt_index_check(idx, false, true)` and `bt_index_parent_check(idx)` pass on a columnar B-tree index. The `heapallindexed` form fails with a misleading message (finding C13-04, medium, in the review of 2026-11-20); use `columnar_check_indexes()` for the "row without entry" direction (superuser, up to 50 million entries). B-tree indexes on columnar tables are not independently reviewed beyond that report.
+- **amcheck.** `bt_index_check(idx)`, `bt_index_check(idx, false, true)` (with `heapallindexed`) and `bt_index_parent_check(idx)` work on a columnar B-tree index; `heapallindexed` reports a row that has no entry. `columnar_check_indexes()` finds the same without amcheck (superuser, up to 50 million entries). Indexes built with `CREATE INDEX CONCURRENTLY` or `REINDEX CONCURRENTLY` are refused on a columnar table.
 
 ## Time partitioning
 
@@ -88,12 +90,10 @@ All of these checks are read-only except `columnar_check(true)`, `columnar_recon
 ## Sources
 
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.7.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.9.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/kingres_columnar--0.2.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-columnar-0.1-eleventh-fixes.md

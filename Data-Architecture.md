@@ -1,6 +1,6 @@
 # Data Architecture
 
-This page is the entry to the data documentation of KingresDB. It shows where data lives, how it moves, and which page describes each part. Everything is taken from the SQL scripts of the extensions, the migrations of the system database and the READMEs. KingresDB has had no release; items that are built but not independently reviewed are marked.
+This page is the entry to the data documentation of KingresDB. It shows where data lives, how it moves, and which page describes each part. Everything is taken from the SQL scripts of the extensions, the migrations of the system database and the READMEs. The first release, 0.1.0, is being prepared; the install scripts of the default versions (`kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_columnar` 0.2, `kingres_timepart` 0.3, `kingres_sketch` 1.0) and the migrations 0001 to 0045 of the system database are the sources of the data model pages.
 
 ## Conceptual model
 
@@ -9,12 +9,12 @@ KingresDB keeps five kinds of data. They have different owners and different tru
 | Kind | Where it lives | Who writes it | Page |
 |---|---|---|---|
 | **User data** | ordinary tables, hash-partitioned into buckets across shard groups; reference tables copied whole to every node | the application | [[Data Model Sharding]] |
-| **Sharding catalog** | schema `kingres` in every database of every node: nodes, colocation groups, bucket map, moves, table operations | `kingres_shard` (the map group primary is the authority, the other nodes hold copies) | [[Data Model Sharding]] |
+| **Sharding catalog** | schema `kingres` in every database of every node: nodes, colocation groups, bucket map, distributed schemas, user partitions, moves, splits, table operations | `kingres_shard` (the map group primary is the authority, the other nodes hold copies) | [[Data Model Sharding]] |
 | **Ledger data** | schema `kingres`, tables `ledger_*`, inside each shard group's database; a history table per updatable ledger table | the extension `kingres_ledger` only (a guard refuses every other writer) | [[Data Model Ledger]] |
-| **Cluster state** | database `kingres_system`, schema `kingres_cp`, on the map group: tasks, servers, alerts, settings, standbys, failover and rebalance records, ledger keys, tiles, checkpoints, anchors | `kingresd` (the manager leader) | [[Data Model System Database]] |
+| **Cluster state** | database `kingres_system`, schema `kingres_cp`, on the map group: tasks, servers, alerts, settings, standbys, failover and rebalance records, ledger keys, tiles, checkpoints, anchors, records of staged transfer files | `kingresd` (the manager leader) | [[Data Model System Database]] |
 | **Analytics storage** | columnar files, the time-partitioning catalog, sketch values in ordinary columns | `kingres_columnar`, `kingres_timepart`, `kingres_sketch` | [[Data Model Analytics]] |
 
-Outside PostgreSQL, `kingresd` also keeps files: the certificate authority and server keys, the service credentials, the ledger signing key files, anchor credentials, the audit log and the record of what was published (`published.json`). See [[Data Security]].
+Outside PostgreSQL, `kingresd` also keeps files: the certificate authority and server keys, the service credentials, the ledger signing key files, anchor credentials, the staged transfer files and their master key, the audit log and the record of what was published (`published.json`). See [[Data Security]].
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,11 @@ flowchart LR
 
 **Replication.** A shard group is a primary and optional standbys on streaming physical replication, created by `kingresd` with `pg_basebackup`. A synchronous standby makes the outcome of a distributed transaction atomic across a failover. Catalog changes are made on the map group primary and pushed to the other nodes (`sync_catalog`), carrying a term so that a node refuses a push of an older term. See [[High Availability]].
 
-**Moves.** A bucket move copies the bucket's partitions to the target group with logical replication (a publication, a slot and a subscription), catches up, switches in the catalog, and keeps the old copy as `kingres.orphan_*` until `move_cleanup_delay` has passed. See [[Rebalancing]] and [[Data Lifecycle]].
+**Moves.** A bucket move copies the bucket's partitions to the target group with logical replication (a publication, a slot and a subscription), catches up, switches in the catalog, and keeps the old copy as `kingres.orphan_*` until `move_cleanup_delay` has passed. A bucket can also be split in 2, 4, 8 or 16 parts. See [[Rebalancing]] and [[Data Lifecycle]].
+
+**Distributed schemas.** In the schema mode of a database a whole schema is one unit of placement: its tables live on one shard group (a colocation group of kind `schema` with one bucket) and are empty shells on the others. A schema is moved with the same replication path as a bucket. See [[Sharding]].
+
+**Export and import.** A table is exported as CSV and a database as one zip archive, both as a sealed staged file on the manager leader, kept for a limited time and downloaded by the role that made it. An import reads an uploaded file as the importing role; a database import builds a private database and gives it its final name at the end. See [[Data Lifecycle]] and [[Data Security]].
 
 **Table rebuilds.** The online variants of distributing, undistributing and altering a table build a shadow table, copy, catch up with a captured log, swap, verify and keep the old copy for `table_cleanup_delay`. See [[Sharding Table Lifecycle]].
 
@@ -64,7 +68,7 @@ flowchart LR
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.7.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.9.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.3.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md

@@ -7,23 +7,23 @@ KingresDB is released for PostgreSQL 18 and 19 from one source. This page explai
 | Branch | PostgreSQL | What it is |
 |---|---|---|
 | `kingres-18` | 18 | Upstream tag `REL_18_x` (today `REL_18_7`), the core patches, and the KingresDB directories. Development happens here; it is the default branch |
-| `kingres-19` | 19 | Upstream tag `REL_19_x` (at the time of the documents `REL_19_RC2`, a pre-release), the same core patches, and the same KingresDB directories |
+| `kingres-19` | 19 | Upstream tag `REL_19_x` (today `REL_19_0`, PostgreSQL 19.0, merged on 2026-11-22), the same core patches, and the same KingresDB directories. It follows `kingres-18` by sync commits and is never edited by hand inside those directories |
 
 The KingresDB directories are `contrib/kingres_*` and `kingres/`. At every release they are byte for byte the same on both branches: `git diff kingres-18 kingres-19 -- 'contrib/kingres_*' kingres` prints nothing. `kingres-18` is based on an upstream tag, not on the moving `REL_18_STABLE` tip, so every build is on a released upstream state. Feature branches are short-lived, start from `kingres-18` and are merged through review.
 
 ## How a change reaches kingres-19
 
 1. The change is made and committed on `kingres-18`, and only when the suites of every extension it touches pass on both majors (`kingres/dev/ext-majors.sh`, see [[Testing Strategy]]).
-2. A **sync commit** on `kingres-19` takes the KingresDB directories from `kingres-18` as they are at a named commit: `git checkout <commit of kingres-18> -- 'contrib/kingres_*' kingres`, with the message `sync from kingres-18 at <short hash>`. Nothing is edited by hand on `kingres-19` inside those directories. A file that exists on `kingres-19` and no longer on `kingres-18` must be removed in the same commit (the checkout does not delete it), and the diff command above must then be empty before `kingres-19` is pushed.
+2. A **sync commit** on `kingres-19` takes the KingresDB directories from `kingres-18` as they are at a named commit: `git checkout <commit of kingres-18> -- 'contrib/kingres_*' kingres`, with the message `sync from kingres-18 at <short hash>`. Nothing is edited by hand on `kingres-19` inside those directories. A file that exists on `kingres-19` and no longer on `kingres-18` must be removed in the same commit: the checkout does not delete it, so `git rm -r` the paths first and then do the checkout. The diff command above must then print nothing before `kingres-19` is pushed.
 3. A core patch that changes is applied to `kingres-19` as its own commit, with the register entry updated on `kingres-18` first.
 
-`kingres-19` is never rebased and never force-pushed by a sync. The older note in `upstream-sync.md` that proposes `git cherry-pick -x` is superseded by this sync-commit rule in `releases.md`.
+`kingres-19` is never rebased and never force-pushed by a sync.
 
 Contributors branch from `kingres-18` and never edit `kingres-19` by hand ([[Contributing]]).
 
 ## Following upstream
 
-`upstream-sync.md` records the policy as **[Recommendation]** until the first release has been made:
+`upstream-sync.md` records the policy as **[Recommendation]** until the first release has been made (`kingres-18` is on `REL_18_7`; `kingres-19` merged `REL_19_0` on 2026-11-22):
 
 - Remote `upstream` is the PostgreSQL repository; mirror branches (proposed names `mirror/REL_18_STABLE` and `mirror/REL_19_STABLE`) are fast-forward only and carry no KingresDB commits.
 - A new minor release is taken by rebasing: `git rebase --onto <new-tag> <old-tag> kingres-18`. Upstream is never merged into the product branch. Each conflict is recorded in the work log with the core patch ID, because conflicts are the measure of whether the thin-fork policy works.
@@ -34,11 +34,11 @@ Contributors branch from `kingres-18` and never edit `kingres-19` by hand ([[Con
 
 ## Shared history and the rewrite of 2026-11-16
 
-Rebasing rewrites commits; the policy says to announce each rebase in the work log and to force-push `kingres-18` only for a rebase onto a new upstream tag, done by a maintainer. The history of both branches was rewritten once, on 2026-11-16, by decision of the project owner, to remove a machine-local path that two scripts carried in early commits. Commit ids noted before that date no longer exist; a clone made earlier must be made again. This is not a precedent: no branch is rewritten in ordinary work and nothing is rewritten after the first release is tagged. Any later rewrite needs the owner's explicit say-so.
+Rebasing rewrites commits; the policy says to announce each rebase in the work log and to force-push `kingres-18` only for a rebase onto a new upstream tag, done by a maintainer. The history of both branches was rewritten once, on 2026-11-16, by decision of the project owner, to remove a machine-local path that two scripts carried in early commits. Commit ids noted before that date no longer exist; a clone made earlier must be made again. This is not a precedent: no branch is rewritten in ordinary work and nothing is rewritten after the first release is tagged. Any later rewrite needs the owner's explicit say-so. Pushing `kingres-19` needs credentials that may write workflow files whenever the upstream workflow file changes, which happens when the branch moves to a new upstream tag.
 
 ## Tags
 
-Tags are for releases only. No tag exists on GitHub before the first beta, and upstream PostgreSQL tags are never pushed to the project repository. Release tags are `kingres-<version>-pg18` and `kingres-<version>-pg19` ([[Release Process]]).
+Tags are for releases only. No tag exists on GitHub before the first release (0.1.0, being prepared), and upstream PostgreSQL tags are never pushed to the project repository. Release tags are `kingres-<version>-pg18` and `kingres-<version>-pg19` ([[Release Process]]).
 
 ## Where checks run
 

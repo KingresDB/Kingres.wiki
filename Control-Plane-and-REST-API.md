@@ -1,6 +1,6 @@
 # Control Plane and REST API
 
-`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.13.0**, OpenAPI 3.1, base path `/api/v1`.
+`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** (178 operations on 142 paths and 330 schemas), OpenAPI 3.1, base path `/api/v1`.
 
 ## Roles of kingresd
 
@@ -8,13 +8,13 @@
 - **Manager (leader).** One server is the manager leader: the server that runs the primary of the map group ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)). It runs tasks and the recurring jobs. A mutating cluster operation that reaches another server is forwarded to the leader, and the response is the leader's.
 - **Client router.** An optional TCP entry point that forwards client connections to the current primary, or to a local standby for lag-tolerant reads (see [[High Availability]]).
 
-`kingres-cli` is named in the documents as a second client of the API. This checkout has no `kingres-cli` command in `kingres/control-plane/cmd` (only `kingresd` and `kingres-watchdog`), so use the REST API or the console.
+`kingres-cli` is planned as a second client of the API and is not built: `kingres/control-plane/cmd` has only `kingresd` and `kingres-watchdog`, so use the REST API or the console.
 
 State that belongs to the control plane (tasks, cluster settings, server groups, alerts, managed network rules) lives in a system database, `kingres_system`, schema `kingres_cp`, with embedded migrations ([ADR 0019](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)). There is no bundled metrics store: `kingresd` samples and exports metrics itself ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)). Panel accounts are PostgreSQL roles ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)).
 
 ## Status
 
-Phase 3 (control plane, REST API, panel, package) is done, and the control plane passes its integration suite on PostgreSQL 18 and 19. Later phases added rebalancing, high availability, the ledger operations and configuration from the console; for their review state see [[Status and Roadmap]]. The control plane and the packaging have not been checked on 19 beyond that suite.
+The control plane is built for the first release, 0.1.0, which is being prepared. It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -41,13 +41,13 @@ See [[Cluster Setup]] for the whole procedure, ports and certificates. A second 
 
 ## Rebalance
 
-A rebalance is one task of kind `rebalance` on the leader: check the cluster, compute the plan with `kingres.rebalance_plan()`, move buckets one at a time with `kingres.move_bucket(...)`, write the report. It can be stopped and started again, is taken over after a restart or a leader change, and has a page in the console. Several moves at once, the strategy by disk size and draining a server are phase 10 and are not built. The reviews found and fixed fencing defects; the latest round's fixes have not been reviewed again ([[Status and Roadmap]]). See [[Rebalancing]] for the procedure and [[Sharding]] for bucket moves in the extension.
+A rebalance is one task of kind `rebalance` on the leader: check the cluster, compute the plan, move buckets (and distributed schemas) one at a time, write the report. It can be stopped and started again, is taken over after a restart or a leader change, and has a page in the console. The plan can be by bucket count or by disk size, servers have weights, an automatic mode exists (off by default), and a drain empties a server for removal and hands the map group over. See [[Rebalancing]] for the procedure and [[Sharding]] for bucket moves in the extension.
 
 ## Authentication model
 
 - `POST /auth/login` signs in a PostgreSQL role by user name and password. The role needs `LOGIN` and membership in at least one cluster role. The response sets the `kingres_session` cookie (HttpOnly, Secure, SameSite=Strict) and a CSRF token that browsers send as `X-CSRF-Token` on every mutating request. With `issueToken: true` the response also holds a bearer token for scripts.
 - A session belongs to the server that created it: the same value on another server is 401, and a restart ends the session. A client signs in once per server.
-- The four cluster roles are memberships in `kingres_admin`, `kingres_ops`, `kingres_readonly` and `kingres_stats`, with the hierarchy admin > ops > readonly > stats. Every operation names its minimum role in `x-required-role` (the contract has 43 operations for admin, 21 for ops, 57 for readonly, 4 for stats and 7 without a role).
+- The four cluster roles are memberships in `kingres_admin`, `kingres_ops`, `kingres_readonly` and `kingres_stats`, with the hierarchy admin > ops > readonly > stats. Every operation names its minimum role in `x-required-role` (the contract has 76 operations for admin, 23 for ops, 68 for readonly, 4 for stats and 7 without a role).
 - The setup operations use the one-time `X-Setup-Token` header, and only from loopback addresses unless `allow-remote-setup` is true.
 - Every request passes one guard in this order: node-state gating, cross-site check, rate limit, authentication, CSRF check, role check, query-parameter validation, then the handler. Audited operations are written to an append-only audit log.
 - Errors are RFC 9457 `application/problem+json`; long-running operations answer 202 with a `Task` and a `Location` header.
@@ -56,7 +56,7 @@ See [[Security Model]].
 
 ## Operation groups
 
-All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full list of 132 operations with their roles, the error codes and the versioning rules are on [[REST API Reference]].
+All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full list of 178 operations with their roles, the error codes and the versioning rules are on [[REST API Reference]].
 
 | Tag | Paths (examples) |
 |---|---|
@@ -64,18 +64,19 @@ All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full l
 | Auth | `/auth/login`, `/auth/logout`, `/auth/session` |
 | Setup | `/setup/state`, `/setup/init-cluster`, `/setup/join-cluster`, `/setup/token-check` |
 | This server | `/this-server`, `/this-server/resources`, `/this-server/instances`, `/this-server/instances/{instanceId}/start`, `/stop`, `/restart`, `/this-server/settings`, `/this-server/leave-cluster`, `/this-server/logs` |
-| Cluster, Servers | `/cluster`, `/cluster/summary`, `/servers`, `/servers/{serverId}`, `/servers/{serverId}/failover`, `/servers/{serverId}/certificates/renewals`, `/servers/{serverId}/certificates/revocations`, `/server-groups` |
-| Databases, Tables, Shards | `/databases`, `/databases/{databaseName}`, `/databases/{databaseName}/tables`, `.../tables/{tableName}/distribution`, `/databases/{databaseName}/colocation-groups`, `/databases/{databaseName}/bucket-distribution` |
-| Replication, failover | `/replication/topology`, `/replication/restore-preferred-primaries`, `/failover`, `/failover/reports`, `/settings/cluster/auto-failover/reset` |
+| Cluster, Servers | `/cluster`, `/cluster/summary`, `/servers`, `/servers/{serverId}`, `/servers/{serverId}/failover`, `/servers/{serverId}/drain`, `/servers/{serverId}/drain-preview`, `/servers/{serverId}/certificates/renewals`, `/servers/{serverId}/certificates/revocations`, `/certificate-authority/escrow`, `/server-groups` |
+| Databases, Tables, Shards | `/databases`, `/databases/{databaseName}`, `/databases/{databaseName}/tables`, `.../tables/{tableName}/distribution`, `.../tables/{tableName}/partitions`, `.../tables/{tableName}/storage`, `.../tables/{tableName}/partition-policy`, `/databases/{databaseName}/schemas`, `/databases/{databaseName}/colocation-groups`, `.../buckets/{bucket}/split`, `/databases/{databaseName}/bucket-distribution` |
+| Data transfer | `.../tables/{tableName}/export`, `.../tables/{tableName}/import`, `/databases/{databaseName}/export`, `/database-imports`, `/data-uploads`, `/data-exports` |
+| Replication, failover | `/replication/topology`, `/replication/restore-preferred-primaries`, `/failover`, `/failover/map/abandon`, `/failover/reports`, `/settings/cluster/auto-failover/reset` |
 | Rebalance | `/rebalance` (status and start), `/rebalance/plan`, `/rebalance/stop`, `/rebalance/reports`, `/rebalance/reports/{reportId}` |
 | Tasks | `/tasks`, `/tasks/{taskId}`, `/tasks/{taskId}/cancel` |
 | Roles, Grants, Network access, Audit, Settings | `/roles`, `/roles/{roleName}`, `/cluster-roles`, `/grants`, `/settings/network-access`, `/audit`, `/settings/cluster` |
-| Configuration (0.8.0) | `/config/parameters`, `/config/changes/preview`, `/config/changes`, `/config/servers`, `/config/time`, `/config/restarts` |
+| Configuration | `/config/parameters`, `/config/changes/preview`, `/config/changes`, `/config/servers`, `/config/summary`, `/config/time`, `/config/time-zones`, `/config/restarts` |
 | Ledger | `/ledger/status`, `/databases/{databaseName}/ledger/blocks`, `.../digests`, `.../verifications`, `.../inclusion-proofs`, `/ledger/signing/keys`, `/ledger/publication`, `/ledger/anchor-targets`, `.../ledger/anchors`, `.../ledger/bundles`, `.../ledger/client-keys` |
 | Query | `/query`, `/query/statements/{statementId}/cancel` |
 | Alerts, Logs, Metrics | `/alerts`, `/logs`, `/metrics/query` |
 
-Some phase-7 ledger operations in the contract are not built and answer 422 `unsupported_operation`. The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
+Every operation is built (178 of 178); `unsupported_operation` (422) is left for a request that a server cannot run, and for the anchors check of `startLedgerVerification`. The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
 
 ```
 POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueToken":true}
@@ -101,6 +102,10 @@ Every response of the listener, including errors, the console files and `/metric
 ## Observability
 
 Structured logs (text or JSON, no query strings, headers or bodies), the audit log `audit.jsonl`, alerts (`GET /alerts`), cluster-wide log search, and metrics: a short in-memory history for the console charts and a Prometheus-format `/metrics` endpoint for an external store (no bundled metrics store, [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)). The alert kinds and their meaning are on [[Monitoring and Alerts]].
+
+## The settings of kingresd
+
+Flags, environment variables and defaults are on [[Configuration]]; they are defined in `kingres/control-plane/internal/config`.
 
 ## Related pages
 

@@ -1,6 +1,6 @@
 # Sharding Query Pushdown
 
-Phase 2b of `kingres_shard` makes common statements fast by letting the shard groups do the work, while keeping one rule: the original row-moving scan answers every query that no faster path accepts. See [[Sharding]] for the concepts.
+Phase 2b of `kingres_shard` (now version 0.9) makes common statements fast by letting the shard groups do the work, while keeping one rule: the original row-moving scan answers every query that no faster path accepts. Phase 12 added the repartitioned join, `MERGE` and approximate `count(DISTINCT)` on top (below). See [[Sharding]] for the concepts.
 
 ## The complete scan is permanent
 
@@ -31,7 +31,7 @@ Example of narrowing: `SET kingres_shard.shippable_extensions = 'none';` makes t
 
 `EXPLAIN` shows `Pushed:`, `Groups: 3 of 3 (local + 2 remote)` and `Remote SQL:`. `EXPLAIN (VERBOSE)` of a scan says why a statement was not pushed (`Pushdown: not used: ...`).
 
-Not shipped as a closed query (the scan, or partial aggregation, answers): a grouping or `DISTINCT` without the key, grouping sets, `DISTINCT ON`, a function that is not built in and immutable (`now()`), a sub-select, a CTE, a view, a local table, a table of another colocation group, row-level security, and statements that lock rows. `FROM ONLY` a distributed table and `TABLESAMPLE` of one are refused with an error on every path.
+Not shipped as a closed query (the scan, or partial aggregation, answers): a grouping or `DISTINCT` without the key, grouping sets, `DISTINCT ON`, a function that is not built in and immutable (`now()`), a sub-select, a CTE, a view, a local table, a table of another colocation group, row-level security, and statements that lock rows. Also answered by the scan: a `FULL JOIN` with a reference table, aggregates without a combine function in a query that is not closed (`json_agg`, `jsonb_agg`, `range_agg`, `xmlagg` and others), and `DISTINCT` or `ORDER BY` inside an aggregate call. `FROM ONLY` a distributed table and `TABLESAMPLE` of one are refused with an error on every path.
 
 ## Using it
 
@@ -56,7 +56,19 @@ A fragment is a text with a marker (`kingres:query-fragment`, `kingres:partial-f
 - **Row router** (steps 3 and 4). An `INSERT` whose rows belong to several groups (a multi-row `VALUES`, an `INSERT ... SELECT` that is not colocated, a single row with a computed key) and `COPY ... FROM` are run by the "Kingres Row Router". Each row goes to the group that owns its bucket, in batches, in bounded memory (about two batches per group), in one distributed transaction. Switches: `enable_bulk_routing` and `enable_copy_routing`; batch size: `insert_batch_rows` (default 1000) and `insert_batch_bytes` (default 1MB). With a switch off the statement is refused.
 - **Colocated `INSERT ... SELECT`** (step 5). When the target and the sources are placed together and joined on the key, the statement is shipped whole to every group, which reads and writes its own buckets. Switch: `enable_colocated_insert_select`. `ON CONFLICT DO UPDATE` is allowed there.
 
-Still refused: an `UPDATE` that changes the distribution column, and a statement that writes a reference table and reads a distributed table.
+Still refused: an `UPDATE` that changes the distribution column, `UPDATE ... FROM` and `DELETE ... USING` that read a distributed table and write another table, and a write that uses a function that is not built in. An `INSERT ... SELECT`, `CREATE TABLE AS` and a `MERGE` into a local table can write an ordinary table from a distributed one.
+
+## Repartitioned joins (phase 12)
+
+A join of distributed tables on columns other than their distribution column cannot run on the groups as it stands, because the rows that meet are on different groups. The scan answers it by bringing every row to the node. The repartitioned join moves less: one table is read by the node and its rows are sent to the groups that can join them with their own rows of the other tables, either routed (each row to the group that owns the bucket of the joined column) or broadcast (every row to every asked group). `EXPLAIN` shows a line such as `Repartition: o by cust -> placement of colocation 1` or `Repartition: o broadcast (to 3 groups)`; `EXPLAIN (VERBOSE)` of a candidate that was not repartitioned says `Repartition: not used: <reason>`. Switches: `kingres_shard.enable_repartition_join` (`off`, `on` by cost, `force` for tests) and `repartition_max_bytes` (default 64 MB, at most 512 MB; a statement that would hold more fails). The scan stays the fallback. Not built, and answered by the scan: a preserved side of a `LEFT JOIN` that would move, two moved tables, a closed whole-statement fragment above the repartitioned join, and extension objects in the text of a repartitioned join.
+
+## MERGE on distributed tables (phase 12)
+
+A `MERGE` runs on the groups in one of five ways, by what its target and its `USING` clause are: colocated (the whole statement on every group that owns a bucket of the target), a routed source (the node reads the source and sends each row to the group that owns its bucket), a reference-table target, and a local target that reads distributed tables. Every other shape is refused, with the condition named, before any group has run anything. Refused among others: a `WITH` clause, a sub-select in an expression, a target with a trigger, a rule or row-level security, a `MERGE` through a view, a volatile value (a sequence, an identity column, `random()`), and a source that is a join (put the join in a sub-select). Switch: `enable_distributed_merge`; `merge_max_source_bytes` (default 64 MB) bounds the source rows the node holds. The statement is atomic across the groups.
+
+## Approximate count(DISTINCT)
+
+With `kingres_shard.count_distinct_mode = 'approximate'` (default `exact`; `count_distinct_error_rate` default 0.01) a `count(DISTINCT x)` over a hash-distributed table is rewritten to `kingres_sketch.approx_count_distinct`, which takes the partial-aggregation path, so each group returns one sketch instead of its rows. `EXPLAIN` shows `approx_count_distinct(...)`. It needs `kingres_sketch` ([[Analytics Extensions]]) and a role that may use it. The console turns the setting on per database.
 
 ## Limitations
 
@@ -70,12 +82,14 @@ The README lists these differences from a single node that pushdown makes visibl
 
 ## Status
 
-All thirteen steps of phase 2b are built and shipped in version 0.7 (no SQL object was added by steps 6 to 12). The reviews compared generated statements with a single node on both PostgreSQL majors (about 22 000, 2900, 3600 and 13 000 statements for steps 1-2, 3-4, 5 and 6-12, and 5120 per major for step 13). They found no wrong, lost or doubled row, with one exception: the review of steps 6 to 12 found a critical defect (a `HAVING` condition with no aggregate was applied by nobody on the partial aggregation and join paths, so every group was returned). Those two paths now refuse such a statement. All findings were fixed with tests. The fixes of the review of step 13 (a missing extension is decided by the catalog of the node; the ledger test on the pushdown paths) are not reviewed yet. See [[Status and Roadmap]]. Repartitioned joins and `MERGE` are not built (phase 12).
+Phase 2b (all thirteen steps) is built, and so are the repartitioned join, `MERGE` and the approximate `count(DISTINCT)` of phase 12, all in `kingres_shard` 0.9. The complete scan stays the fallback for every statement ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). A global snapshot is not built (phase 8, the future roadmap). See [[Status and Roadmap]] and [[Limitations and Known Issues]].
 
 ## Sources
 
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2b.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-shard-phase2b-steps-1-2.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-steps-3-4.md

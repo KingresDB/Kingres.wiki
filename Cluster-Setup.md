@@ -19,7 +19,7 @@ curl -s -X POST http://127.0.0.1:8091/api/v1/setup/init-cluster \
 curl -s http://127.0.0.1:8091/api/v1/setup/state      # follow setupTask until it is done
 ```
 
-`kingresd` creates the instance under `<data-dir>/instances/1`, the administrator role, the cluster certificate authority and the system database `kingres_system`, starts the instance and removes the token file. `dataPaths.dataDirectory` must be the data directory `kingresd` was started with; `walDirectory` and `logDirectory` must be null (not supported yet: 422).
+`kingresd` creates the instance under `<data-dir>/instances/1`, the administrator role, the cluster certificate authority and the system database `kingres_system`, starts the instance and removes the token file. `dataPaths.dataDirectory` must be the data directory `kingresd` was started with; `walDirectory` and `logDirectory` must be null at setup (a separate WAL directory is not supported yet: 422; the log directory of a server can be changed later with `PATCH /api/v1/this-server/settings`, see [[Servers Databases and Roles]]).
 
 The setup operations accept calls from loopback addresses only, unless `allow-remote-setup` is true (the container image sets it, because a published port reaches `kingresd` from the Docker bridge). The setup token is still required.
 
@@ -79,7 +79,7 @@ The task is resumable. A failure before the registration step cleans up (the new
 - The first server creates the cluster certificate authority (ECDSA P-256, ten years) in `<data-dir>/pki/`; `ca.key` has mode 0600 and is never copied. Each server generates its own key and sends only a request; it gets a one-year server certificate (common name and subject alternative name: its `server-host`, plus `localhost` and `127.0.0.1`). The same certificate serves as server and client certificate for the internal API and for that server's PostgreSQL instance.
 - Servers renew their certificates before expiry (`certificate-renew-fraction`, default `0.3333`); an administrator can renew now (`POST /servers/{serverId}/certificates/renewals`) or revoke (`.../revocations`). The authority itself is not rotated.
 - Every instance runs with `ssl = on` (TLS 1.3). Its generated `pg_hba.conf` begins with `hostssl ... cert` rules for each server, and a `pg_ident.conf` map lets any server's certificate act as any role, so a statement routed from one server to another runs as the same role with no stored password. **Every server of a cluster is fully trusted by every other.** Clients on the servers themselves must use `sslmode=disable` or present a certificate.
-- The key of the certificate authority is not escrowed. After a failover of the map group the new leader raises the critical alert `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from the old leader's backup ([[High Availability]], [[Runbooks]]).
+- The escrow of the certificate authority key is off until an administrator switches it on (the Certificate authority tab of the Security page, or `PUT /api/v1/certificate-authority/escrow`). With it on, the leader seals the key and the revocation list to every server that hosts a ready standby of the map group, so a new leader can go on issuing certificates; a server that holds a copy can become the authority, so switch it on only when those servers are as trusted as the leader. Without it, after a failover of the map group the new leader raises the critical alert `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from the old leader's backup ([[High Availability]], [[Runbooks]]).
 - Server-to-server calls use an internal protocol that is not part of the public contract and is versioned separately; a server refuses a peer of another version.
 
 ## Files and directories of a node
@@ -93,7 +93,7 @@ When `kingresd` stops, the instances keep running and `kingresd` re-adopts them 
 - One session belongs to the server that created it; sign in once per server.
 - A cluster-wide task takes the list of servers when it starts; do not add a server while `database.create` or `database.drop` runs.
 - A server must be reachable at the id it registers; a DNS change needs the trust rules to be applied again (any membership change does that).
-- Writing the WAL or the logs to another directory is not supported yet.
+- Writing the WAL to another directory is not supported yet, and the log directory cannot be set at setup.
 
 ## Sources
 

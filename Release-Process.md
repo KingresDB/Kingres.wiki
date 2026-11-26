@@ -1,6 +1,6 @@
 # Release Process
 
-**No release and no beta exists.** Nothing is tagged on either branch and no tag is published on GitHub until the first beta. The project owner decided on 2026-11-15 that the first release contains every phase of the roadmap except phase 8 (phases 0 to 7, 2b and 9 to 13), and that nothing is tagged or published before all of them are finished ([[Status and Roadmap]]). This page describes the process as written in [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md); it has not been exercised yet.
+**The first release, 0.1.0, is being prepared.** Nothing is tagged on either branch and no tag is published on GitHub yet; the changelog heading reads `## [0.1.0] - not released`. The project owner decided that the first release contains every phase of the roadmap except phase 8 (the global snapshot and the multi-node ledger, future roadmap) and phase 15 (third-party extension management, designed, after 0.1.0), and that nothing is tagged or published before they are finished ([[Status and Roadmap]]). This page describes the process of [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md) and the script [release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh); the script has not been run for a real release yet (its own test, `kingres/packaging/test/test-release.sh`, runs it against a small test repository).
 
 ## One KingresDB per PostgreSQL major
 
@@ -17,29 +17,58 @@ A release is one commit of `kingres-18` and the sync commit of `kingres-19` made
 | Image tag | `kingres:<version>-pg18` | `kingres:<version>-pg19` |
 | What the server reports | `18.x (KingresDB <version>)` | `19.x (KingresDB <version>)` |
 
-`<version>` is `kingres_version` in the top-level `meson.build` (`0.1.0` today), the same on both branches. `kingres:<version>` without a suffix is not published. Release tags point to commits of the product branches and are never moved. Upstream PostgreSQL tags are never pushed.
+`<version>` is `kingres_version` in the top-level `meson.build` (`0.1.0` today), the same on both branches. `kingres:<version>` without a suffix is not published: the major is always chosen explicitly. Release tags point to commits of the product branches and are never moved. Upstream PostgreSQL tags are never pushed. The packages are `.deb` files and a container image; there is no rpm and no arm64 build.
 
-## Conditions before a tag
+## Gates before a tag
 
 On each branch:
 
-1. The whole tree builds without a compiler warning and the upstream regression suite passes.
-2. The suites of every KingresDB extension pass in tree.
-3. The integration suite of the control plane passes against instances of that major.
-4. The package tests pass: the Debian package, the image and the three-node compose cluster.
-5. The console's checks pass (they do not depend on the major and are run once).
+1. The whole tree builds without a compiler warning and the upstream regression suite passes (checks `tree-build` and `core-regress`).
+2. The suites of every KingresDB extension pass in tree (`extension-suites`).
+3. The integration suite of the control plane passes against instances of that major (`integration`).
+4. The package tests pass: the Debian package, the image and the three-node compose cluster (`package-deb`, `package-image`, `package-compose`).
+5. The console's checks pass; they do not depend on the major and are run once (`console`, major `all`).
 6. The two branches agree: `git diff kingres-18 kingres-19 -- 'contrib/kingres_*' kingres` prints nothing.
-7. `kingres-19` is on a final upstream `REL_19_x` tag, not a release candidate. Until then it is a pre-release and nothing is tagged from it.
+7. Both branches are on a final upstream release (a pre-release such as `19rc2` is refused).
+8. The heading of the release in `kingres/CHANGELOG.md` carries its date, **set by hand in the commit that is tagged** (for example `## [0.1.0] - 2026-12-01` in place of `## [0.1.0] - not released`). The script reads the changelog from the commit `--commit18` and never edits it. The heading must still start with `## [<version>]`, and the section must have no `### Pending` part.
 
-All of these are run on a developer's machine (there is no GitHub Actions) and their results go in the work log.
+**GitHub Actions are not used.** Actions is off for the repository and no workflow is published; every check runs on a developer's machine, and its result goes in the work log and in the record of checks below.
 
-## Building the artifacts
+## The release script
 
-The release build recipe is `kingres/packaging/build/build.sh`. It builds from a clean snapshot of a revision (so uncommitted work is never built): the server, client programs and contrib modules with meson as an optimised build with assertions off, the web console, and `kingresd` with the console embedded, as static Linux binaries; then it stages an installation tree under `/opt/kingres`. The image and the `.deb` are made from that tree. The recipe reads the PostgreSQL major from the source it is given and checks it against the server it built, so the major is never typed twice. The toolchain versions (Go, Node.js) and their checksums are pinned in `kingres/packaging/build/versions.env`, and changing them is a reviewed change. See [[Installing and Packaging]].
+`kingres/packaging/release/release.sh` makes a release from the two product branches:
+
+```
+kingres/packaging/release/release.sh --version <version> --commit18 <sha> --commit19 <sha> \
+    --checks-file <record> --out <dir> [--work <dir>] [--revision N] [--skip-images] [--sign-tags] [--dry-run]
+```
+
+1. **Gates.** All are checked, every failure is listed, nothing is built if one fails: a clean working tree (untracked files count); `kingres-18` and `kingres-19` at the commits named; `kingres_version` of `meson.build` equal to `--version` on both; PostgreSQL major 18 and 19, both final releases; `contrib/kingres_*` and `kingres` identical on both commits; neither tag exists; `kingres/CHANGELOG.md` has a section `## [<version>]` without a `### Pending` part; the release-notes template exists; the **record of the final checks** says every required check passed on the right commit; the output directory is empty; Docker is available unless `--skip-images` is given.
+2. **Builds**, per major, from the commit of the branch: `build/build.sh`, `deb/build-deb.sh` and, unless skipped, `docker/build-image.sh` and `docker save`. Artifacts go to `<dir>/pg18` and `<dir>/pg19`.
+3. **Checksums:** `<dir>/SHA256SUMS`, checked with `sha256sum -c`. They are not signed.
+4. **Release notes:** `<dir>/RELEASE-NOTES.md`, made from `kingres/docs/release-notes-template.md` with the changelog section, the artifacts and the recorded checks.
+5. **Tags:** `kingres-<version>-pg18` and `kingres-<version>-pg19` are created **locally**, as annotated tags (signed with `--sign-tags`), on the two commits, as the very last step.
+6. It prints the manual steps and stops: pushing the branches and the tags, and creating the GitHub release of each tag with its files. **The script never pushes and never contacts GitHub.**
+
+`--dry-run` runs every gate and prints the plan and the manual steps; it builds nothing, writes nothing, creates no tag and exits non-zero when a gate fails. Without Docker, `--skip-images` builds the packages only; the notes then say the images were not built, and the image checks are not required. Signing the checksums, signing packages and images and publishing them are the project owner's decisions and are not part of the script.
+
+### The record of the final checks (`--checks-file`)
+
+A text file kept by whoever ran the checks, one line per run: `<commit> <major> <check> <pass|fail> [text]`, where `<major>` is `18`, `19` or `all`; lines that start with `#` and blank lines are ignored. The required checks are, per major, `tree-build`, `core-regress`, `extension-suites`, `integration`, `package-deb`, `package-image` and `package-compose` (the last two not with `--skip-images`), and for `all` the `console` check. A later line replaces an earlier one for the same major and check, and a check recorded on another commit does not count (the commit must be the one named by `--commit18` for `18` and `all`, and by `--commit19` for `19`). The script does not run these multi-hour suites; it refuses to release without them. Without `--checks-file` every run is refused, and a dry run reports the missing record as a failed gate.
+
+### Building the artifacts
+
+`kingres/packaging/build/build.sh` builds from a clean snapshot of a revision (so uncommitted work is never built): the server, client programs and contrib modules with meson as an optimised build with assertions off, the web console, and `kingresd` with the console embedded, as static Linux binaries; then it stages an installation tree under `/opt/kingres`. The image and the `.deb` are made from that tree. The recipe reads the PostgreSQL major from the source it is given and checks it against the server it built, so the major is never typed twice. The toolchain versions (Go, Node.js) and their checksums are pinned in `kingres/packaging/build/versions.env`, and changing them is a reviewed change. See [[Installing and Packaging]].
+
+## After the script
+
+Push the branches and the tags, then create the GitHub release of each tag with its files.
+
+**The verifier release.** A KingresDB release makes only the product tags `kingres-<version>-pg18` and `kingres-<version>-pg19`; no separate `v<version>` tag is made. The signed release of the verifier (`kingres/verifier/scripts/release.sh`) is therefore cut with `--tag kingres-<version>-pg18`, by the holder of the release key, on a machine with the Go release of its `go.mod` (1.27.3). It builds the verifier files, writes `SHA256SUMS`, signs it with the release key (Ed25519, key name `kingres-verify-release`) and verifies the signed note it made before it prints anything. The public key and its fingerprint are on [[The Verifier]], section "The release key", and in the verifier's README.
 
 ## State of the two branches
 
-On 2026-11-15, when `releases.md` recorded its state: `kingres-18` was on `REL_18_7` and the default branch; `kingres-19` existed on `REL_19_RC2` with the three then-registered core patches and sync commits. The whole tree built with assertions and no warning, the core regression suite passed, the extension suites passed in tree, and out of tree every extension passed on both majors with `-Werror`. Not checked on 19 at that date: the control plane's integration suite and the packaging. The README of 2026-11-17 and later entries say the control plane's integration suite passes on 19; the packaging README says it builds either major. Check [[Limitations and Known Issues]] and the work log for the current state.
+`kingres-18` is on upstream `REL_18_7` and is the default branch. `kingres-19` is on `REL_19_0` (PostgreSQL 19.0, released upstream on 2026-11-16 and merged into `kingres-19` on 2026-11-22 without a conflict); it is no longer a pre-release branch. The core patches are the same on both. The control plane's integration suite and the packaging checks run against both majors. The numbers of a run belong in the record of checks of that run, not on this page; see [[Limitations and Known Issues]] for what is known to be open.
 
 ## History rewrite
 
@@ -52,9 +81,12 @@ Support periods per major (PostgreSQL 18 is supported upstream until 2030-11-14,
 ## Sources
 
 - [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
+- [kingres/packaging/release/release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh)
 - [kingres/docs/dev/upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md)
+- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/packaging/build/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh)
 - [kingres/packaging/build/versions.env](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/versions.env)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
+- [kingres/verifier/scripts/release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/scripts/release.sh)
+- [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md)
 - [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)

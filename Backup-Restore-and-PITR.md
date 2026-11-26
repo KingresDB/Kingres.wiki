@@ -1,6 +1,6 @@
 # Backup Restore and PITR
 
-KingresDB ships **no automated backup and no point-in-time-recovery (PITR) archive configuration**; the package README says so ("No automated backup, no PITR archive configuration (pointers above only)"). What exists is the set of PostgreSQL tools under a `kingres-` prefix, one restore-point function in `kingres_shard`, and documented procedures and limits. This page collects them. The operator steps are in [[Runbooks]] and [[Operations]].
+The first release, 0.1.0, ships **no automated backup and no point-in-time-recovery (PITR) archive configuration** ([limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), "Packaging and distribution"). There is no schedule, no backup catalog and no WAL archiving set up by the product. What exists is the set of PostgreSQL tools under a `kingres-` prefix that you run by hand, one restore-point function in `kingres_shard`, the export and import of a database and of a table, and documented procedures and limits. This page collects them without promising more. The operator steps are in [[Runbooks]] and [[Operations]]; the guide text is section 7 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md).
 
 ## What must be backed up
 
@@ -11,7 +11,8 @@ KingresDB ships **no automated backup and no point-in-time-recovery (PITR) archi
 | The whole node state | `/var/lib/kingres` | Stop the service for a cold copy. It includes the CA key and the service credentials, so treat the copy as a secret. |
 | Ledger key files and the passphrase | `<ledger-keys-dir>` (default `<data-dir>/ledger/keys`) | Back up the directory and the passphrase file **separately and off the cluster**, whenever a key is created or rotated or an anchor credential changes. `getLedgerSigning` reports `backupAdvised` until the operator says a backup was made. |
 | The record of what was published | `<ledger-keys-dir>/published.json` | Mode 0600, no secrets. See "Restoring the system database" below. |
-| The CA key and revocation list | `<data-dir>/pki/ca.key` and `revoked.json` on the server that holds the CA | The key is not escrowed. After a failover of the leader, restoring `pki/ca.key` and `pki/revoked.json` from the old leader's backup is the manual step the alert `certificateAuthorityUnavailable` asks for. |
+| The CA key and revocation list | `<data-dir>/pki/ca.key` and `revoked.json` on the server that holds the CA | Back them up off the cluster. The escrow of the key to the servers that host standbys of the map group is off until an administrator switches it on. Without a current copy, after a failover of the map group the new leader raises `certificateAuthorityUnavailable` until you restore `pki/ca.key` and `pki/revoked.json` from the old leader's backup. |
+| The key of the data transfer | `<data-dir>/transfer.key` (`transfer-key-file`) | It seals the staged files of the CSV transfer and of database export; it is part of file-level backups of the data directory. |
 | The ledger digests held by auditors | outside the cluster | These are the root of trust; a backup of the database does not replace them. |
 
 ## Logical backup
@@ -21,6 +22,19 @@ KingresDB ships **no automated backup and no point-in-time-recovery (PITR) archi
 - `kingres_timepart` policies and history are carried by `pg_dump` (the tables are extension configuration). The restore needs a superuser, and the policies come back with stale OIDs; the next run re-identifies tables by name (`timepart_adopt`).
 - `kingres_columnar`: `pg_dump` writes `CREATE TABLE ... USING columnar` and the rows as `COPY`; the options of a table live in its metapage, so a restored table takes the settings of the restoring session.
 - `kingres_ledger`: **`pg_dump` does not dump the ledger tables.** A restored database has a new, empty ledger with a **new chain identity**, does not verify as the old one, and inserts into a restored ledger table fail (the entry refers to a table id that is not registered). Use physical backups, standbys or `pg_upgrade`.
+
+## Export and import of a database (and of a table)
+
+The product has its own export and import, built in phases 14a to 14c ([operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md), sections 12 and 13). They are off by default (cluster setting `dataTransfer.enabled`), need TLS and `kingres_admin`, and are a way to copy a database, not a scheduled backup:
+
+- `POST /api/v1/databases/{db}/export` writes one zip archive (structure, a catalog of what KingresDB adds, one CSV entry per table, a manifest with SHA-256 sums), staged and sealed on the manager leader (`transfer-dir`) for a limited time. The archive is checked (`validateDatabaseArchive`) and imported (`POST /api/v1/database-imports`) as a **new** database, in this cluster or another.
+- It carries no roles, grants, functions, triggers, policies or large objects. Plan to make them again by hand.
+- A ledger table is carried as data and **restarts its chain**: the import needs `acknowledgeLedgerRestart: true`, and the old blocks, digests, proofs and anchors do not verify against the new database. Keep the exported database and its digests if you must prove the earlier history.
+- Time-partition policies come back switched off.
+- The import needs free space for the expanded archive on every server, fails at its last step when a primary changed during it (do not switch over or drain during an import), and is read as hostile input (only what `pg_dump` writes is accepted).
+- Export and import of one table as CSV have no global snapshot (the file of a table spread over several groups is per group), take at most 2 GiB of decompressed CSV in one import and have no batches.
+
+There is no global snapshot in these exports either; see [[Limitations and Known Issues]].
 
 ## Physical backup and standbys
 
@@ -65,20 +79,22 @@ flowchart TD
 
 - The tiles, checkpoints and anchor records are derived from the chains and from keys the host still has. A restore of `kingres_cp` from an older backup once made the publisher sign a second root for a published size; since the fix, every holder of the key files keeps `published.json` with the highest size and root of every log, and a round compares the database with it. A database that holds less than was published signs nothing and raises the critical alert `ledgerSignerUnavailable` with subject `published-state`; it clears itself when the database holds what was published.
 - Not covered: a restore when every copy of the record is lost or older than the publication, and a restore of both the database and the record to the same older point. Only a mirror or an auditor holding a later checkpoint shows the fork.
-- **A real restore of the system database has no automatic way back to signing yet.** The latest review reported it as a medium finding, open (see [[Limitations and Known Issues]] and [[Ledger Signing and Publication]]).
-- The design (section 9.4) adds that a restored `ledger_cluster.term` smaller than a deposed leader's last term is the one case it does not close, and says the README documents restarting every `kingresd` after restoring the system database. The control-plane README does not contain that procedure; treat the restart as advice from the design, not as a tested step.
+- **After a restore of the system database, an operator accepts the loss** (ADR 0025, status Accepted). First restart every `kingresd` of the cluster: the manager leader raises the term of the ledger when it takes over, and writes of the ledger key set from the old term fail until it has. The critical alert `ledgerSignerUnavailable` (subject `published-state`) then says what was published, what the database holds, and a confirmation of sixteen hexadecimal digits. Check that the database really was restored and that no newer backup exists. On the host of the manager leader write the confirmation, and on a second line a reason of up to 200 printable ASCII characters, into `<ledger-keys-dir>/accept-restore`. The leader makes its record what the database holds, one generation higher, keeps the old record as `published.json.before-restore-<generation>`, removes the file and publishes the signed event `restore-acknowledged` before it signs anything else. The logs fork against a mirror that holds the old checkpoints, and the event is the public statement of that. There is no REST operation for this; it needs access to the host of the leader. See [[Ledger Signing and Publication]].
 - Loss of every signing key file: the chain and published history are not harmed; no further checkpoint can be signed. The console offers "Replace lost key", which marks the key ring `discontinuity: true`, and every auditor must replace the trust file with one obtained out of band.
 - A restored host puts the key directory back from backup before `kingresd` starts; a `kingresd` that finds no key for an `active` key row raises `ledgerSignerUnavailable` and signs nothing.
 
 ## Not designed or not built
 
-- Automated backup scheduling, a backup catalog, WAL archiving and PITR configuration through the console: none (package README).
+- Automated backup scheduling, a backup catalog, WAL archiving and PITR configuration through the console: none in 0.1.0. The parameters `archive_mode` and `archive_command` are refused by the configuration page.
 - Cluster-wide consistent physical backup other than the restore-point procedure above.
-- Escrow of the CA key (an alert tells the operator what to do by hand).
+- A backup of the certificate authority key by the product (the escrow to standbys of the map group is optional and is not a backup; keep your own copy).
 - Restoring a ledger from a logical dump (there is no supported way to load a ledger with `COPY`).
 
 ## Sources
 
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md

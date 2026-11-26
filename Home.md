@@ -3,23 +3,26 @@
 KingresDB (short name `kingres`) is a database derived from PostgreSQL. It is a thin fork: a small set of core patches, and most of the new behaviour in extensions and in a separate control plane. It adds:
 
 - **Sharding.** Tables are split into a fixed number of hash buckets spread over several servers (`kingres_shard`). See [[Sharding]].
-- **A tamper-evident ledger.** Ledger tables keep a hash chain and Merkle blocks, so changes to history can be detected. Digests can be signed, published and anchored outside the database (`kingres_ledger`, `kingresd`, and a standalone verifier). See [[Ledger]] and [[The Verifier]].
+- **A tamper-evident ledger.** Ledger tables keep a hash chain and Merkle blocks, so changes to history can be detected. Digests can be signed, published and anchored outside the database (`kingres_ledger`, `kingresd`, and the standalone verifier `kingres-verify`). See [[Ledger]] and [[The Verifier]].
 - **A cluster control plane and web console.** Every node runs `kingresd`, which serves a REST API and a web panel for creating or joining a cluster, managing databases, users and servers, rebalancing and failover. See [[Control Plane and REST API]] and [[Web Console]].
 - **Analytics extensions.** Approximate aggregates, time partitioning and columnar storage (`kingres_sketch`, `kingres_timepart`, `kingres_columnar`). See [[Analytics Extensions]].
 
-KingresDB is built for PostgreSQL 18 (branch `kingres-18`, the default branch) and for PostgreSQL 19 (branch `kingres-19`), from one source of each extension.
+KingresDB is built for PostgreSQL 18.7 (branch `kingres-18`, the default branch) and for PostgreSQL 19.0 (branch `kingres-19`), from one source of each extension.
 
 KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
 ## Status
 
-**There is no release and no beta yet.** The first release will contain every phase of the roadmap except phase 8, which is future roadmap. Some phases are done, some are built but not independently reviewed, and some are still being built. Several reviews found defects that are fixed but not yet reviewed again, and a few findings are still open. In particular:
+**No release has been made and nothing is tagged.** The first release, 0.1.0, is being prepared; its notes are on [[Release Notes]]. It contains every phase of the roadmap except phase 8 (global snapshot and multi-node ledger, future roadmap) and phase 15 (management of third-party extensions, designed, after the first release). Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, and the export and import of tables and databases. The REST contract is 0.34.0 (178 operations).
 
-- Failover and switchover in the control plane must not be relied on yet. See [[High Availability]].
-- Nothing may be treated as anchored outside the database until an open high finding in the anchoring code is fixed. See [[Ledger Anchoring]].
-- The publication of the ledger: a second review found that the fixes for its first review hold, and it found new defects in the restore path and in anchoring that are being fixed. See [[Ledger Signing and Publication]].
+Some boundaries stay and are stated plainly:
 
-The exact state of every phase, with links to the design documents and to the review reports, is on [[Status and Roadmap]]. This wiki states open findings plainly; where it says a part is unreviewed, it is.
+- There is no global snapshot across shard groups. See [[Sharding]] and [[Limitations and Known Issues]].
+- Failover is new in this release: test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
+- The anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only. See [[Ledger Anchoring]].
+- There is no automated backup and no point-in-time recovery set-up. Packages are Debian (`.deb`) and a container image, for amd64 only. See [[Backup Restore and PITR]] and [[Installing and Packaging]].
+
+The state of every phase, with links to the design documents, is on [[Status and Roadmap]].
 
 ## Map of the documentation
 
@@ -29,14 +32,14 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 | Page | Content |
 |---|---|
-| [[Product Overview and Features]] | What exists and what is planned, by component and phase |
-| [[Status and Roadmap]] | The phase table, with the state of every review |
+| [[Product Overview and Features]] | What exists, by component and phase |
+| [[Status and Roadmap]] | The phase table and the roadmap after the first release |
 | [[User Guide]] | SQL usage of every extension, with worked examples; details in [[Sharding]], [[Sharding Query Pushdown]], [[Sharding Table Lifecycle]], [[Ledger]], [[The Verifier]] and [[Analytics Extensions]] |
 | [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]] |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
-| [[Limitations and Known Issues]] | Open findings and stated limits |
-| [[Release Notes]] | Unreleased; what has been built, by date |
+| [[Limitations and Known Issues]] | Stated limits, by area |
+| [[Release Notes]] | The first release, 0.1.0 (being prepared): what it contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 
@@ -76,7 +79,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 - Source: <https://github.com/KingresDB/Kingres> (default branch `kingres-18`; `kingres-19` builds the same extensions against PostgreSQL 19).
 - The KingresDB-specific code and documentation are in `kingres/` and `contrib/kingres_*`. Everything else in the tree is the PostgreSQL source it is based on.
-- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which holds the phase table and the repository map.
+- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which holds the phase table and the repository map, and the [user guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/README.md) (quickstart, installation, operator guide, upgrade, limitations).
 
 ## Licence
 

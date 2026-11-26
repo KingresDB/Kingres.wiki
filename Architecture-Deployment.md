@@ -13,7 +13,7 @@ All artifacts are made by one build recipe from a clean snapshot of a product br
 | Container image | `kingres:<version>-pg18` or `kingres:<version>-pg19` | Minimal Ubuntu 24.04, non-root user `kingres` (uid and gid 10001), `tini` then an entry point that starts `kingresd`, starts uninitialized. `kingres:<version>` without a suffix is not produced |
 | Development cluster | `docker/compose.yaml` | Three nodes of one image, network `kingres-net`, panels on `127.0.0.1:8091` to `8093`, databases on `127.0.0.1:5432` to `5434` |
 
-The current build carries `kingres_shard` 0.7, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.2 and `kingres_columnar` 0.2. The release version in the examples of the packaging README is `0.1.0`; nothing has been released.
+The current build carries `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, on PostgreSQL 18.7 and PostgreSQL 19.0. The first release, 0.1.0, is being prepared and nothing is tagged. The packages and images are not signed, there is no apt repository, no SBOM and no published image registry; checksums are in `SHA256SUMS` (not signed). No RPM, no arm64.
 
 ## Deployment diagram
 
@@ -51,12 +51,12 @@ The picture shows three servers as in the development cluster. A cluster has as 
 | Port | Setting | Default | Use |
 |---|---|---|---|
 | REST API and console | `listen` | `127.0.0.1:8091` (package and image: `0.0.0.0:8091` in the image) | Browser, scripts. The address a server is known by in the contract |
-| Internal API | `internal-listen` | off; conventionally the REST port plus one (8092) | Mutual TLS between servers. Required to join, add or remove servers and for forwarding |
+| Internal API | `internal-listen` | off; it must be the port above the REST port (8092 for 8091), because a server is known to the others by its REST address and `kingresd` warns otherwise | TLS 1.3 with mutual TLS between servers. Required to join, add or remove servers and for forwarding |
 | PostgreSQL | `pg-port`, `pg-listen` | `5432`, `127.0.0.1` (image: `0.0.0.0`) | Clients and the other servers. In a cluster `pg-listen` must include the address the other servers reach |
 | Client entry point | `client-listen`, `client-standby-listen` | off | Optional forwarding to the primary of the group, or to a local standby for reads that tolerate lag |
 | Publication | `ledger-publication-listen` (with optional TLS files) | off | Serves the published ledger to anybody, with no authentication |
 
-Between servers, open the internal API port (8092) and the PostgreSQL port (5432); the REST port is only for the console and clients. Every server name must resolve, from every other server, to the address its instance listens on.
+Between servers, open the internal API port (8092) and the PostgreSQL port (5432); the REST port is only for the console and clients. **Container note:** the image listens on `0.0.0.0:8091` over plain HTTP and accepts setup from other machines (`KINGRES_ALLOW_REMOTE_SETUP=true`), guarded only by the setup token, and its database port 5432 listens on `0.0.0.0` too. Publish both ports on `127.0.0.1` (as the compose file does) or on a private network only, or put TLS in front; the generated `pg_hba.conf` accepts no network login until you add rules on the network access page. Every server name must resolve, from every other server, to the address its instance listens on.
 
 ## Files and directories (Debian package)
 

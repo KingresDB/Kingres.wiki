@@ -2,7 +2,7 @@
 
 This page is the runtime view (arc42 chapter 6) of the sharding part of KingresDB: how one distributed query, one distributed write and one bucket move run, step by step. The static structure is on [[Architecture Containers]] and [[Architecture Components]]; the concepts are on [[Sharding]], [[Sharding Query Pushdown]] and [[Rebalancing]]. The failover, switchover and ledger flows are on [[Architecture Runtime Views Availability and Ledger]].
 
-All three flows below are built. Their reviews and open findings are listed on [[Architecture Risks and Technical Debt]]; where a flow depends on a part that is not reviewed, the text says so.
+All three flows below are built. The limits that remain are on [[Architecture Risks and Technical Debt]] and [[Limitations and Known Issues]].
 
 ## 1. A distributed read and its pushdown
 
@@ -40,7 +40,7 @@ sequenceDiagram
 What decides the branch, from the extension README and [[Sharding Query Pushdown]]:
 
 - **Single group.** Every distributed table is restricted to one key (`dist_column = constant or parameter` in the top-level `AND`), all in one colocation group and one bucket. If the bucket belongs to the origin's group, PostgreSQL's planner runs; otherwise the statement is deparsed and run on the owner.
-- **Faster paths** (all on by default, each with a switch, the planner takes one only when its cost is lower than the scan's): closed query (every output row depends on one group), partial aggregation, sort and limit of a closed query, join rows, and shipping of objects of the extension `kingres_sketch`. With all switches off the extension behaves as in phase 2a.
+- **Faster paths** (all on by default, each with a switch, the planner takes one only when its cost is lower than the scan's): closed query (every output row depends on one group), partial aggregation, sort and limit of a closed query, join rows, shipping of objects of the extension `kingres_sketch`, and (phase 12) a repartitioned join that moves one table to join on a column other than the distribution column. With all switches off the extension behaves as in phase 2a; `EXPLAIN (VERBOSE)` says why a statement was not pushed.
 - **Distributed scan.** One "Kingres Distributed Scan" per distributed table: the local buckets plus one cursor per other group, read in batches of `kingres_shard.scan_fetch_size`. Groups that cannot own the key are pruned (`EXPLAIN` shows `Remote groups: 1 of 2`).
 - **Stale map.** Before a cursor is opened and again after, the scan asks every node for the hash of the placement of its colocation group and for the identity of its partitions. A difference raises `KS001`; the origin reloads the catalog from the map group and retries once when no earlier statement of the transaction ran on that node. Otherwise the client repeats the statement.
 - **Trust in a fragment.** A group parses the fragment again and checks it against its own rules; a forged text or a marker the statement does not fit is refused with `0A000`; a stale placement or a different extension version is `KS001`. A fragment runs with the rights of the session role, never of the node.
@@ -94,7 +94,7 @@ sequenceDiagram
 - The name carries the origin group, not the node, so a standby that became the primary of the group resolves what the old primary started. For a transaction of an earlier timeline, a decision row means commit and no row means rollback; such a rollback is recorded in `kingres.dtx_incident` and shown by `check_cluster()` as `prepared_rolled_back_after_failover` (kept 30 days).
 - With a synchronous standby a distributed transaction commits or aborts on every node across a failover. With an asynchronous standby it can be half committed, and the extension says so afterwards.
 - Distributed deadlocks (a cycle across nodes that no node sees) are found by the recovery worker of the map group primary every `kingres_shard.deadlock_check_interval` seconds; the youngest transaction of the cycle is cancelled with `40P01`.
-- Control calls such as `add_node`, `remove_node`, `rotate_secret` and `sync_catalog` are themselves two-phase transactions over all nodes under one lock on `kingres.map_version`. The reviews of these calls found critical and high defects over six rounds; the latest high finding is open (see [[Architecture Risks and Technical Debt]]).
+- Control calls such as `add_node`, `remove_node`, `rotate_secret` and `sync_catalog` are themselves two-phase transactions over all nodes under one lock on `kingres.map_version`.
 
 ## 3. A bucket move
 
@@ -131,7 +131,7 @@ Phases, recorded in `kingres.bucket_move.phase` before the action they announce:
 - **Stop.** `stopRebalance` asks the extension to cancel the move in flight (before the switch it is undone; a switching move is not interrupted); the task is paused and `startRebalance` continues it.
 - **A failover during a move** fails and undoes the move, because the slot is not on the standby; a failover is refused while a rebalance is pending or running.
 
-Review state: phase 4 was reviewed in three rounds; the fixes of the third round are not reviewed again. Several moves at once, the strategy by disk size and draining a server are phase 10 and not built. The free-disk check and a leader change in the middle of a move are listed in the control plane README as not verified on real servers.
+Elasticity (phase 10) is built on top of this: the strategies by bucket count and by disk size, weights per server, an automatic mode (off by default), the drain of a server (which also hands the map group over by a planned switchover and moves the distributed schemas of the server), and the split of a bucket. A rebalance runs one move at a time by default (`maxConcurrentMoves` is accepted and recorded), and it is held back while a standby lags by more than `maxStandbyLagBytes`. A rebalance and a drain plan and move distributed schemas as items of the plan. A bucket move waits for long transactions at its switch.
 
 ## Sources
 

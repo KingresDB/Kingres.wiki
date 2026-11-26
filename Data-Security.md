@@ -1,6 +1,6 @@
 # Data Security
 
-This page answers four questions about the data: what is encrypted, where secrets live, what is hashed, and who can read or write what. The wider security design is in [[Security Model]]; cross-cutting concepts are in [[Architecture Crosscutting Concepts]]. Nothing here is a certification, and several security-relevant parts are fixed but not reviewed again (see [[Limitations and Known Issues]]).
+This page answers four questions about the data: what is encrypted, where secrets live, what is hashed, and who can read or write what. The wider security design is in [[Security Model]]; cross-cutting concepts are in [[Architecture Crosscutting Concepts]]. Nothing here is a certification; the limits that still hold are on [[Limitations and Known Issues]].
 
 ## What is encrypted
 
@@ -12,13 +12,16 @@ This page answers four questions about the data: what is encrypted, where secret
 | Ledger publication | Off by default. With `--ledger-publication-tls-cert` and `--ledger-publication-tls-key` it serves TLS; without them it is plain HTTP and the console warns. Its content is public by design and is protected by signatures, not secrecy. |
 | Ledger signing key files | PBKDF2-HMAC-SHA256 and AES-256-GCM, when `--ledger-key-passphrase-file` is set. Without a passphrase file the key files are in clear text, like the CA key, and `kingresd` logs a warning. |
 | Anchor credentials | Files `<ledger-keys-dir>/anchor/<target id>.json` with the same sealing as the signing keys. |
+| Staged transfer files (table and database exports, uploads) | Sealed segment by segment with AES-256-GCM under a per-file key that is wrapped by a master key kept outside the staging directory (`-transfer-key-file`, default `<data-dir>/transfer.key`). A staged file can be read and downloaded only by the role that made it. |
 | Data at rest in PostgreSQL files | The sources describe no encryption at rest of table or WAL files. A cold copy of `/var/lib/kingres` holds the CA key and the service credentials and must be treated as a secret. |
 
 ## Where secrets live
 
 | Secret | Location | Never in |
 |---|---|---|
-| Certificate authority key | `<data-dir>/pki/ca.key`, mode 0600, on one server only; never copied | PostgreSQL, API answers |
+| Certificate authority key | `<data-dir>/pki/ca.key`, mode 0600, on the leader; sealed copies exist only when escrow is on (next row) | PostgreSQL, API answers |
+| Escrow copies of the CA key | Off until switched on. When on, the leader seals the CA key and the revocation list to every server that hosts a ready standby of the map group, so a new leader can go on issuing certificates. A server that holds a copy can become the certificate authority, so its disk is as sensitive as the leader's | PostgreSQL, API answers |
+| Master key of the transfers | `<data-dir>/transfer.key` (option `-transfer-key-file`), never inside the staging directory | the staging directory, API answers |
 | Server private keys | the server that generated them (`server.key`, 0600); only the public key and the certificate are stored in `kingres_cp.server` | the system database |
 | Service role password | `<data-dir>/service-credentials`, mode 0600; service connections use the instance's unix socket | TCP traffic, logs |
 | One-time setup token | `<data-dir>/setup-token`, mode 0600, only while the node is uninitialised; only the file name is logged | logs |

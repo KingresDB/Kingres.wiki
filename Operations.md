@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. **No release exists**; everything here describes the packaging and the control plane as they are built on the branch, and the checks run on developer machines (there is no CI). Several parts have open findings; they are named on the pages they concern and collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, is being prepared and is not tagged yet; everything here describes the packaging and the control plane as they are built on the branch, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 
@@ -11,9 +11,9 @@ The entry page for running KingresDB: installing a node, upgrading, backing up, 
 | Databases, roles, servers | [[Servers Databases and Roles]] |
 | Settings of the control plane and of PostgreSQL | [[Configuration]] |
 | Move buckets between servers | [[Rebalancing]] |
-| Standbys, failover and switchover (do not rely on them yet) | [[High Availability]] |
+| Standbys, failover and switchover (new in this release: test your recovery procedure first) | [[High Availability]] |
 | Upgrade a package and the extensions | [[Upgrades]] |
-| Backup, restore and point-in-time recovery, and what they mean for the ledger | [[Backup Restore and PITR]] |
+| Backup by hand, database export and import, restore, and what they mean for the ledger (no automated backup or PITR in 0.1.0) | [[Backup Restore and PITR]] |
 | Alerts, metrics, logs, audit | [[Monitoring and Alerts]] |
 | What to do when something breaks | [[Runbooks]] |
 | Errors and their causes | [[Troubleshooting]] |
@@ -34,10 +34,12 @@ One package, `kingres`, installs the server of the built major, the clients (pre
 
 ## What is not provided
 
-No Patroni, etcd or bundled metrics store (by decision); no automated backup and no point-in-time-recovery configuration; no major-version upgrade path and no rollback; no package signing or apt repository; no `kingres-cli`. Rotation of the cluster certificate authority is not built. Beta and release are not yet made.
+No Patroni, etcd or bundled metrics store (by decision); no automated backup and no point-in-time-recovery configuration; no major-version upgrade path and no rollback; no package signing or apt repository; `kingres-cli` is planned and not built. Rotation of the cluster certificate authority is not built. Packages are `.deb` and a container image (amd64, Ubuntu 24.04); there is no RPM and no arm64.
 
 ## Sources
 
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
 - [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)

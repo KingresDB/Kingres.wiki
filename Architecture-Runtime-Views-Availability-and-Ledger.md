@@ -2,11 +2,11 @@
 
 This page is the second runtime view (arc42 chapter 6): failover and switchover, and the life of a ledger block from its creation to its verification by an auditor. The sharding flows are on [[Architecture Runtime Views Sharding]].
 
-> **Warning.** Failover and switchover are built but must not be relied on yet: the last review (2026-11-20) found three high defects, which are being fixed, and the fixes are not reviewed. Nothing may be treated as anchored outside the database until the open high finding in the anchoring wiring is fixed. The diagrams show what is built, not a promise. See [[High Availability]], [[Ledger Anchoring]] and [[Architecture Risks and Technical Debt]].
+> **Note.** Failover and switchover are new in this release: test your recovery procedure on your own cluster before you rely on it, and see [[High Availability]] for what is and is not tested. The RFC 3161 and OpenTimestamps anchoring paths were tested against local fakes only ([[Ledger Anchoring]]). The limits are on [[Architecture Risks and Technical Debt]].
 
 ## 1. Leases and fencing (the basis of every promotion)
 
-Every `kingresd` runs a grantor that keeps one holder per shard group. The `kingresd` that runs a group's primary renews the group's lease every `lease-renew`; with a majority of the catalog's distinct hosts the lease is valid for `lease-duration` from the start of the round. A holder that cannot renew writes a fence marker and stops its instance with an immediate stop. A grantor writes a change of holder to disk before it answers and, after a restart, refuses other holders for `lease-duration` plus `lease-margin`. Every promotion needs the group's lease; the review of failover increments 4 to 7 found no way to two writable primaries for one group for that reason. Time never travels between servers: each server measures silence on its own monotonic clock (heartbeat 1 s, `suspect` after 5 s, `dead` after 10 s by default).
+Every `kingresd` runs a grantor that keeps one holder per shard group. The `kingresd` that runs a group's primary renews the group's lease every `lease-renew`; with a majority of the catalog's distinct hosts the lease is valid for `lease-duration` from the start of the round. A holder that cannot renew writes a fence marker and stops its instance with an immediate stop. A grantor writes a change of holder to disk before it answers and, after a restart, refuses other holders for `lease-duration` plus `lease-margin`. Every promotion needs the group's lease; two writable primaries for one group are excluded by design. A group lease is enforced only once a standby that a failover may use is ready, so a primary is not fenced while its first standby is being copied. A server that runs the lease protocol does not start without `kingres-watchdog`, which stops its primary when `kingresd` is gone. Time never travels between servers: each server measures silence on its own monotonic clock (heartbeat 1 s, `suspect` after 5 s, `dead` after 10 s by default).
 
 ## 2. Failover of an ordinary group
 
@@ -40,9 +40,10 @@ Points from the control plane README and the extension README:
 - The verdict (`none`, `asyncOnly`, `possible`, `unknown`) must be accepted by `allowDataLoss`, otherwise the task pauses with the alert `failoverNeedsDecision` (409 `failover_needs_decision` for the request).
 - The standby is chosen from its received and replayed positions, then synchronous state, preferred server, ring and id; the choice is pinned once, so a repeat never chooses again. Two standbys out of recovery stop the task with `split_promotion`.
 - `kingres.promote_node(node_id)` makes the promoted standby the primary of its group in one two-phase transaction, raises the map version and the catalog term, can be resumed, and refuses when the committing node cannot get its synchronous standbys to confirm. The control plane repeats it by the rules of the extension README (10 calls, 15 minutes, answers by SQLSTATE).
-- Afterwards the old primary comes back as a standby, by `pg_rewind` or a new copy, and only a directory proved to be a former primary is touched. This part is built and not reviewed.
+- Afterwards the old primary comes back as a standby, by `pg_rewind` or a new copy, and only a directory proved to be a former primary is touched.
 - A failover is refused while a rebalance is pending or running, and only one failover runs at a time cluster wide.
-- The failover of the map group (the leader's own server) is started by hand in mode `hard` and run by a standby of group 0 from a journal that survives a restart of `kingresd`. The key of the certificate authority is not escrowed: the new leader raises the critical alert `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json`.
+- The failover of the map group (the leader's own server) is started by hand in mode `hard`, also while its server is alive (the leader judges the loss, fences its own primary of the map group and hands the lease to a standby's server), and is run by a standby of group 0 from a journal that survives a restart of `kingresd`. A hard failover that accepts a loss of data needs `kingres_admin`. The key of the certificate authority reaches the new leader only if the escrow was switched on beforehand (off by default); otherwise the new leader raises the critical alert `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from a backup.
+- If the candidate of a map group failover or switchover dies and the map group has only one standby, every REST call answers 503. The declaration `lostServerId` (it carries the proof of the operator's session, [ADR 0026](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md)) needs a second standby; the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss`, run on the server of the old leader while `kingresd` is stopped, is the way out otherwise.
 - Automatic failover needs the server unheard for at least `max(timeoutSeconds, 3 x failure-timeout)`, a strict majority reporting it not live, no unfinished failover task and no failover of its groups in the last 5 minutes.
 
 ## 3. Switchover (planned, graceful)
@@ -72,7 +73,7 @@ sequenceDiagram
 - Failure reasons named in the documents: `standby_behind`, `switchover_unproven`, `cannot_quiesce`, `prepared_transactions_pending`. The task can be cancelled until the promotion begins.
 - An immediate stop, a crash or a power loss are not a clean stop: the proof answers `KS006` and the promotion is a failover, with possible loss.
 - The caller must make sure the old primary is not started between reading its control file and the promotion; the extension README names this as a duty of the caller that the function cannot check.
-- Built, not reviewed beyond the review of increments 4 to 7. That review found three high defects, being fixed: after a promotion that began and timed out the switchover could still hand the writes back to the old primary (acknowledged writes of the promoted standby could be lost); a repeated request for a map group failover could not accept a loss of data; a switchover whose rollback failed left nothing to repair the paused writes. Limits: the map group cannot be switched over yet, and the pause of writes is not kept across a restart of `kingresd`.
+- A planned switchover of the map group is built; it survives a clean stop that outlasts the lease of the task (a stop that outlasts that too is rolled back), and a repeated clean stop of the old primary asks only for the proof that it stopped. A switchover must not run while servers of two versions run, because an older server does not honour the proof-only request ([[Upgrades]]). A drain hands the map group over by this switchover. An old leader whose hold cannot be resolved because every other server is gone does not resume by itself; an operator ends the hold with the abandon call once a standby answers.
 
 ## 4. A ledger block
 
@@ -115,9 +116,9 @@ sequenceDiagram
 - The job `ledger.round` wakes every 10 s on the manager leader and runs a round per database with a ledger every `publication.intervalSeconds`; it appends at most 9 999 blocks per round. A follower never signs; a leader that loses its term is refused at its first write.
 - A log never gets a smaller tree and never a second root for a size; signing and retiring a key exclude each other.
 - A head below what was published, or a changed published block, stops the log (`diverged`), raises the critical alert `ledgerChainDiverged` and repairs nothing. A group that cannot be read is marked stale and the digest says `complete: false`.
-- Restore protection: every holder of the key files keeps `published.json` with the highest size and root of every log; a database that is behind it signs nothing and raises `ledgerSignerUnavailable`. A real restore of the system database has no automatic way back to signing yet (open, medium).
+- Restore protection: every holder of the key files keeps `published.json` with the highest size and root of every log; a database that is behind it signs nothing and raises `ledgerSignerUnavailable`. After a restore of the system database the operator accepts the loss, and the acceptance is a signed event ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)); the aggregate log and the events cannot be re-derived, so the logs fork against what was published.
 - The listener is off by default (`--ledger-publication-listen`), serves GET and HEAD only, with no authentication. Tiles, bundles and events are immutable; the checkpoint and `keyring.json` are cached for 5 seconds.
-- Review state: the keys have no known path for a secret to a log; the fixes of the publication hold per the review of 2026-11-20; five medium defects of that review are open or being fixed.
+- The private keys are files; the review of the key handling found no path for a secret to a log, an answer or a stored row ([[Ledger Signing and Publication]]).
 
 ## 6. Anchoring
 
@@ -136,7 +137,7 @@ sequenceDiagram
 
 - Jobs: `ledger.anchor.enqueue` (every `anchor.intervalSeconds`, and on `anchorLedgerNow`), `ledger.anchor.submit` (30 s), `ledger.anchor.upgrade` (60 s), `ledger.anchor.monitor` (10 s). Only the latest aggregate checkpoint is anchored; an older pending record is superseded.
 - A record is `anchored` only when the library of its kind returned a receipt whose evidence its own parser reads back. OpenTimestamps `claimed` is shown as `submitted` and never counts. Outgoing requests reach exactly the configured host and port, follow no redirect and use no proxy.
-- **Open high finding:** a hundred OpenTimestamps records waiting for a block header stop every other record of every target from being anchored (being fixed). RFC 3161 and OpenTimestamps are tested against local fakes only.
+- RFC 3161 and OpenTimestamps are tested against local fakes only. A job `ledger.anchor.credentials` (every 60 s) brings the credentials files of the targets to every holder. The check `anchors` of a ledger verification and a scheduled audit of the publication are not built (the check answers 422 `unsupported_operation`).
 
 ## 7. Verification by the verifier
 
@@ -156,7 +157,7 @@ sequenceDiagram
 
 - The verifier uses only the Go standard library and trusts neither the database nor the publisher: it checks signed checkpoints, tile logs, consistency proofs, aggregate digests, bundles, client signatures and anchors against keys and certificates the auditor pins. `monitor` polls a publication and keeps the last checkpoint seen to detect a rollback or a fork.
 - A check whose input is missing ends with status 3 (could not check), never with success.
-- Review state: the verifier found no input that makes it accept a wrong checkpoint, tile, proof or signature in the review of 2026-11-19; four medium defects of that review are fixed, not reviewed again. Its anchor checks and the client-signature check have not been reviewed yet.
+- The verifier trusts neither the database nor the publisher; a verification inside the database is relative to a digest that you keep elsewhere ([[The Verifier]]).
 
 ## Sources
 

@@ -1,12 +1,12 @@
 # Data Model Ledger
 
-The data model of the ledger has two layers: the tables of the extension `kingres_ledger` (version 0.3) inside each database, and the logs that `kingresd` builds from them in the system database. The first layer is taken from `kingres_ledger--0.3.sql`, the second from migrations 0030 to 0032 of the system database.
+The data model of the ledger has two layers: the tables of the extension `kingres_ledger` (version 0.3) inside each database, and the logs that `kingresd` builds from them in the system database. The first layer is taken from `kingres_ledger--0.3.sql`, the second from migrations 0030 to 0034 of the system database.
 
 ## Conceptual model
 
 A table under ledger control produces **entries**: one per inserted row version, and for an updatable table one more per removed version. The entries of one transaction form a Merkle tree; the transactions of one block form a second tree; blocks are linked by hash into a **chain**. The chain identity is a random 32-byte `chain_id` written once when the extension is created. A **digest** names the head of the chain. `kingresd` turns the chain into a **transparency log** (an RFC 6962 tree published as tiles) and signs **checkpoints** of it; an **aggregate log** covers the chains of all shard groups of a database.
 
-Tables, entries and blocks have no `UPDATE`, `DELETE` or `TRUNCATE`; the extension's code is the only writer (the guard, see [[Ledger]]).
+Tables, entries and blocks have no `UPDATE`, `DELETE` or `TRUNCATE`; the extension's code is the only writer (the guard, see [[Ledger]]). A ledger table cannot be distributed: `create_distributed_table` and `create_reference_table` refuse it (SQLSTATE `KS016`), because the multi-node ledger is future roadmap ([[Status and Roadmap]]); each shard group keeps a chain of its own.
 
 ## Tables of the extension
 
@@ -82,7 +82,7 @@ erDiagram
 | `ledger_blocks` | Key `height`: `hash_version` (1), `prev_hash`, `tx_merkle_root`, `tx_count`, `closed_at`, `block_hash`. |
 | `ledger_digest` | Every digest this database generated, as JSON. A convenience record, not a root of trust: a digest proves something only when a copy was kept outside the database. |
 | `ledger_verification` | Every run of `ledger_verify_recorded`: state `running`, `clean`, `problems` or `failed`, counts, and the first problems as JSON. |
-| `ledger_removed` | The rows an operator took out with `ledger_remove_stray`, as they were, with who, when and why. `ledger_verify` reports every row of it (`operator_removal`) for as long as it exists. Not readable by PUBLIC. |
+| `ledger_removed` | The record of what an operator did with `ledger_remove_stray`: the rows taken out, as they were (`action` is `removed` or `inserted`), with who, when and why, and the source table. `ledger_verify` reports every row of it (`operator_removal`) for as long as it exists. Not readable by PUBLIC. |
 | `ledger_client_key`, `ledger_client_key_revocation`, `ledger_attestation` | Client signatures (0.3). `key_id` is the first 16 bytes of the SHA-256 of the Ed25519 public key (32 bytes); `role_name` NULL lets any role use the key; an attestation is `(ledger_txid, seq)` with the key id, a 16-byte nonce and a 64-byte signature, with `(key_id, nonce)` unique. They are append-only ledger tables themselves, registered by the extension and entered into the chain. |
 | `<table>_ledger_history` | For each updatable table: the removed versions, with the columns `ledger_txid`, `ledger_seq` and `ledger_op` added to the table's columns. |
 

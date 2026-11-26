@@ -1,6 +1,6 @@
 # REST API Reference
 
-A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.13.0**, with 132 operations on 108 paths; its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
+A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0**, with 178 operations on 142 paths and 330 schemas; its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
 
 ## Rules for every operation
 
@@ -23,7 +23,7 @@ A summary of the management REST API of `kingresd`. The contract is [kingres/api
 | Setup token | `X-Setup-Token` for `/setup/*` operations, one-time, loopback callers unless `allow-remote-setup` is true |
 | Metrics scrape | `/metrics` (outside the contract) takes a stats-role session token or the configured `metrics-token` |
 
-The role needs `LOGIN` and membership in at least one cluster role. A session belongs to the server that issued it; another server answers 401, and a restart ends it. The four cluster roles form a hierarchy `kingres_admin` > `kingres_ops` > `kingres_readonly` > `kingres_stats`; every operation names its minimum in `x-required-role`. The contract has 43 operations for admin, 21 for ops, 57 for readonly, 4 for stats and 7 without a role. An account with only `kingres_stats` reaches `/metrics/query`, `/cluster/summary` and `/auth/*`. Audited operations (those that change something, plus `executeQuery`) are written to an append-only audit log; read it with `GET /audit` (admin). Entries never hold a key, passphrase or credential. See [[Security Model]].
+The role needs `LOGIN` and membership in at least one cluster role. A session belongs to the server that issued it; another server answers 401, and a restart ends it. The four cluster roles form a hierarchy `kingres_admin` > `kingres_ops` > `kingres_readonly` > `kingres_stats`; every operation names its minimum in `x-required-role`. The contract has 76 operations for admin, 23 for ops, 68 for readonly, 4 for stats and 7 without a role. An account with only `kingres_stats` reaches `/metrics/query`, `/cluster/summary` and `/auth/*`. Audited operations (those that change something, plus `executeQuery`) are written to an append-only audit log; read it with `GET /audit` (admin). Entries never hold a key, passphrase or credential. See [[Security Model]].
 
 ## Errors
 
@@ -36,18 +36,18 @@ Every error is RFC 9457 `application/problem+json` with `type`, `title`, `status
 | 403 | Role, CSRF or address | `forbidden`, `csrf_token_invalid` |
 | 404 | Unknown resource | `not_found` |
 | 405 | Wrong method, `Allow` header, answered before authentication | `method_not_allowed` |
-| 409 | State conflict | `conflict`, `already_exists`, `immutable_field`, `rebalance_in_progress`, `operation_in_progress`, `task_not_cancellable`, `last_admin`, `role_in_use`, `optimistic_lock_failed`, `no_replica_available`, `instance_already_running`, `instance_already_stopped`, `server_owns_buckets`, `server_hosts_map_group`, `last_server`, `server_group_not_empty`, `ledger_entry_pending`; the codes added by later revisions (for example `failover_in_progress`, `group_degraded`, `failover_needs_decision`, `version_mismatch`, `cluster_inconsistent`, `nothing_to_rebalance`, `no_receiving_server`, `lease_settings_differ`) are listed with the status of the operation that answers them |
+| 409 | State conflict | `conflict`, `already_exists`, `immutable_field`, `rebalance_in_progress`, `operation_in_progress`, `task_not_cancellable`, `last_admin`, `role_in_use`, `optimistic_lock_failed`, `no_replica_available`, `instance_already_running`, `instance_already_stopped`, `server_owns_buckets`, `server_hosts_map_group`, `last_server`, `server_group_not_empty`, `ledger_entry_pending`; the codes added by later revisions (for example `failover_in_progress`, `group_degraded`, `failover_needs_decision`, `version_mismatch`, `cluster_inconsistent`, `nothing_to_rebalance`, `no_receiving_server`, `lease_settings_differ`, `bucket_busy`, `schema_pinned`, `schema_move_in_progress`, `sharding_mode_in_use`, `partition_policy_conflict`, `upload_offset_mismatch`) are listed with the status of the operation that answers them |
 | 422 | Well-formed, cannot be done | `unprocessable`, `sql_error`, `unsupported_operation`, `node_state_invalid` |
 | 429 | Rate limit on unauthenticated operations | `rate_limited` |
 | 503 | Cannot serve now | `node_uninitialized`, `map_group_unavailable`, `leader_unavailable`, `quorum_unavailable`, `service_unavailable`, `system_database_stopped` |
 
-The full closed list is the enum `ProblemCode` (66 values at 0.13.0). Others in it: `certificate_revoked`, `certificate_authority_unavailable`, `internal_api_disabled`, `workbench_busy`, `insufficient_disk`, `nothing_pending`, `rebalance_not_running`, `ledger_not_published`, `origin_prefix_locked`, `signing_key_missing`, `last_signing_key`, `chain_not_diverged`, and the configuration codes `config_parameter_unknown`, `config_parameter_managed`, `config_parameter_refused`, `config_level_not_allowed`, `config_value_below_floor`, `config_change_superseded`, `config_restart_order_conflict`.
+The full closed list is the enum `ProblemCode` (99 values at 0.34.0). Others in it: `certificate_revoked`, `certificate_authority_unavailable`, `internal_api_disabled`, `workbench_busy`, `insufficient_disk`, `nothing_pending`, `rebalance_not_running`, `ledger_not_published`, `origin_prefix_locked`, `signing_key_missing`, `last_signing_key`, `chain_not_diverged`, the configuration codes `config_parameter_unknown`, `config_parameter_managed`, `config_parameter_refused`, `config_level_not_allowed`, `config_value_below_floor`, `config_change_superseded`, `config_restart_order_conflict`, the analytics codes `table_not_eligible`, `extension_unavailable`, `extension_version_mismatch`, `sketch_hash_mismatch`, `extension_missing` and `conversion_refused`, the codes of table and database transfers (`data_transfer_disabled`, `insecure_transport`, `transfer_quota_exceeded`, `upload_incomplete`, `chunk_too_large`, `upload_checksum_mismatch`, `import_header_mismatch`, `import_ledger_policy`, `import_too_large`, `import_end_marker`, `export_untrusted_code`, `export_not_readable`, `large_objects_present`, `schema_unrecognised`, `archive_invalid`, `archive_incompatible`, `archive_statement_refused`, `ledger_restart_not_acknowledged`) and `replicas_cannot_be_kept`, `schema_not_distributable`, `split_unsupported`.
 
-**`unsupported_operation`** (422) means this server version does not implement the operation yet. It is answered after authentication, CSRF and role checks. Clients treat it as "not available in this version", not as a user error. Some operations of ledger phase 7 and the planned parts of failover answer it today ([[Limitations and Known Issues]]).
+**`unsupported_operation`** (422) means this server version does not implement the operation yet. It is answered after authentication, CSRF and role checks. Clients treat it as "not available in this version", not as a user error. At 0.34.0 every operation of the contract is built; the only place it is still answered is the check `anchors` of `startLedgerVerification`, which is not built, and a call that needs a newer version of an extension than the server has ([[Limitations and Known Issues]]).
 
 ## Versioning of the contract
 
-The contract has a revision number, currently **0.13.0**, and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. 0.13.0 added no operation and one alert kind (`certificateAuthorityUnavailable`), extended the answer of the failover of the map group, documented the planned switchover, and states that it has no change that is not additive. Rules that clients should follow: tolerate unknown enum values (for example alert kinds), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from (the control-plane README's table still says 0.8.0 for this; see [[Limitations and Known Issues]]). The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
+The contract has a revision number, currently **0.34.0**, and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. The revision is part of the first release (0.1.0, being prepared). 0.34.0 added no operation and one audit action (`releaseMapGroupHold`, written by the local command `kingresd -release-map-hold`, which is not a REST operation). Rules that clients should follow: tolerate unknown enum values (for example alert kinds and audit actions), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from. The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
 
 ### Checking and regenerating
 
@@ -58,11 +58,11 @@ cd kingres/control-plane && go generate ./internal/contract         # operation 
 cd kingres/web && npm run api:check                                 # generated types match the contract
 ```
 
-`check-contract.mjs` enforces, among others: every operation has an id, summary, description, tags and a valid role; authenticated operations list 401, 403, 422 and 503; operations with a body or query parameters list 400; unauthenticated ones list 429; every error is `application/problem+json`; every 202 has a `Location` header and a `Task` body.
+`check-contract.mjs` enforces, among others: every operation has an id, summary, description, tags and a valid role; authenticated operations list 401, 403, 422 and 503; operations with a body or query parameters list 400; unauthenticated ones list 429; every error is `application/problem+json`; every 202 has a `Location` header and a `Task` body; every operation lists 405.
 
 ## Operation groups
 
-The roles below are the minimum role (`none` means no authentication). The tables are taken from the contract at 0.13.0; the contract is the reference. Notes on some groups follow the tables.
+The roles below are the minimum role (`none` means no authentication). The tables are generated from the contract at 0.34.0 (178 operations on 142 paths in 26 groups); the contract is the reference. Notes on some groups follow the tables.
 
 ### Health
 
@@ -121,8 +121,13 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `PATCH /servers/{serverId}` | ops | Update a server |
 | `DELETE /servers/{serverId}` | ops | Remove a server (drain) |
 | `POST /servers/{serverId}/failover` | ops | Fail over a server |
+| `POST /servers/{serverId}/drain` | ops | Drain a server |
+| `GET /servers/{serverId}/drain-preview` | readonly | Preview the drain of a server |
 | `POST /servers/{serverId}/certificates/renewals` | admin | Renew the certificates of a server now |
 | `POST /servers/{serverId}/certificates/revocations` | admin | Revoke the certificates of a server |
+| `GET /certificate-authority/escrow` | admin | Get the escrow of the certificate authority key |
+| `PUT /certificate-authority/escrow` | admin | Switch the escrow of the certificate authority key on or off |
+| `POST /certificate-authority/escrow/rotations` | admin | Rotate the escrow keys and reseal the copies |
 
 ### Server groups
 
@@ -142,6 +147,8 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `GET /databases/{databaseName}` | readonly | Get a database |
 | `PATCH /databases/{databaseName}` | admin | Update a database |
 | `DELETE /databases/{databaseName}` | admin | Drop a database |
+| `GET /databases/{databaseName}/approximate-aggregates` | readonly | Get the approximate-aggregates setting of a database |
+| `PUT /databases/{databaseName}/approximate-aggregates` | admin | Turn approximate aggregates on or off for a database |
 
 ### Tables
 
@@ -150,6 +157,24 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `GET /databases/{databaseName}/tables` | readonly | List tables of a database |
 | `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}` | readonly | Get a table |
 | `PUT /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/distribution` | admin | Distribute a table |
+| `PATCH /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/distribution` | admin | Change the distribution of a distributed table |
+| `DELETE /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/distribution` | admin | Turn a distributed table back into a plain table |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/distribution/preview` | admin | Preview a change of a table |
+| `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/related-tables` | readonly | List the tables linked to a table by foreign keys |
+| `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions` | readonly | List the user partitions of a distributed table |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions` | admin | Create a user partition |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions/attach` | admin | Attach a distributed table as a user partition |
+| `DELETE /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions/{partitionName}` | admin | Drop a user partition |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions/{partitionName}/detach` | admin | Detach a user partition as a table of its own |
+| `PUT /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/storage` | admin | Change the storage format of a table |
+| `PUT /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partitions/{partitionName}/storage` | admin | Change the storage format of one partition |
+| `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy` | readonly | Get the time-partitioning policy of a table |
+| `PUT /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy` | admin | Set the time-partitioning policy of a table |
+| `DELETE /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy` | admin | Remove the time-partitioning policy of a table |
+| `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy/runs` | readonly | List the runs of a time-partitioning policy |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy/runs` | admin | Run a time-partitioning policy now |
+| `GET /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy/runs/{runId}` | readonly | Get one run of a time-partitioning policy |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/partition-policy/plan` | readonly | Preview the actions of a time-partitioning policy |
 | `PUT /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/ledger` | admin | Put a table under ledger control |
 
 ### Shards
@@ -157,8 +182,20 @@ The roles below are the minimum role (`none` means no authentication). The table
 | Operation | Role | Purpose |
 |---|---|---|
 | `GET /databases/{databaseName}/colocation-groups` | readonly | List colocation groups |
+| `POST /databases/{databaseName}/colocation-groups/{colocationId}/buckets/{bucket}/split-preview` | readonly | Preview the split of a bucket |
+| `POST /databases/{databaseName}/colocation-groups/{colocationId}/buckets/{bucket}/split` | admin | Split a bucket |
 | `GET /databases/{databaseName}/colocation-groups/{colocationId}/buckets` | readonly | List buckets of a colocation group |
 | `GET /databases/{databaseName}/bucket-distribution` | readonly | Get bucket counts per server |
+
+### Schemas
+
+| Operation | Role | Purpose |
+|---|---|---|
+| `GET /databases/{databaseName}/schemas` | readonly | List the schemas of a database |
+| `GET /databases/{databaseName}/schemas/{schemaName}` | readonly | Get a schema |
+| `PUT /databases/{databaseName}/schemas/{schemaName}/distribution` | admin | Distribute a schema |
+| `DELETE /databases/{databaseName}/schemas/{schemaName}/distribution` | admin | Make a distributed schema local |
+| `POST /databases/{databaseName}/schemas/{schemaName}/moves` | ops | Move a distributed schema to another shard group |
 
 ### Replication
 
@@ -167,6 +204,7 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `GET /replication/topology` | readonly | Get the replication topology |
 | `POST /replication/restore-preferred-primaries` | ops | Restore preferred primaries |
 | `GET /failover` | readonly | Get the current failover status |
+| `POST /failover/map/abandon` | admin | Give up a stuck bootstrap of the map group |
 | `GET /failover/reports` | readonly | List failover reports |
 | `GET /failover/reports/{reportId}` | readonly | Get a failover report |
 
@@ -316,19 +354,41 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `GET /config/time-zones` | readonly | List the time zones PostgreSQL knows |
 | `POST /config/restarts` | admin | Restart the instances that wait for a restart |
 
+### Data transfer
+
+| Operation | Role | Purpose |
+|---|---|---|
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/export` | admin | Export a table to a CSV file |
+| `POST /databases/{databaseName}/schemas/{schemaName}/tables/{tableName}/import` | admin | Import an uploaded CSV file into a table |
+| `POST /databases/{databaseName}/export` | admin | Export a database to one archive |
+| `POST /data-uploads` | admin | Start a resumable upload |
+| `GET /data-uploads/{uploadId}` | admin | Read an upload |
+| `PATCH /data-uploads/{uploadId}` | admin | Send one chunk of an upload |
+| `DELETE /data-uploads/{uploadId}` | admin | Delete an upload |
+| `POST /data-uploads/{uploadId}/validation` | admin | Validate an uploaded database archive |
+| `POST /database-imports` | admin | Import a database archive as a new database |
+| `GET /data-exports` | admin | List the exports of the signed-in role |
+| `GET /data-exports/{exportId}` | admin | Read an export |
+| `DELETE /data-exports/{exportId}` | admin | Delete an export |
+| `GET /data-exports/{exportId}/content` | admin | Download an export file |
+
 ## Notes on some groups
 
 - **Setup.** `GET /setup/state` (no authentication) shows `uninitialized`, `standalone` or `clustered`; `setupTask` follows an accepted init or join. `POST /setup/token-check` validates a token without consuming it. See [[Cluster Setup]].
-- **Servers and server groups.** `POST /servers` adds a server (task `server.add`); `DELETE /servers/{serverId}` removes a server that holds no data and does not move data; `POST /servers/{serverId}/failover` takes `mode` (`hard` or `graceful`), `dryRun`, `allowDataLoss`, `targets` and `comment`. See [[Servers Databases and Roles]] and [[High Availability]].
-- **Rebalance.** One cluster-wide task, a preview with `/rebalance/plan`, stop and resume. See [[Rebalancing]].
-- **Configuration** (contract 0.8.0). Parameters at cluster, server group, server and database level, a preview, an apply task `config.apply`, a restart task `config.restart`, history and revert. See [[Configuration]].
-- **Ledger.** Status, blocks, digests, verification runs and inclusion proofs per database; the signing keys, the trust file for `kingres-verify`, the publication state, anchor targets and anchor records with their evidence, bundles for offline verification, client keys and signature policy, and the acknowledgement of a diverged chain. An inclusion proof is the document of the extension, unchanged, in snake_case (the only exception to camelCase), so that it can be handed to `kingres-verify`. See [[Ledger]], [[Ledger Signing and Publication]], [[Ledger Anchoring]] and [[The Verifier]]. Operations of this group that are in the contract and not built answer `unsupported_operation`; the control-plane README names the bundle, epoch and upgrade tasks (`ledger.bundle.create`, `ledger.epoch.start`, `ledger.upgrade`) as answering it until built.
-- **Query.** `POST /query` runs one SQL statement as the signed-in role, so PostgreSQL privileges apply; the contract has no read-only mode. A running statement is cancelled with `/query/statements/{statementId}/cancel`, on the server that started it.
-- **Alerts, Logs, Metrics.** Alert kinds are an open set (the contract lists them in `AlertKind`); logs are searched cluster-wide; `GET /metrics/query` returns a time series from the short in-memory history ([[Monitoring and Alerts]]).
+- **Servers and server groups.** `POST /servers` adds a server (task `server.add`); `DELETE /servers/{serverId}` removes a server that holds no data and does not move data; `POST /servers/{serverId}/drain` moves the data off a server (with the hand-over of the map group when the server holds its primary) and `GET /servers/{serverId}/drain-preview` shows the plan first; `POST /servers/{serverId}/failover` takes `mode` (`hard` or `graceful`), `dryRun`, `allowDataLoss`, `targets` and `comment`; `POST /failover/map/abandon` gives up a stuck bootstrap of the map group and takes `lostServerId` to declare a lost candidate. A hard failover that accepts a loss of data needs `kingres_admin`. See [[Servers Databases and Roles]] and [[High Availability]].
+- **Certificate authority.** `GET`/`PUT /certificate-authority/escrow` and `POST /certificate-authority/escrow/rotations` show, switch on or off and rotate the escrow of the key of the certificate authority (off until switched on).
+- **Rebalance.** One cluster-wide task, a preview with `/rebalance/plan`, stop and resume. Strategies by bucket count or disk size, weights, an automatic mode, one move at a time by default; schemas are items of the plan. See [[Rebalancing]].
+- **Tables and schemas.** Distribute (`PUT .../distribution`, with `relatedTables` for a table that foreign keys link), change the distribution (`PATCH`), make a table ordinary again (`DELETE`), preview a change, list the related tables, create, attach, detach and drop partitions, change the storage of a table or a partition (row or columnar), and the time-partitioning policy with its plan and runs. Distributed schemas have their own operations (`/schemas`, distribution, moves). `Table.operation` says which long operation runs on a table. A bucket is split with `.../buckets/{bucket}/split` after a preview. See [[Sharding Table Lifecycle]] and [[Analytics Extensions]].
+- **Data transfer.** Export of a table or a database, resumable uploads, validation of a database archive, import of a table (`/tables/.../import`) and of a database (`POST /database-imports`), and the staged exports. Off until the cluster setting `dataTransfer.enabled` is on; every operation needs `kingres_admin` and TLS. See [[Administrator Guide]].
+- **Configuration.** Parameters at cluster, server group, server and database level, a preview, an apply task `config.apply`, a restart task `config.restart`, history and revert. See [[Configuration]].
+- **Ledger.** 37 operations: status, blocks, digests, verification runs and inclusion proofs per database; the signing keys, the trust file for `kingres-verify`, the publication state, anchor targets and anchor records with their evidence, bundles for offline verification, client keys and signature policy, the upgrade of the extension and the acknowledgement of a diverged chain. An inclusion proof is the document of the extension, unchanged, in snake_case (the only exception to camelCase), so that it can be handed to `kingres-verify`. See [[Ledger]], [[Ledger Signing and Publication]], [[Ledger Anchoring]] and [[The Verifier]]. The check `anchors` of a verification is not built and answers 422 `unsupported_operation`.
+- **Query.** `POST /query` runs one SQL statement as the signed-in role, so PostgreSQL privileges apply; the contract has no read-only mode. It has a row limit and a time limit, and a running statement is cancelled with `/query/statements/{statementId}/cancel`, on the server that started it.
+- **Audit.** `GET /audit` merges the audit logs of the servers. `AuditAction` is the closed list of operation ids plus a few events that are not operations (for example `loginFailed`, `autoFailover` and `releaseMapGroupHold`).
+- **Alerts, Logs, Metrics.** Alert kinds are an open set (the contract lists them in `AlertKind`); logs are searched cluster-wide; `GET /metrics/query` returns a time series from the short in-memory history ([[Monitoring and Alerts]]). A Prometheus endpoint, `GET /metrics`, is outside the contract.
 
 ## Task kinds
 
-Each task kind has one subject type. The kinds in the contract: `cluster.init`, `cluster.join`, `server.add`, `server.remove`, `server.failover`, `server.leave`, `certificate.renew`, `certificate.revoke`, `instance.start`, `instance.stop`, `instance.restart`, `database.create`, `database.update`, `database.drop`, `table.distribute`, `rebalance`, `replication.restorePreferredPrimaries`, `ledger.verify`, the `ledger.key.*` tasks, `ledger.bundle.create`, `ledger.epoch.start`, `ledger.upgrade`, `replicate.apply`, `networkAccess.apply`, `config.apply`, `config.restart` and `standby.reconcile`. System tasks such as automatic failover use `server.failover` with `createdBy: system`. `Task.id` 0 stands for the bootstrap of a map-group failover and never names a stored task.
+Each task kind has one subject type. The kinds in the contract: `cluster.init`, `cluster.join`, `server.add`, `server.remove`, `server.failover`, `server.leave`, `instance.start`, `instance.stop`, `instance.restart`, `database.create`, `database.update`, `database.drop`, `database.approximateAggregates`, `database.export`, `database.import`, `archive.validate`, `table.distribute`, `table.undistribute`, `table.alter`, `table.partition`, `table.setStorage`, `table.export`, `table.import`, `partition.maintain`, `schema.distribute`, `schema.move`, `schema.undistribute`, `bucket.split`, `rebalance`, `replication.restorePreferredPrimaries`, `ledger.verify`, the `ledger.key.*` tasks, `ledger.bundle.create`, `ledger.epoch.start`, `ledger.upgrade`, `certificate.renew`, `certificate.revoke`, `replicate.apply`, `networkAccess.apply`, `config.apply`, `config.restart` and `standby.reconcile`. System tasks such as automatic failover use `server.failover` with `createdBy: system`; a scheduled run of a time-partitioning policy is a `partition.maintain` task with `createdBy: system`. `Task.id` 0 stands for the bootstrap of a map-group failover and never names a stored task.
 
 ## Example calls
 
@@ -346,3 +406,4 @@ POST /api/v1/databases/shop/ledger/inclusion-proofs   {"schema":"app","table":"a
 - [kingres/api/scripts/check-contract.mjs](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/scripts/check-contract.mjs)
 - [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
 - [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-2.md)
+- [kingres/docs/design/data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/data-export-import.md)

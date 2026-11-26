@@ -1,6 +1,6 @@
 # Data Model Analytics
 
-This page describes the data of the three analytics extensions of phase 12: `kingres_columnar` 0.2 (storage), `kingres_timepart` 0.2 (time partitioning) and `kingres_sketch` 1.0 (approximate aggregates). Their review state is on [[Analytics Extensions]]; the control plane, console and sharding parts of phase 12 are not built.
+This page describes the data of the three analytics extensions of phase 12: `kingres_columnar` 0.2 (storage), `kingres_timepart` 0.3 (time partitioning) and `kingres_sketch` 1.0 (approximate aggregates), the default versions of their install scripts. Their review state is on [[Analytics Extensions]]; the control plane and console parts of phase 12 (conversion of a table between row and columnar storage, time-partitioning policies and runs) use these tables through the REST API ([[Control Plane and REST API]]).
 
 ## kingres_columnar: the storage format
 
@@ -38,13 +38,13 @@ Columns of `kingres.columnar_stripe` (key `(rel_uid, stripe_id)`; no privilege f
 
 WAL: the resource manager `KingresColumnar` (id 255, registered on the [PostgreSQL wiki list of custom WAL resource managers](https://wiki.postgresql.org/wiki/CustomWALResourceManagers); the id is part of the WAL format and never changes) logs whole-page images only (stripe pages, metapage, freeze, and since 0.2 a record that returns the tail of a reservation). Options are kept in the metapage, so they are not in a dump.
 
-B-tree indexes (0.2) rely on a row having its final row number when it is inserted; see the README sections "B-tree indexes" and "Reserved row numbers". The review of these increments (2026-11-20) reported two high findings that were being fixed when the README was written (see [[Limitations and Known Issues]]).
+B-tree indexes (0.2) rely on a row having its final row number when it is inserted; see the README sections "B-tree indexes" and "Reserved row numbers". The limits of the extension are in [[Limitations and Known Issues]].
 
 What is validated on read: page and stripe identity, the footer CRC, offsets, counts, codec ids, decompressed sizes, statistic lengths and a CRC-32C of every stored chunk, so accidental damage gives SQLSTATE `XX001`.
 
 ## kingres_timepart: the policy catalog
 
-The extension manages range partitions of a table by time. Its catalog is in the schema `kingres`:
+The extension (0.3) manages range partitions of a table by time, for an ordinary partitioned table and for a user-partitioned distributed table (for the latter it reads the partitions from `kingres.dist_partition` and changes them with the partition functions of `kingres_shard`, as a superuser). Its catalog is in the schema `kingres`:
 
 ```mermaid
 erDiagram
@@ -60,7 +60,7 @@ erDiagram
     interval retention
     text retention_action
     interval columnar_after
-    text columnar_sort
+    text_array columnar_sort
     jsonb columnar_options
     interval run_every
     bool enabled
@@ -74,12 +74,14 @@ erDiagram
     timestamptz as_of
     text trigger
     text state
+    name started_by
     text error
   }
   TIMEPART_RUN_ACTION_DATA {
     bigint run_id PK
     int seq PK
     text kind
+    name partition_schema
     name partition_name
     timestamptz range_from
     timestamptz range_to
@@ -119,7 +121,7 @@ All integers are little-endian; the bytes are a function of the content, so equa
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/kingres_columnar--0.2.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.2.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.3.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/kingres_sketch--1.0.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md

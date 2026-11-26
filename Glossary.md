@@ -16,6 +16,8 @@
 
 **C4 model.** A way to draw architecture at levels: system context, containers and components. The Architecture pages use these levels as Mermaid diagrams. See [[Architecture System Context]], [[Architecture Containers]] and [[Architecture Components]].
 
+**CA key escrow.** A sealed copy of the key of the cluster's certificate authority that the servers hosting standbys of the map group can open, so that a new manager leader goes on issuing, renewing and revoking certificates after a failover. Off until an administrator switches it on. See [[High Availability]].
+
 **Catalog term.** A number in the catalog of `kingres_shard` that grows when a promotion changes the primary of a group; a node refuses a catalog push or a session from a sender with an older term (`KS002`). See [[Troubleshooting]].
 
 **Chain (ledger chain).** The hash chain of the ledger blocks of one shard group of a database. One chain exists per shard group. See [[Ledger]].
@@ -28,11 +30,15 @@
 
 **Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
 
-**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.13.0 at the time of writing), against which the backend and the console are checked. See [[REST API Reference]].
+**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.34.0 at the time of writing), against which the backend and the console are checked. See [[REST API Reference]].
 
 **Control plane.** `kingresd` on every server: agent, manager, client router and REST API. See [[Control Plane and REST API]].
 
+**Distributed schema.** A schema placed in one shard group as a unit (schema-based sharding); a schema is moved, made local again and planned in a rebalance as one item. See [[Sharding]].
+
 **Distributed table.** A table hash-distributed over the shard groups.
+
+**Drain.** Moving every bucket, and the distributed schemas, off a server so that it can be removed; when the server holds the primary of the map group, the map group is handed over by a planned switchover first. See [[Rebalancing]].
 
 **Dry run.** A request flag (`dryRun`) of failover and restore-preferred-primaries that answers with the plan and changes nothing.
 
@@ -58,6 +64,8 @@
 
 **Map group.** Shard group 0. Its primary holds the authoritative catalog and the system database `kingres_system`.
 
+**Map group hold.** The state of an old leader of the map group after a switchover or hard failover whose candidate has not been confirmed. It ends through the abandon call, or, when the candidate died and only one standby exists, through the local command `kingresd -release-map-hold`. See [[High Availability]].
+
 **Map version.** A counter of the bucket map in the catalog; `promote_node`, for example, raises it.
 
 **Node.** One PostgreSQL instance known to `kingres_shard`.
@@ -66,7 +74,7 @@
 
 **Origin prefix.** The name prefix under which a cluster's logs and signed notes are published; part of the trust file. It cannot change once a checkpoint exists.
 
-**Phase.** A unit of the roadmap, numbered 0 to 13. Phase 8 is future roadmap. See [[Status and Roadmap]].
+**Phase.** A unit of the roadmap, numbered 0 to 15 (with 2b and the parts 14a, 14b and 14c). Phase 8 is future roadmap and phase 15 comes after the first release. See [[Status and Roadmap]].
 
 **Problem code.** The stable machine-readable `code` of an error of the REST API (RFC 9457 `application/problem+json`). See [[Troubleshooting]].
 

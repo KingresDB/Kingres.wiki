@@ -1,88 +1,90 @@
 # Status and Roadmap
 
-This page is a reader's summary of the phase table in [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which is the authority and which carries the full review history. The README's status table is headed "State on 2026-11-17" but its rows were extended up to 2026-11-20; this page follows the rows. When this page and the README differ, the README is right. See [[Product Overview and Features]] for a capability view and [[Limitations and Known Issues]] for the open findings.
+This page is a reader's summary of the phase table in [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which is the authority, and of the roadmap in [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md). When this page and the README differ, the README is right. See [[Product Overview and Features]] for a capability view and [[Limitations and Known Issues]] for the stated limits.
 
-**No release and no beta has been made.** The project owner decided on 2026-11-15 that the first release contains every phase except phase 8 (phases 0 to 7, 2b and 9 to 13), and that nothing is tagged or published before all of them are finished. Phase 8 is future roadmap.
+**No release has been made and nothing is tagged.** The first release, 0.1.0, is being prepared; its notes are on [[Release Notes]]. The project owner decided on 2026-11-15 that the first release contains every phase except phase 8 (phases 0 to 7, 2b and 9 to 13), and later added phases 14a, 14b and 14c. Every one of those phases is built. Phase 8 is future roadmap. Phase 15 is designed and comes after the first release.
 
-How to read the words below:
-
-- **Done** means built, reviewed and with its findings fixed.
-- **Built** means the code and its tests exist.
-- **Not reviewed** means no independent review has looked at it yet.
-- Every review is a report under [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). A "fixed" finding has a test that fails without the fix, but a fix is not trusted until a later review confirms it; the README says "not reviewed yet" for those.
+"Done" in the README means written, tested and reviewed where the work log says so. The reviews are reports under [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews); the dated record of the work is the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md).
 
 ## The phases
 
 | Phase | What | State | Design |
 |---|---|---|---|
-| 0 | Foundation: fork, branches, rebrand, licence | Done | [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md) |
-| 1 | Sharding MVP | Done (`kingres_shard` 0.2) | [shard-mvp.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-mvp.md) |
-| 2 | Distributed DML and DDL, two-phase commit, reference tables | Done (`kingres_shard` 0.2) | [shard-phase2a.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2a.md) |
-| 3 | Control plane, REST API, panel, package | Done; the control plane passes its integration suite on PostgreSQL 18 and 19 | [control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-2.md), [control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-3.md) |
-| 4 | Bucket movement and rebalancing | Built; reviewed in three rounds; the high findings of the third round are fixed and those fixes are not reviewed again | [shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md) |
-| 5 | High availability | In progress; failover must not be relied on yet | [ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md), [ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5-part2.md) |
-| 6 | Ledger | Done (`kingres_ledger` 0.2, the verifier, the Ledger page) | [ledger-mvp.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-mvp.md), [ledger-0.2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-0.2.md) |
-| 7 | Signing, anchoring, publication, aggregate digest | In progress; most of it is built; anchoring has an open high finding | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md) |
-| 2b | Query pushdown, bulk routing | All thirteen steps built; the review of the last step's fixes is still to come | [shard-phase2b.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2b.md) |
-| 9 | Table lifecycle | In progress: four of ten increments built (`kingres_shard` 0.7); the fourth (undistribute, alter) is not reviewed | [shard-phase9.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md) |
-| 10 | Elasticity (split, strategy by disk size, draining) | Designed, not implemented | [shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md) |
-| 11 | Distributed schemas | Designed, not implemented | [shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md) |
-| 12 | Real-time analytics | In progress: three extensions built; the control plane, console and sharding parts are not | [analytics-phase12-queries.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md), [analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md) |
-| 13 | Configuration from the console | Built; a check against the design found two warnings of the preview and five integration tests missing | [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/config-phase13.md) |
+| 0 | Foundation: fork, branches, rebrand, licence | Done | [ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md) |
+| 1 | Sharding MVP | Done | [shard-mvp.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-mvp.md) |
+| 2 | Distributed DML and DDL, two-phase commit, reference tables | Done | [shard-phase2a.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2a.md) |
+| 2b | Pushdown, row router, colocated joins | Done | [shard-phase2b.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2b.md) |
+| 3 | Control plane, REST API, console, package | Done | [control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-2.md), [control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-3.md) |
+| 4 | Bucket movement and rebalance | Done | [shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md) |
+| 5 | High availability | Done: standbys, failover, automatic failover, planned switchover, restore of preferred primaries, switchover and hard failover of the map group (`lostServerId`), local release of a held map group, and escrow of the CA key (off until switched on) | [ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md), [ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5-part2.md) |
+| 6 | Ledger | Done (`kingres_ledger` 0.3, the verifier, the Ledger page) | [ledger-mvp.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-mvp.md), [ledger-0.2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-0.2.md) |
+| 7 | Signing, anchoring, publication, aggregate digest | Done, except step 24 (an external signer command, publication mirrors, the anchor probe from another server), which is not in the first release | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md) |
 | 8 | Global snapshot and multi-node ledger with consensus | Future roadmap, not part of the first release | [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md) |
+| 9 | Table lifecycle | Done, including distribute with related tables and the operation indicator of a table | [shard-phase9.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md) |
+| 10 | Elasticity | Done: strategies, weights, automatic mode, drain (with the hand-over of the map group), bucket split, the standby lag rule | [shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md) |
+| 11 | Distributed schemas | Done, including schema items in rebalance plans and the drain | [shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md) |
+| 12 | Real-time analytics | Done: `kingres_sketch` 1.0, `kingres_columnar` 0.2, `kingres_timepart` 0.3; repartitioned joins, `MERGE`, columnar tables and approximate `count(DISTINCT)` in `kingres_shard` 0.9; time partitioning of distributed tables; control plane and console | [analytics-phase12-queries.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md), [analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md) |
+| 13 | Configuration from the console | Done | [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/config-phase13.md) |
+| 14a | Table CSV export and import | Done | [data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/data-export-import.md) |
+| 14b, 14c | Database export and import | Done; the archive is checked as hostile input | [data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/data-export-import.md) |
+| - | Security hardening of the extensions, `pg_stat_statements` and PL/pgSQL | Done: the extensions do not trust a schema that another role can write to; `pg_stat_statements` is preloaded and created in every database made by `kingresd`; `plpgsql` is in every such database | [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md#14-query-statistics-pg_stat_statements-and-plpgsql) |
+| 15 | Management of third-party extensions | Designed; it comes after the first release and is not part of it | - |
 
 The research and the design of phases 9 to 12 and 13 are in the roadmap section of the architecture document. A comparison with the documentation of Citus 13.0 led to phases 9 to 12.
 
-## Details and open findings by area
+## Phase 15 and phase 8
 
-### Sharding (phases 1, 2, 2b, 4, 9)
+- **Phase 15, third-party extensions.** The aim is to install and manage extensions that are not part of KingresDB from the console, on every server. It is designed, is merged after 0.1.0, and nothing in the repository documentation describes it as shipped. An extension that duplicates a function of KingresDB, such as sharding, is refused.
+- **Phase 8, global snapshot and multi-node ledger.** A global snapshot across shard groups and a ledger with consensus between nodes. It is taken up after the first release only if a concrete use case asks for it. Until then a statement that spans shard groups reads each group at its own snapshot, and the ledger has one chain per shard group.
 
-- Phases 1 and 2 are done. See [[Sharding]].
-- Phase 4: `kingres_shard` moves buckets and the control plane drives a rebalance (a plan by bucket count, one move at a time, stop and start again, takeover after a restart or a leader change, a report per run), with a page in the console. Reviews: [first](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-16-kingresd-rebalance.md), [of its fixes](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-16-kingresd-rebalance-fixes.md), [of the next round](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-17-kingresd-stabilisation-and-rebalance-second-fixes.md). Several moves at once, the strategy by disk size and draining a server are phase 10.
-- Phase 2b: reads and writes that earlier needed the row-moving scan have faster paths: [[Sharding Query Pushdown]]. Reviews: [steps 1-2](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-shard-phase2b-steps-1-2.md), [steps 3-4](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-steps-3-4.md), [step 5](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-step-5.md), [steps 6-12](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md), [step 13](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-step-13.md). The review of steps 6 to 12 found one critical defect (a `HAVING` without an aggregate returned every group on two paths); it is fixed. The fixes of step 13's review are not reviewed yet. One named difference from a single node stays: a cursor declared without `SCROLL` over a query whose groups sort cannot scan backward.
-- Phase 9: see [[Sharding Table Lifecycle]]. The fourth increment (`undistribute_table`, `alter_distributed_table`) is built and not reviewed. Partitioned tables follow. Reviews: [increments 1-2](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-shard-phase9-increments-1-2.md), [the online rebuild](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md).
+## Details by area
+
+### Sharding (phases 1, 2, 2b, 4, 9, 10, 11)
+
+- Phases 1 and 2: see [[Sharding]].
+- Phase 2b: reads and writes that earlier needed the row-moving scan have faster paths (closed queries, partial aggregation, sorted streams with limit, joins of colocated tables, a row router for bulk writes). The complete scan stays as the fallback for every query ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
+- Phase 4: `kingres_shard` moves buckets and the control plane drives a rebalance as a task, with stop, resume and reports. A rebalance runs one move at a time by default. See [[Rebalancing]].
+- Phase 9: distribute a table that already holds rows (blocking and online), make it ordinary again, change the distribution column, the bucket count or the colocation group, distribute user-partitioned tables, carry dependent views, and distribute related tables together. See [[Sharding Table Lifecycle]].
+- Phases 10 and 11: splitting a bucket, weights per server, plans by disk size, an automatic mode (off by default), draining a server with the hand-over of the map group, and distributed schemas placed and moved as units.
 
 ### High availability (phase 5)
 
-Heartbeats, leases, standbys and the client entry point are in the control plane. `kingres_shard` 0.5 has standby nodes, `promote_node`, prepared transactions across a failover, distributed deadlock detection and coordinated restore points. Failover by an operator's hand and switchover (graceful) are built and not fully reviewed; automatic failover is built, off by default, and not reviewed. Reviews found critical and high defects in several rounds; the latest rounds' fixes are not reviewed again, and the README lists open high findings. **A failover must not be relied on before these are built and reviewed.** See [[High Availability]] for the details and the list of reports.
+Failover is part of `kingresd` and is fenced by leases. Built: standbys, manual and automatic failover (off by default), planned switchover of an ordinary group and of the map group, hard failover of the map group while its server is alive, restore of preferred primaries, local release of a map group that is held back for good, and escrow of the certificate authority key. Failover is new in the first release, and the limitations page says what is not tested on a cluster. See [[High Availability]].
 
 ### Ledger (phases 6 and 7)
 
-Phase 6 is done. Phase 7 has the verifier's checks of signed checkpoints, tile logs and consistency proofs; `kingres_ledger` 0.3 with the functions the chain is published from and with client signatures; key and log libraries and anchoring libraries in the control plane; the collector and the publication; and the Ledger page of the console. A second review found that the fixes for the first review of the publication hold, and found new defects (no way back to signing after a real restore of the system database, and others) that are being fixed; the README states that **until the findings of the anchoring wiring are fixed, nothing should be treated as anchored**. See [[Ledger]], [[Ledger Signing and Publication]], [[Ledger Anchoring]] and [[The Verifier]].
+`kingres_ledger` 0.3 with blocks, digests, inclusion proofs, client signatures and a write guard; signing keys, a transparency log per chain, an aggregate log per database, a publication listener, anchoring to a WORM object store, an RFC 3161 authority and OpenTimestamps (the last two tested against local fakes only), bundles, and the verifier `kingres-verify`. Not in the first release: an external signer command, publication mirrors, the anchor probe from another server, the scheduled audit of the publication and the check `anchors` of a verification. See [[Ledger]], [[Ledger Signing and Publication]], [[Ledger Anchoring]] and [[The Verifier]].
 
 ### Analytics (phase 12)
 
-`kingres_sketch` (five reviews, one low finding open), `kingres_timepart` 0.2 (review found one high defect, fixed, fixes not reviewed) and `kingres_columnar` 0.2 (twelve reviews and a closing check on 0.1; the parallel scan, B-tree indexes, logical decoding and space reuse added after them were reviewed once and two high findings are being fixed). See [[Analytics Extensions]].
+`kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, and in `kingres_shard` 0.9 the repartitioned join, `MERGE` on distributed tables, distributed columnar tables and approximate `count(DISTINCT)`. The control plane has approximate aggregates, conversion between row and columnar storage and time-partitioning policies with a scheduler. See [[Analytics Extensions]].
 
-### Configuration from the console (phase 13)
+### Configuration and transfers (phases 13 and 14)
 
-Built. A check against the design found two warnings of the preview and five integration tests missing. See [[Configuration]].
+PostgreSQL parameters and time can be changed from the console with preview warnings ([[Configuration]]). A table is exported and imported as CSV, and a database is exported as one archive and imported from it; both are off until the cluster setting `dataTransfer.enabled` is on ([[Administrator Guide]]).
 
-## Versions of the extensions
+## Versions
 
-`kingres_shard` 0.7, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.2 and `kingres_columnar` 0.2 are in the current package build ([packaging README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)). The REST contract is at revision 0.13.0 ([api README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)). The control plane and the packaging have not been checked on PostgreSQL 19 beyond the integration suite and the package tests the README names.
-
-## Reviews owed
-
-The work log of 2026-11-20 lists the reviews that have not been done yet: step 13 of phase 2b (its fixes), failover increments 4 to 7, the publication and anchoring, `kingres_timepart` 0.2, columnar C5 to C8, the verifier's anchors, the console and the packaging. In progress at the same date: switchover (failover increment 7, round 1 built), phase 9 increment 9.4 (the online forms), and steps 17 and 20 of phase 7. `kingres_columnar` uses `RM_EXPERIMENTAL_ID` for its WAL; a custom id must be reserved before a release.
+The first release carries `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2 ([packaging README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)). The REST contract is 0.34.0 (178 operations on 142 paths; [api README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)). The bases are PostgreSQL 18.7 and PostgreSQL 19.0.
 
 ## Related pages
 
-- [[Product Overview and Features]]: what exists and what is planned, by component and by phase.
-- [[Limitations and Known Issues]]: every open finding and every stated limit, grouped by area.
-- [[Release Notes]]: what was built, by date (unreleased).
+- [[Product Overview and Features]]: what exists, by component and by phase.
+- [[Limitations and Known Issues]]: the stated limits, grouped by area.
+- [[Release Notes]]: the first release, 0.1.0 (being prepared).
 - [[Architecture]] and [[Enterprise Architecture]]: the design and the roadmap as a capability map.
 
 ## Where the history is
 
 - The dated record of work, how it was verified and what is open: [worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md).
-- Every review report: [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). The file names carry the date and the subject, for example `2026-11-20-kingresd-failover-increments-4-7.md`.
+- Every review report: [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). The file names carry the date and the subject.
 - Decisions: [ADR index](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md).
 
 ## Sources
 
 - [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
 - [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
+- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md)
 - [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)

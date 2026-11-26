@@ -1,99 +1,110 @@
 # Limitations and Known Issues
 
-This page collects what KingresDB does not do, what it does differently from a single PostgreSQL server, and the findings of independent reviews that are open or whose fixes nobody has reviewed again. It follows `kingres/README.md` (the authority, state of 2026-11-20 as extended), the READMEs of the extensions and the design documents. A "fixed" finding has a test that fails without the fix, but a fix is not trusted until a later review confirms it.
+This page collects what KingresDB does not do and what it does differently from a single PostgreSQL server. It follows [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) (the authority) and the "Known limitations" of the 0.1.0 section of the [CHANGELOG](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md), with detail from the READMEs of the extensions. Each item is a boundary that the design or a review stated, not an accident. Items marked **Open** are left open by the design. The state is that of the first release, 0.1.0 (being prepared; REST contract 0.34.0).
 
-**There is no release and no beta.** Nothing here is a statement about a released product.
+**No release has been made and nothing is tagged.** Read this page before you decide what to run on KingresDB.
 
 ## Read first
 
-- **Failover and switchover must not be relied on yet.** See [[High Availability]].
-- **Treat nothing as anchored outside the database** until the open high finding in the anchoring code is fixed. See [[Ledger Anchoring]].
-- **The publication of the ledger is not to be relied on yet** until the fixes for its second review are themselves reviewed. See [[Ledger Signing and Publication]].
-- Distributed transactions have **no global snapshot** (phase 8, future roadmap).
+- Distributed transactions have **no global snapshot** (phase 8, future roadmap). See [[Sharding]].
+- **Failover is new in this release.** Test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
+- Anchoring to RFC 3161 authorities and to OpenTimestamps was **tested against local fakes only**. See [[Ledger Anchoring]].
+- There is **no automated backup and no point-in-time recovery** set-up. See [[Backup Restore and PITR]].
+
+## Consistency
+
+- **No global snapshot.** A statement that spans shard groups reads each group at its own snapshot. Two-phase commit makes a transaction commit on all nodes or on none, but each node commits at its own moment, so a reader can see a transaction's effects on one group before it sees them on another. In `READ COMMITTED` every scan node of one statement has its own snapshot, so one statement that scans two distributed tables can see the same node in two states. A read that must see one state of several tables should join them on the distribution key (a join of colocated tables is routed to one group). `SERIALIZABLE` is serializable per node only. A global snapshot is phase 8, the future roadmap.
+- **One ledger chain per shard group**, with the aggregate digest of phase 7 over the chains. There is no multi-node ledger with consensus (also phase 8).
+- **The distributed scan is slow for large tables by design: it moves rows.** It is the fallback that answers every statement correctly ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). Pushdown, partial aggregation, sorted streams and colocated joins are faster paths used when their conditions hold; `EXPLAIN (VERBOSE)` says why a statement was not pushed. See [[Sharding Query Pushdown]].
 
 ## Cluster-wide limits
 
 | Limit | Detail | Pointer |
 |---|---|---|
-| One PostgreSQL major per cluster | A cluster runs one major; moving a cluster between majors is not designed. The package of one major refuses to install over the data of the other | [[Architecture]], [[Installing and Packaging]] |
-| Two products, one source | `kingres-19` is built on `REL_19_RC2`, a pre-release until PostgreSQL 19 is released | [[Branching and Synchronisation]] |
-| No global snapshot | A statement that spans shard groups reads each group at its own snapshot, so a cross-shard read can see a partly committed distributed transaction. A transaction that touches one shard group is fully correct | [[Sharding]] |
-| No consensus between ledger nodes | Phase 8, future roadmap | [[Status and Roadmap]] |
-| Phases 10 and 11 not built | No splitting of a bucket, no rebalance by disk size, no draining of a server, no several moves at once, no distributed schemas (all designed only) | [[Product Overview and Features]] |
-| Control plane and packaging on PostgreSQL 19 | The root README of the project says they have not been checked on 19 beyond what its status table names (the integration suite and the package tests); the worklog records the packages built on 19 | [[Status and Roadmap]] |
-| CA key not escrowed | The key of the cluster's certificate authority is not escrowed. After a failover of the map group's server the new leader raises a critical alert until the operator restores the key from the old leader's backup. If the manager leader is not the server that holds the CA, operations that need the CA (adding or removing a server, certificate operations) cannot work (README of the control plane, section "Not done in this increment") | [[High Availability]], [[Security Model]] |
-| REST operations that answer "not yet" | 9 of 132 operations answer 422 `unsupported_operation`: `restorePreferredPrimaries` and eight ledger operations (`createLedgerBundle`, `getLedgerBundle`, `listLedgerClientKeys`, `registerLedgerClientKey`, `revokeLedgerClientKey`, `setTableSignaturePolicy`, `upgradeLedgerExtension`, `acknowledgeLedgerDivergence`) | [[REST API Reference]] |
-| Web console behind the contract | The console is generated from contract 0.12.0; the contract is 0.13.0 | [[Web Console]] |
-| Web console | The SQL editor is a plain textarea; the replication page is a table; charts are simple lines without zoom; the workbench has no read-only mode | [[Web Console]] |
+| One PostgreSQL major per cluster | A cluster runs one major, and there is no move between majors. The package of one major refuses to install over the data of the other | [[Upgrades]], [[Installing and Packaging]] |
+| Two bases | PostgreSQL 18.7 (`kingres-18`) and PostgreSQL 19.0 (`kingres-19`); the same KingresDB code on each | [[Branching and Synchronisation]] |
+| Bucket count fixed | The number of buckets of a database is fixed at creation (1 to 4096). A bucket can be split, and a split cannot be undone | [[Sharding]] |
+| Nodes must agree | The same collation settings and the same version of the extension; a node of another PostgreSQL major is refused | [[Cluster Setup]] |
+| A session belongs to its server | A client signs in once per server, and a restart ends the session | [[Web Console]] |
+| `kingres-cli` | Planned and not built; use the console and the REST API | [[REST API Reference]] |
 
-## Sharding (`kingres_shard`)
+## Sharding
 
-Differences from a single node that the extension states as reviewed boundaries (README of the extension, "Limitations in phase 2a"):
+- **Differences from a single node that pushdown makes visible.** A cursor without `SCROLL` over a pushed ordered statement cannot scan backward (`FETCH BACKWARD` fails; declare it `SCROLL`). A pushed statement can fail with the retryable `KS001` while versions or placement change, and the client repeats it. A floating point aggregate can differ in the last digits, and `array_agg` or `string_agg` without `ORDER BY` come in an open order. `SET ROLE` to a role that cannot log in breaks reads that span groups.
+- **Not pushed, answered by the scan:** grouping sets, a `FULL JOIN` with a reference table or without the key equality, aggregates without a combine function in a query that is not closed (`json_agg`, `jsonb_agg`, `range_agg`, `xmlagg` and others), `DISTINCT` or `ORDER BY` inside an aggregate, sub-selects, CTEs, views, local tables, tables of two colocation groups, row-level security, row locks.
+- **Writes.** `UPDATE ... FROM` and `DELETE ... USING` that read a distributed table and write another table are refused. A write that uses a function that is not built in cannot be shipped. `MERGE` on distributed tables runs in the shapes the extension README lists; every other shape is refused with the condition named (among others a `WITH` clause, a sub-select in an expression, a target with a trigger, a rule or row-level security, a `MERGE` through a view, a volatile value, and a source that is a join).
+- **Repartitioned join.** It moves one table. Not built, and answered by the complete scan with the reason in `EXPLAIN (VERBOSE)`: a preserved side of a `LEFT JOIN` that would move, two moved tables, a closed whole-statement fragment above the repartitioned join, and extension objects in its text. `repartition_max_bytes` is capped at 512 MB.
+- **Splitting a bucket** is refused for a table without a primary key and for a colocation group with a columnar table, and cannot be undone. A distributed schema that holds a ledger table is pinned and cannot move. A rebalance and a drain plan and move distributed schemas as items of the plan; a pinned schema, or one with a table that a move cannot copy, refuses the drain before a task exists.
+- **Bucket moves.** A move waits for long transactions at its switch, and writers of that group's tables wait for a short moment. A move or split does not drop an old copy that objects of its owner depend on (a view, a materialized view, a foreign key, a function on its row type); `check_cluster()` reports `orphan_blocked` until the dependents are dropped and a cleanup pass finishes the move.
+- **Settings and nodes.** `search_path` of a remote session is `pg_catalog` for data statements; `session_replication_role` is not carried, and a write while it is `replica` or `local` is refused; `money` values are never shipped to another node. Roles, schemas and user-defined types are not synchronised between nodes. A distributed scan, a fragment for another group and a fanned-out write never run in a parallel worker. Generic plans cannot route a statement restricted by a parameter. A write to a reference table needs every node and fails if a group is down; reads are unaffected.
+- **Table lifecycle.** Distribute with related tables copies in the blocking mode only, takes the keys between the tables out for the whole task, and has no retry of a failed task (distribute the tables that are still ordinary, colocated with the first one). The closure goes through ordinary tables only.
+- **Sequences** are per node; rows loaded without an identity or serial column from different servers can repeat values.
 
-- **Cursors.** A cursor declared with neither `SCROLL` nor `NO SCROLL` over a query whose groups sort (the merge of sorted streams) cannot scan backward: `FETCH BACKWARD` fails. Declare it `SCROLL`.
-- **Retryable errors.** A statement can fail with the retryable `KS001` (a placement or an extension version changed or differs between nodes; a bucket moved) where the scan would have waited; the client repeats it. A node that lacks an extension the statement uses is reported as lacking it (`KS001`).
-- **Not pushed, answered by the scan:** grouping sets, `FULL JOIN` with a reference table or without the key equality, aggregates without a combine function when the query is not closed (`json_agg`, `jsonb_agg`, `*_object_agg`, `range_agg`, `xmlagg`), `DISTINCT` or `ORDER BY` inside an aggregate call, sub-selects, CTEs, views, local tables, tables of two colocation groups, tables with row-level security, statements that lock rows. `EXPLAIN (VERBOSE)` says why a statement was not pushed.
-- **Floating point and order.** A floating point aggregate can differ in the last digits and between runs; `array_agg` and `string_agg` without `ORDER BY` come in an open order; `min` and `max` of values that compare equal and print differently return either.
-- **`SET ROLE` to a role that cannot log in** fails for every read that spans groups.
-- **Writes.** `MERGE` and an `UPDATE` or `DELETE` that cannot be shipped are refused; `UPDATE ... FROM`, `DELETE ... USING` and `MERGE` that read a distributed table and write another are refused; a write that uses a function that is not built in cannot be shipped; `FROM ONLY` a distributed table and `TABLESAMPLE` are refused; `ON CONFLICT` actions other than `DO NOTHING` and `DO UPDATE` are refused.
-- **Settings.** `search_path` of a remote session is `pg_catalog` for data statements; `session_replication_role` is not carried and a write while it is `replica` or `local` is refused; `money` values are never shipped to another node.
-- **Nodes must agree** on default collation, `LC_CTYPE`, collation provider, collation library version and extension version; roles, schemas and user-defined types are not synchronised.
-- **Parallel workers.** A distributed scan, a fragment for another group and a fanned-out write never run in a parallel worker.
-- **Generic plans** cannot route a statement restricted by a parameter; `force_generic_plan` fails with a clear error.
-- **Planning side effect.** On a cluster with several shard groups, partitionwise join and aggregate are off while a statement that names no distributed table is planned.
-- **Reference tables.** A write to a reference table needs every node; it fails if a group is down. Reads are unaffected.
-- **Bucket moves.** One bucket per call; no splitting, no change of the bucket count, no move between colocation groups. Long transactions delay a move; the snapshot of `move_bucket()` holds back vacuum on the map group primary for the whole move; orphan tables are kept for `move_cleanup_delay` and take disk space.
-- **Several moves at once, the strategy by disk size and draining a server** are phase 10 (planned).
+## High availability
 
-Open or unreviewed findings:
+- Failover, planned switchover (also of the map group), a hard failover of the map group while its server is alive, restore of preferred primaries and automatic failover are built into `kingresd`. Failover is new in this release: test your recovery procedure on your own cluster before you rely on it.
+- The escrow of the certificate authority key is **off until an administrator switches it on** (the Certificate authority tab of the Security page, or REST). A server that holds a copy can become the authority, so switch it on only when the servers that host standbys of the map group are as trusted as the leader. Without it, after a failover of the map group the new leader raises a critical alert until the operator restores `pki/ca.key` and `pki/revoked.json` from a backup of the old leader.
+- A hard failover or a planned switchover of the map group whose candidate then dies cannot be released through REST when the map group has **only one** standby (every REST call answers 503). The way out is the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss` on the server of the old leader, with `kingresd` stopped; it needs your word that the loss of data is accepted, and the lost server must never be started again with its old data directory. The failover dialog of the map group in the console has a field to declare the candidate lost (`lostServerId`).
+- The REST declaration `lostServerId` works only with a second standby of the map group, a session that has a SCRAM password (not one mapped from another login), and an old leader whose cache of the administrators' keys is current, of this cluster and younger than `admin-keys-max-age` (72 hours by default). In every other case use the local command.
+- A drain hands the map group over and a rebalance is held back while a standby lags by more than `maxStandbyLagBytes`.
+- An old leader of a map group switchover that cannot resolve its hold because every other server is gone does not resume by itself; an operator ends the hold with the abandon call once a standby answers. A planned switchover must not run while servers of two versions run.
+- Automatic failover is off by default. Two failures at once, and a failure during a rebalance, are not tested on a cluster. A cluster of one server has no failover.
+- A failover cannot restore data that no standby had. The dry run says whether writes may be lost, and a real request must accept that explicitly.
+- A server that runs the lease protocol does not start without the program `kingres-watchdog`.
 
-- **Nested subtransactions after a control call (S14).** The sixth review of the call sequences ([report](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-shard-0.5-sixth-sequences.md)) found one high defect: when the connection to a node breaks while a transaction is inside two nested subtransactions, the rollback raises an error inside an abort callback and the server restarts; also that `kingres_shard.control_call_timeout` does not bound every wait of a call, and a leak of memory per failed `RELEASE`. The README of the project says the fix is being written; the worklog records fixes for S14-01 to S14-08 in the 2026-11-19 entry. Either way they are not reviewed.
-- **The proof of a switchover** still relies on duties of its caller that the README of the extension lists; the bound on the time of a whole call is per node.
-- **Phase 2b step 13:** the fixes of its review are not reviewed. Two tests from the review of steps 3 and 4 are still owed.
-- **Phase 9:** the fourth increment (`undistribute_table`, `alter_distributed_table`) is built and not reviewed. The call is not for a table written by sessions in `REPEATABLE READ` or `SERIALIZABLE` (the call is refused there); a statement that touches a plain table and a distributed table together keeps a narrow window; the check after the switch cannot see a loss once the table has been written after the swap. Partitioned tables are not yet supported. See [[Sharding Table Lifecycle]].
-- **Phase 4:** the fixes for the third review of rebalancing (a watchdog that stopped a healthy primary, a move cancelled when its watching session died, and eight other findings) are not reviewed again.
+## The control plane and the console
 
-## High availability (phase 5)
+- **Time partitioning and storage conversion.** Time-partition policies work on ordinary tables and on user-partitioned distributed tables. Storage conversion by hand and approximate aggregates are for ordinary tables; any other table that lives on another shard group's instance is answered 404, and a distributed table is refused by a storage conversion. Conversion and policies are open only for tables of superusers unless the cluster setting `analytics.allowNonSuperuserOwners` is on, and a conversion needs `kingres_columnar` loaded by every instance of the cluster.
+- **Export and import of a table (CSV)** are off by default (`dataTransfer.enabled`), need TLS and `kingres_admin`, take at most 2 GiB of decompressed CSV in one import (256 MiB for a reference table), and have no batches, no skipping of rows and no `onError`.
+- **Export and import of a database** carry no roles, grants, functions, triggers, policies or large objects; a ledger table restarts its chain; the import is refused for a role with a login member that can act as it, and it needs free space for the expanded archive on every server.
+- **A database import is limited while it runs.** It fails at its last step, and must be run again, when a primary changed during it (a failover or a planned switchover), and at its start when the primaries are not on their preferred servers. A drain, a rebalance, the addition or the removal of a server and a change of a weight or of `shouldHaveShards` are refused (409 `operation_in_progress`) while an import is unfinished. The last step has one commit point, a mark in the task; before it the import can fail cleanly, after it the import only goes forward and is never undone by the system. A committed import that the task engine gives up is paused with a detail that says what to do; repeating the same import request resumes it, and its cancel ends the task as failed and undoes nothing. A server that is dead for good but still a member ends an uncommitted import after 10 minutes. See the section on database import in the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md#13-export-and-import-of-a-database).
+- **A failover of the manager leader at every step of a table transfer or of a database import is not tested on a cluster.**
+- **Distribute with related tables:** `Table.operation` shows the operations of the extension of the map group's instance on the server that answers; a table operation of another server's instance is not shown (**Open**).
+- A server whose start went back to the last good configuration file at a reboot is not shown as such on its page, and `max_parallel_workers` and `max_locks_per_transaction` have no floor in the Configuration page (**Open**).
+- The Extensions tab of the Configuration page shows whether each extension is preloaded; the install state of an extension in a database is not shown in the console.
+- The SQL editor of the workbench is a plain textarea, the workbench has no read-only mode, and a statement cannot be cancelled after a reload because its id is not kept. See [[Web Console]].
+- A session belongs to the server that issued it.
 
-- Failover by hand, switchover and automatic failover (off by default) are built; their last rounds are not reviewed.
-- The review of increments 4 to 7 ([report](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)) found no way to two writable primaries for one group (every promotion needs the group's lease) and three high defects, being fixed: after a promotion that began and timed out, a switchover could hand the writes back to the old primary, so if the promoted standby then died, what it had acknowledged was lost; a repeated request for a failover of the map group could not accept a loss of data; a switchover whose rollback failed left nothing to repair the paused writes. Seven medium defects were found too. A later test found one more: after a switchover the old primary keeps access rules that shut `kingresd` out, so it is not watched as a standby.
-- The review of the first increments' fixes (FO findings) left five lower findings open.
-- The fixes for the review of the manual failover (four high, eight medium) are not reviewed.
-- Switchover of the map group is not built; the pause of the writes during a switchover is not kept across a restart of `kingresd`.
-- Two failures at once and a rebalance running when an automatic failover starts are not tested on a cluster.
-- Two cluster tests failed once each in twelve runs at their last step (resuming a paused failover); no defect was found.
-- Heartbeat leases are enforced only in a group that has a standby.
-- A hot standby routes like its primary but reads of its own group lag by the replication delay.
+## The ledger
 
-## Ledger
+- A check inside the database is relative to a digest that you keep elsewhere. The verifier proves what is in the files you give it and nothing else; it does not prove that a row was not changed later in the table or that no other rows exist. See [[The Verifier]].
+- A ledger table cannot be distributed or made a reference table (`create_distributed_table` and `create_reference_table` refuse it with SQLSTATE `KS016`); it cannot be columnar. `TRUNCATE` is rejected on ledger tables; ledger tables must be ordinary permanent tables (no partitioned, inheriting, temporary or unlogged tables), and there is no conversion between append-only and updatable for an existing table.
+- A database can be dropped with its ledger by every role that has the privileges of its owner or can `SET ROLE` to it; nothing inside the database prevents that. Publication and anchoring are what makes it visible.
+- Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only. The scheduled audit of the publication and the check `anchors` of `startLedgerVerification` are not built (the check answers 422 `unsupported_operation`).
+- Not in the first release: an external signer command for the ledger, publication mirrors, and the anchor probe from another server.
+- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([[Backup Restore and PITR]]).
+- The signing key's passphrase and the private keys must be backed up by you, apart from each other.
 
-- **Anchoring (high, open):** a hundred OpenTimestamps records that wait for a block header stop every other record of every target from being anchored. Five medium defects: a real restore of the system database has no way back to signing; the credentials of a target reach the other holders only once; one hanging target holds up the whole pass; the last step does not check again that the evidence belongs to its own checkpoint; one wrong answer of a group retires a real chain for good. Source: [report](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md). The RFC 3161 and OpenTimestamps targets were tested against local fakes only.
-- **Publication:** the fixes for the first review hold, and the fixes of the second round are not reviewed. After a restore of the system database from an older backup, every holder of the key files keeps a record of what was published, and a database behind that record signs nothing and raises a critical alert. When every copy of the record is lost too, only a mirror or an auditor sees the restore. A database counts as vanished after 30 minutes of every group saying so, with an alert first.
-- **Guard:** a database can be dropped with its ledger by every role that has the privileges of its owner or can `SET ROLE` to it, and nothing inside the database prevents that (`ledger_status` lists such roles). The last fixes (a non-superuser may call a lock-taking function only as a statement of its own) are not reviewed.
-- **Verifier, four medium findings of the review of its publication and client signatures (fixed with tests, fixes not reviewed):** a verified event that revokes the signing key changes nothing in the commands that check a checkpoint, aggregate, proof or bundle; `bundle verify` counts events that no authorised key signed as verified; `bundle fetch` without a trust file writes without bound; a diverged and retired member ends with "not verified", not failure. The anchor checks of the verifier are not reviewed either.
-- **Extension (README, "Limitations of this version"):** no conversion between the modes of a table; no partitioned or inheriting tables; `TRUNCATE` is rejected; a history table has no index; an `UPDATE` that changes nothing writes two entries; tables must be ordinary permanent tables in a user schema without generated columns; the extension owner must be a superuser; `ledger_enable` needs READ COMMITTED; `ledger_verify` reads every row (meant for scheduled use) and does not verify client signatures (the verifier does); proof size grows with the number of blocks; builds with `EXEC_BACKEND` (Windows) were not tested. A database whose SQL is older than the installed library must run `ALTER EXTENSION kingres_ledger UPDATE` before its ledger is written again.
-- **Keys:** a one-server cluster has no second clock to compare with.
+## Columnar storage, sketches and time partitioning
 
-## Analytics
-
-- **`kingres_columnar`:** insert-only (`UPDATE`, `DELETE`, `MERGE` that match a row, row locks, `ON CONFLICT DO UPDATE`, `TABLESAMPLE`, `CLUSTER`, foreign keys, row-level `AFTER` triggers, temporary and unlogged tables are refused with `0A000`); B-tree indexes only; no bitmap or index-only scans; a row cannot be fetched by TID. The 0.2 additions (parallel scan, indexes, logical decoding, space reuse) were reviewed once ([report](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md)). Two high findings are being fixed: a `REPEATABLE READ` transaction whose snapshot is older than a compaction finds no rows through an index built or rebuilt after it; and any role that may insert into an indexed table can use up its row numbers with rolled-back transactions, after which no insert succeeds until `VACUUM FULL`. Three medium: logical decoding of rows inserted before an `ADD COLUMN ... DEFAULT` in the same transaction, `amcheck` with `heapallindexed`, and the cost of one insert per savepoint.
+- `kingres_columnar`: append-only (no update or delete of rows), B-tree indexes only, no TOAST, serial and parallel scans only, no vectorised execution, logical decoding covers inserts only. `CREATE INDEX CONCURRENTLY` and `REINDEX CONCURRENTLY` on columnar tables are refused. Up to about 8.8 x 10^12 rows per table.
 - **`kingres_columnar` WAL id:** resolved. It logs under the resource manager id 255, registered for `KingresColumnar` on the [PostgreSQL wiki list of custom WAL resource managers](https://wiki.postgresql.org/wiki/CustomWALResourceManagers). WAL that a development build wrote under the experimental id 128 is not replayed by the release.
-- **`kingres_timepart`:** fixes of the 0.2 review not reviewed; a `REPEATABLE READ` or `SERIALIZABLE` transaction whose snapshot is older than the swap and has not read the table yet sees the converted partition empty (as with `TRUNCATE`); a conversion needs a partition without hash, GiST, GIN, BRIN or SP-GiST indexes, exclusion constraints, deferrable unique keys, foreign keys, row triggers and rules; tables with distributed partitions are not converted; one time key column; at most 10000 partitions per call; retention drops whole partitions. The seal and the owner-driven path were not covered in depth by the last review of version 0.1.
-- **`kingres_sketch`:** one low finding open (fourth round of the phase 12 reviews); sketches of different precision cannot be united directly; no moving-aggregate form.
-- Phase 12 parts for the control plane, the console and `kingres_shard` (repartitioned joins, `MERGE`) are planned.
+- **The library is preloaded by `kingresd`** (`shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'`), but the list takes effect only at a restart of each instance. A library whose file the installation does not have is left out of the list (`kingres_columnar` and `pg_stat_statements` are the optional ones). An instance of a package that was made before this change gets the new list when `kingresd` starts, and runs without the library until it is restarted: a columnar table is then read, but creating one, a write, and every conversion are refused with a message that names `shared_preload_libraries`. Restart standbys of a group before its primary. See [[Installing and Packaging]].
+- Columnar tables in `kingres_shard` 0.9: a hash-distributed table can be columnar and bucket moves carry the access method (run `kingres.columnar_compact` afterwards, the move does not compact). The online variants of the table operations and a bucket split are refused for a columnar table, a reference table is always row storage, and columnar tables in a distributed schema are not tested.
+- `kingres_sketch` aggregates (distinct count, top-n, percentiles) are approximate by design and can be computed in part by the shard groups. With `kingres_shard.count_distinct_mode = 'approximate'` a `count(DISTINCT x)` over a hash-distributed table is rewritten to an approximate one.
+- `kingres_timepart` 0.3 works on ordinary tables and on user-partitioned distributed tables. A `REPEATABLE READ` or `SERIALIZABLE` transaction whose snapshot is older than a conversion and has not read the table yet sees the converted partition empty. Retention and conversion of columnar partitions need `kingres_columnar` 0.2 on every server; a mixed cluster is not checked by `partition.maintain`. See [[Analytics Extensions]].
 
-## Configuration (phase 13)
+## Packaging and distribution
 
-A check against the design found two warnings of the preview and five integration tests missing. See [[Configuration]].
+- Debian package and container image, amd64, Ubuntu 24.04 only. No RPM, no arm64, no Windows server. No `-dbgsym` package, no `kingres-dev` package.
+- The packages and images are not signed, there is no apt repository, no SBOM and no published image registry. Checksums are in `SHA256SUMS`, not signed.
+- No Patroni, no etcd and no bundled metrics store (by design: [ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md), [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)).
+- No automated backup, no point-in-time recovery archive configuration, and no backup of the certificate authority key.
+- The compose cluster is for development; its test does not exercise removing a server, failover, switchover or rebalance.
+- No NLS, GSSAPI, LDAP, PAM, JIT or procedural languages other than PL/pgSQL are built in.
+- The container image listens on `0.0.0.0:8091` over plain HTTP and accepts setup from other machines, guarded only by the setup token: publish it on `127.0.0.1` or put TLS in front. The database port 5432 also listens on `0.0.0.0` inside the container.
 
-## Reviews owed (worklog, 2026-11-20)
+## Outside the code
 
-Step 13 of phase 2b, failover increments 4 to 7, the publication and anchoring, `kingres_timepart` 0.2, columnar C5 to C8, the verifier's anchors, the console and packaging. In progress: switchover (increment 7, round 1 built), phase 9 increment 9.4 (the online forms), phase 7 steps 17 and 20.
+- KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed by the PostgreSQL project. The name deliberately avoids the PostgreSQL marks, and a legal review of the name is still open.
+- The licence of KingresDB's own code is the GNU Affero General Public License, version 3 only; PostgreSQL's code keeps the PostgreSQL License ([ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)).
+- The custody of the verifier's release signing key is the project owner's decision and is not made yet.
 
 ## Sources
 
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
+- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md)
 - [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
 - [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
 - [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md)
 - [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md)
@@ -101,6 +112,4 @@ Step 13 of phase 2b, failover increments 4 to 7, the publication and anchoring, 
 - [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md)
 - [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
 - [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/README.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
-- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)

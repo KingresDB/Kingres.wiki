@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-No. There is no release and no beta. The first release will contain every phase of the roadmap except phase 8. See [[Status and Roadmap]].
+No. Nothing is released or tagged yet. The first release, 0.1.0, is being prepared; it contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -10,7 +10,7 @@ No. It is derived from PostgreSQL, keeps PostgreSQL's code under its own licence
 
 ## Which PostgreSQL versions are supported?
 
-18 (branch `kingres-18`, the default, on `REL_18_7`) and 19 (branch `kingres-19`, on `REL_19_RC2` until PostgreSQL 19 is released). Every extension is one source that passes its tests on both. A cluster runs one major, and moving a cluster between majors is not designed. See [[Building from Source]].
+PostgreSQL 18.7 (branch `kingres-18`, the default, on `REL_18_7`) and PostgreSQL 19.0 (branch `kingres-19`, on `REL_19_0`). Every extension is one source that passes its tests on both. A cluster runs one major, and there is no move of a cluster between majors. See [[Building from Source]].
 
 ## What licence is it under?
 
@@ -18,7 +18,11 @@ KingresDB's own code is AGPL-3.0-only. PostgreSQL's code keeps the PostgreSQL Li
 
 ## Can I use it in production?
 
-Not yet in any sense the project supports: there is no release. Several parts have open findings or fixes that no independent review has confirmed. Failover must not be relied on ([[High Availability]]), the publication of the ledger is not to be relied on, and nothing may be treated as anchored ([[Ledger Anchoring]]).
+There is no release yet, so nothing is supported in the sense of a released product. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
+
+## Can I export and import data?
+
+Yes. A table is exported and imported as CSV, and a whole database is exported as one archive and imported as a new database. Both are off until the cluster setting `dataTransfer.enabled` is on, need TLS and `kingres_admin`, and carry no roles, grants, functions, triggers, policies or large objects (a database archive); a ledger table restarts its chain. See [[Administrator Guide]].
 
 ## How is data distributed?
 
@@ -34,7 +38,7 @@ The scan that moves rows to the originating node answers every query shape and i
 
 ## Can I turn an existing table into a distributed one?
 
-Yes, since phase 9 (`create_distributed_table` on a table that holds rows, and an online form). Turning it back, and changing the distribution column, bucket count or group, is built and not reviewed. Partitioned tables as distributed tables are not built yet. See [[Sharding Table Lifecycle]].
+Yes (`create_distributed_table` on a table that holds rows, in a blocking and an online form, or from the console). A table can also be made ordinary again, and its distribution column, bucket count or colocation group changed. User-partitioned tables can be distributed, and related tables can be distributed together. See [[Sharding Table Lifecycle]].
 
 ## Does the ledger stop someone from changing data?
 
@@ -74,7 +78,7 @@ The chain becomes shorter than what was published or anchored and, once it takes
 
 ## How do I upgrade?
 
-Install the new package of the same major; it restarts the database. Then update the extensions of each database with `ALTER EXTENSION ... UPDATE`; nothing does it for you. The package of the other major is refused, and there is no rollback. See [[Upgrades]].
+Install the new package of the same major; it restarts the database. Then update the extensions of each database with `ALTER EXTENSION ... UPDATE`; nothing does it for you. The package of the other major is refused, and there is no rollback. A planned switchover must not run while servers of two versions run. See [[Upgrades]].
 
 ## Which ports does it use?
 

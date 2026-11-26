@@ -1,88 +1,69 @@
 # Architecture Risks and Technical Debt
 
-This page is arc42 chapter 11. It collects the open findings that [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md) states, the risks of the architecture document, the open questions of the design documents, and the reviews still owed. The README and the [worklog](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md) are the authority; when they change, they win. For the user-visible view see [[Limitations and Known Issues]]; for the phases see [[Status and Roadmap]].
+This page is arc42 chapter 11. It collects the limits and risks that the repository states for the first release: [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), the "Known limitations" of the [changelog](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md) (section 0.1.0; the first release is being prepared), and the risk table of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md). Those documents are the authority; when they change, they win. For the user-visible view see [[Limitations and Known Issues]]; for the phases see [[Status and Roadmap]]. The reviews of each part and what they found are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) and the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md).
 
-"Fixed, not reviewed" means a fix with a test exists but no later independent review has confirmed it. The project does not trust such a fix yet.
+## 1. Limits and risks of the first release
 
-## 1. Open findings and unreviewed fixes
-
-| # | Area | Risk or finding | State |
+| # | Area | Limit or risk | Source |
 |---|---|---|---|
-| R1 | Failover and switchover | Three high defects of the review of increments 4 to 7: a switchover can hand writes back to the old primary after a promotion that began and timed out (acknowledged writes lost); a repeated map group failover cannot accept data loss; a failed switchover rollback leaves paused writes unrepaired. Also seven medium defects and an old primary that keeps access rules that shut `kingresd` out | Being fixed. **A failover must not be relied on** ([[High Availability]]) |
-| R2 | Failover, earlier rounds | Increments 0-2: five lower findings open. Increment 3 fixes (four high, eight medium) not reviewed. Increments 4 to 7 (old primary rebuild, map group failover, automatic failover, switchover) were built and reviewed once | Open or unreviewed |
-| R3 | `kingres_shard` 0.5 control calls | One high defect open: when the connection to a node breaks inside two nested subtransactions, the rollback raises an error in an abort callback and the server restarts. Also `kingres_shard.control_call_timeout` does not bound every wait, and a memory leak per failed `RELEASE` | Fix being written ([sixth review of the sequences](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-shard-0.5-sixth-sequences.md)) |
-| R4 | Anchoring | High: a hundred OpenTimestamps records waiting for a block header stop every other record of every target from being anchored. **Treat nothing as anchored** until fixed | Being fixed |
-| R5 | Anchoring and publication | Medium: no way back to signing after a real restore of the system database; target credentials reach other holders only once; one hanging target holds up a pass; the last step does not check again that evidence is of its own checkpoint; one wrong answer of a group retires a real chain for good. TSA and OpenTimestamps tested against local fakes only; the "anchored" outcome through the Bitcoin header source could not be shown | Open or being fixed |
-| R6 | Ledger publication | Fixes of the first review of the publication hold (second review); the fixes of the second review are not reviewed. When every copy of the `published.json` record is lost, only a mirror or an auditor with a later checkpoint shows a restore | Residual risk stated |
-| R7 | Verifier | Four medium defects of the review of 2026-11-19 fixed, not reviewed; anchor checks and client-signature checks not reviewed | Unreviewed |
-| R8 | Ledger guard | A role that is not a superuser could keep a ledger lock without bound through subtransactions; the fix (lock-taking functions only as a statement of their own) is not reviewed. Client signatures were judged ready by the second review | Unreviewed fix |
-| R9 | Table lifecycle (phase 9) | Fixes of the critical and high findings of the online copy are confirmed by the second review, which found two more high defects (a function of a non-superuser ran as superuser during the copy; a float key change could be lost with low `extra_float_digits`) and four medium ones; these fixes and increment 4 (`undistribute_table`, `alter_distributed_table`) are not reviewed. A statement touching a plain and a distributed table together keeps a narrow window | Unreviewed |
-| R10 | Query pushdown (2b) | All thirteen steps built; fixes of the review of step 13 not reviewed; two tests owed from earlier steps. A cursor without `SCROLL` over a pushed ordered query cannot scan backward (named difference that stays) | Unreviewed fixes |
-| R11 | `kingres_columnar` | Two high findings being fixed: a `REPEATABLE READ` transaction older than a compaction finds no rows through an index built after it; a role that may insert can use up row numbers with rolled-back transactions until `VACUUM FULL`. Parallel scan, B-tree indexes, logical decoding of inserts and space reuse were reviewed once and are not reviewed again. Insert-only: no `UPDATE` or `DELETE` | Open |
-| R12 | `kingres_timepart` 0.2 | The review found one high defect (a column or unique index added during the conversion lost), four medium, seven low; fixes not reviewed. One stays: a `REPEATABLE READ` or `SERIALIZABLE` transaction older than the swap that has not read the table sees the partition empty. The 0.1 review did not cover the seal and the owner-driven path in depth | Unreviewed; one stated limit |
-| R13 | `kingres_sketch` | One low finding open | Open |
-| R14 | Phase 13 | Two warnings of the preview and five integration tests missing | Open |
-| R15 | Console | `npm audit` lists a moderate advisory of `glob` still open | Open |
+| R1 | Consistency | No global snapshot: a statement that spans shard groups reads each group at its own snapshot, so a reader can see a transaction's effects on one group before another; `SERIALIZABLE` is per node only. A global snapshot is phase 8, the future roadmap | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md), limitations.md |
+| R2 | Ledger | One ledger chain per shard group with the aggregate digest of phase 7; no multi-node ledger with consensus (phase 8) | limitations.md |
+| R3 | High availability | Failover is new in this release: test your recovery procedure on your own cluster. Automatic failover is off by default. Two failures at once, and a failure during a rebalance, are not tested on a cluster. A cluster of one server has no failover. A failover cannot restore data that no standby had; a real request must accept that explicitly | limitations.md, changelog |
+| R4 | Map group failover | A hard failover or a planned switchover of the map group whose candidate then dies cannot be released through REST when the map group has only one standby (every REST call answers 503). The way out is the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss` on the server of the old leader. The declaration `lostServerId` needs a second standby, a session with a SCRAM password and a current cache of the administrators' keys (`admin-keys-max-age`, 72 hours by default) | limitations.md, [ADR 0026](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md) |
+| R5 | Certificate authority key | The escrow of the CA key is off until an administrator switches it on; a server that holds a copy can become the authority. Without it the new leader after a map group failover raises `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from a backup. There is no automated backup of the key | limitations.md, operator guide |
+| R6 | Transfers | Table CSV transfer is off by default, needs TLS and is limited to 2 GiB of decompressed CSV (256 MiB for a reference table). A database export and import carry no roles, grants, functions, triggers, policies or large objects; a ledger table restarts its chain ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)). A change of the manager leader at every step of a table transfer or of a database import is not tested on a cluster. An import that cannot go on is paused and needs an operator; the rules are in limitations.md | limitations.md, changelog |
+| R7 | Anchoring and publication | Anchoring to RFC 3161 authorities and OpenTimestamps was tested against local fakes only. The check `anchors` of a verification and a scheduled audit of the publication are not built. Not in the first release: an external signer command, publication mirrors and the anchor probe from another server | limitations.md, changelog |
+| R8 | Ledger | A check inside the database is relative to a digest kept elsewhere. A database can be dropped with its ledger by every role that has the privileges of its owner or can `SET ROLE` to it. After a restore of the system database the operator accepts the loss and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)). The signing key's passphrase and the private keys must be backed up by the operator, apart from each other | limitations.md |
+| R9 | Sharding | The row-moving distributed scan is slow for large tables by design; it is the fallback that answers every statement. Pushdown makes some differences visible (a cursor without `SCROLL` cannot scan backward; a pushed statement can fail with `KS001`; floating point aggregates can differ in the last digits). A number of shapes are not pushed or are refused (`UPDATE ... FROM` and `DELETE ... USING` across tables, some `MERGE` shapes). The number of buckets is fixed at creation; a bucket split cannot be undone | [ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md), limitations.md |
+| R10 | Columnar storage | `kingres_columnar` is append-only (no `UPDATE` or `DELETE`), has B-tree indexes only, no TOAST and no vectorised execution; `CREATE INDEX CONCURRENTLY` and `REINDEX CONCURRENTLY` are refused. It must be preloaded by every instance for as long as its WAL exists; restart the standbys of a group before its primary | limitations.md, [packaging README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md) |
+| R11 | Time partitioning | A `REPEATABLE READ` or `SERIALIZABLE` transaction whose snapshot is older than a conversion and has not read the table yet sees the converted partition empty. Retention and conversion of columnar partitions need `kingres_columnar` 0.2 on every server | limitations.md |
+| R12 | Upgrade | A cluster runs one PostgreSQL major; there is no move between majors. A planned switchover must not run while servers of two versions run | limitations.md, [[Upgrades]] |
+| R13 | Packaging | Debian package and container image for amd64 on Ubuntu 24.04 only: no RPM, no arm64. Packages and images are not signed, there is no apt repository, no SBOM and no published image registry. No automated backup and no point-in-time recovery configuration | limitations.md, changelog |
+| R14 | Console and control plane | `kingres-cli` is planned and not built. The Extensions tab shows whether an extension is preloaded but not its install state in a database. Some table operations started on another server's instance are not shown, and a server that went back to the last good configuration file is not shown as such (both marked Open in limitations.md) | limitations.md |
+| R15 | Legal | The name deliberately avoids the PostgreSQL marks; a legal review of the name is still open | limitations.md |
 
-## 2. Reviews owed (from the worklog)
+## 2. Resolved since the first version of this page
 
-Step 13 of phase 2b; failover increments 4 to 7 and the fixes; the journal of the map group failover that survives a restart of `kingresd`; the fixes of anchoring and publication; the control plane and packaging on PostgreSQL 19 beyond the integration suite and package tests the README names. The README states the control plane integration suite passes on 18 and 19 (phase 3 row) and elsewhere that the control plane and packaging "have not been checked on 19 yet": the two statements differ in scope and the second looks like older text.
+- The WAL resource manager id of `kingres_columnar` is no longer experimental: it uses the registered id 255 (`KingresColumnar` on the PostgreSQL wiki list of custom resource managers). WAL that a development build wrote under the experimental id 128 is not replayed by this version.
+- Failover of the map group, the planned switchover of the map group, the hard failover while its server is alive, and the escrow of the CA key are built.
+- Phases 9 to 13 and 14 (table lifecycle, elasticity, distributed schemas, analytics, configuration, export and import) are built.
 
 ## 3. Architectural risks
 
 | Risk | Source | Mitigation named in the sources |
 |---|---|---|
-| No global snapshot: a cross-group read can see a partially committed distributed transaction; serialisable only per node | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md) | Documented; single-group transactions are fully correct; a test documents the anomaly; phase 8 (future roadmap) |
-| Map group as single point of failure and DDL bottleneck | architecture.md risks | Synchronous standby, map copied to every node; failover of the map group is built, unreviewed |
-| A server that takes over a failed neighbour runs two primaries and carries the load of both | architecture.md risks | Capacity headroom; "restore preferred primaries" |
-| The ledger detects but does not prevent; a database can be dropped with its ledger by roles with the privileges of its owner | `kingres_ledger` README, architecture.md | External anchoring, a monitor, `ledger_status` lists such roles |
-| Rebase cost on each new PostgreSQL major | architecture.md risks, ADR 0001, ADR 0023 | Thin fork, three core patches, one source with a compat header; the most exposed parts are the planner integration of `kingres_shard` and `kingres_columnar` |
-| Maintenance burden of features on sharding (multi-node removed elsewhere) | architecture.md risks | Tests of each feature on a cluster; one line of work at a time on `contrib/kingres_shard` because parallel changes have conflicted before |
-| Setup wizard of an uninitialised node claimed by someone on the network | architecture.md risks | One-time setup token, loopback only until used |
-| CA key held by one server, not escrowed | control plane README | Alert `certificateAuthorityUnavailable`; operator restores from backup |
-| Not all servers can be trusted: a compromised member | control plane README ("What a compromised member can still do") | Stated trust model: every server is fully trusted |
-| Trademark | architecture.md | The name KingresDB; "derived from PostgreSQL" notice |
-| Licence | ADR 0004, ADR 0024 | No Citus code; own code AGPL-3.0-only |
-| Dependence on background knowledge ("Needs verification" items) | architecture.md | Tick off each item before the phase; items marked throughout the document, several superseded by decisions (for example the bundled etcd and Patroni items by ADR 0021) |
+| No global snapshot: a cross-group read can see a partially committed distributed transaction | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md) | Documented; single-group transactions are fully correct; a test documents the anomaly; phase 8 (future roadmap) |
+| Map group as single point of failure and DDL bottleneck | architecture.md risks | Synchronous standby, map copied to every node, failover and switchover of the map group |
+| A server that takes over a failed neighbour runs two primaries and carries the load of both | architecture.md risks | Capacity headroom; "restore preferred primaries"; alerts |
+| The ledger detects but does not prevent | `kingres_ledger` README, architecture.md | External anchoring, publication; `ledger_status` lists roles that can drop a database |
+| Rebase cost on each new PostgreSQL major | architecture.md risks, [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) | Thin fork, a small register of core patches, one source with a compat header; the most exposed parts are the planner integration of `kingres_shard` and `kingres_columnar` |
+| Maintenance burden of features on sharding | architecture.md risks | Tests of each feature on a cluster; one line of work at a time on `contrib/kingres_shard` because parallel changes have conflicted before |
+| Setup wizard of an uninitialised node claimed by someone on the network | architecture.md risks | One-time setup token, loopback only until used; the container image accepts remote setup, guarded by the token only, so publish its ports on `127.0.0.1` |
+| A compromised member of the cluster | control plane README | Stated trust model: every server of a cluster is fully trusted by every other |
+| A user database that plants objects in the schema of an extension | [[Security Model]] | The extensions and `extguard` check the schema before a superuser reads or calls anything in it |
+| Trademark | architecture.md | The name KingresDB; "derived from PostgreSQL" notice; legal review open |
+| Licence | [ADR 0004](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0004-postgresql-license-no-citus-code.md), [ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md) | No Citus code; own code AGPL-3.0-only |
 | Time between a committed ledger transaction and a published digest | `kingres_ledger` README | Block interval plus digest interval; anchoring shortens it |
 
-## 4. Open questions and decisions still to be taken or verified
+## 4. Open questions
 
-- **Phase 12 storage** ([analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md), section 17): a real resource manager id must be reserved on the registry before the first release (`RM_EXPERIMENTAL_ID` in development; the id is part of the WAL format); default codec, stripe and chunk sizes to be tuned by a benchmark; `UPDATE` and `DELETE` deferred to a later phase; converting a plain table without blocking not in this part.
-- **Phase 12 queries** (section 17): array parameters for shipped rows (revisit if the bound becomes the complaint); no fallback to the scan on overflow of `repartition_max_bytes` (an error instead); cross-type key equalities not in this phase; widening an earlier pushdown path to `ON CONFLICT DO UPDATE`.
-- **Phase 9** (section "Open questions"): sequences of distributed tables stay node-local (a later phase may give per-node ranges); a time-partitioned table with more than 20 000 leaves is refused at `max_partition_leaves`, a design target that tests must measure; the online variant is chosen automatically above 100 000 estimated rows, a threshold to be a control plane setting.
-- **Phase 10** (designed, not built): thresholds of automatic rebalancing (0.15, 300 s, 600 s, 3600 s) are to be tuned by measurement and recorded; splits of very large buckets may fail often enough to revisit "undo, do not continue".
-- **Phase 11** (designed, not built): default placement rule of schemas, default mode for a new database.
-- **Upgrades of a cluster between PostgreSQL majors** are not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
-- **Rolling upgrade procedure** and the exact mechanism of the old "Needs verification" list are partly settled by later ADRs; the architecture document says the ADRs win where they differ.
+- **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
+- **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
+- **Phase 8**, a global snapshot and a multi-node ledger with consensus, is taken up after the first release only if a concrete use case asks for it.
+- The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.
 
 ## 5. Technical debt
 
-- **Documentation drift**: the README's phase table states "state on 2026-11-17" and is extended later; its phase 5 row begins with "automatic failover and switchover are not built" and goes on to describe them as built. The text of the control plane README about leader change ("not implemented") predates the map group failover.
-- **Review backlog**: fixes pile up faster than reviews confirm them; every area above with "not reviewed" is such debt.
-- **Tests**: several phase 13 integration tests and two tests of phase 2b are owed; the two failover cluster tests that failed once in twelve runs at their last step passed five more times each and no defect was found, but they are timing-dependent.
-- **Large documents**: the extension and control plane READMEs are very long (the extension README alone exceeds 300 KB); a reader needs the wiki pages to navigate them.
+- **Long documents**: the extension and control plane READMEs are very long; some sections of the control plane README keep the wording of the increment in which they were written (the README says so, and its table "What is implemented" is current). A reader needs the wiki pages to navigate them.
 - **No automated build service by decision**: checks depend on discipline and local runs.
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase9.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-timepart-0.2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0004-postgresql-license-no-citus-code.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md

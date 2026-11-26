@@ -4,16 +4,16 @@ Chapter 1 of the arc42 structure ([[Architecture]]). It states what the system i
 
 ## Requirements overview
 
-KingresDB is a database derived from PostgreSQL. The first release is to contain every phase of the roadmap except phase 8 (decided 2026-11-15); nothing is released yet. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
+KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, is being prepared; it contains every phase of the roadmap except phase 8 (decided 2026-11-15), and every one of them is built. Phase 15 (third-party extension management) is designed and comes after 0.1.0. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
 
 | Requirement | Realised by | State |
 |---|---|---|
-| Spread tables over several servers, with correct statements on a multi-group cluster | `kingres_shard`: fixed hash buckets, shard groups, two-phase commit, a complete row-moving scan plus faster pushdown paths | Phases 1, 2 done; 2b built; 9 in progress; 10 and 11 planned |
-| Move data and survive a server loss | Bucket movement and rebalance (phase 4); standbys, failover and switchover (phase 5) | Built; failover must not be relied on yet |
-| Detect tampering with history | `kingres_ledger` (hash chain and Merkle blocks), signing, publication and anchoring in `kingresd`, the standalone verifier | Phase 6 done; phase 7 in progress |
-| Run and operate the cluster without editing files on each server | `kingresd` with a REST API and a web console on every node | Phase 3 done; phase 13 built |
-| Analytics on large data | `kingres_sketch`, `kingres_timepart`, `kingres_columnar` | Phase 12 in progress |
-| Install it as one product | One package or image per PostgreSQL major | Built and tested on developer machines |
+| Spread tables over several servers, with correct statements on a multi-group cluster | `kingres_shard`: fixed hash buckets, shard groups, two-phase commit, a complete row-moving scan plus faster pushdown paths | Phases 1, 2, 2b, 9 (table lifecycle) and 11 (distributed schemas) done |
+| Move data and survive a server loss | Bucket movement, rebalance, bucket split and drain (phases 4 and 10); standbys, failover and switchover, also of the map group (phase 5) | Done. Failover is new in this release: test your recovery procedure on your own cluster |
+| Detect tampering with history | `kingres_ledger` (hash chain and Merkle blocks), signing, publication and anchoring in `kingresd`, the standalone verifier | Phase 6 done; phase 7 done except an external signer command, publication mirrors and the anchor probe from another server, which are not in the first release |
+| Run and operate the cluster without editing files on each server | `kingresd` with a REST API and a web console on every node; PostgreSQL parameters from the console | Phases 3 and 13 done; table and database export and import (phase 14) done |
+| Analytics on large data | `kingres_sketch`, `kingres_timepart`, `kingres_columnar` | Phase 12 done |
+| Install it as one product | One package or image per PostgreSQL major | A Debian package and a container image per major, amd64 |
 
 The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), section "Scope of the first release, and the future roadmap".
 
@@ -29,8 +29,8 @@ The documents do not contain a single list called "quality goals". The following
 | Nothing on the commit path | A transaction never waits for a signature, a publication or an anchor | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 2.1 |
 | Works offline | With no anchor target, no publication listener and no network the cluster runs, builds blocks and signs checkpoints | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 2.1 |
 | Safe operation of the cluster | Servers trust each other by certificates; failover is fenced by leases; a fenced task cannot act after it lost its term | [[Security Model]], [[High Availability]] |
-| Verified by independent review | Each built part has review reports; a fix is not trusted until a later review confirms it | [[Review Process]], [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md) |
-| Honest limits | Open findings and unreviewed parts are stated, never hidden | [[Limitations and Known Issues]] |
+| Verified by independent review | Built parts are reviewed by independent reviews; the reports are kept in `kingres/docs/reviews`, and a fix comes with a test that fails without it | [[Review Process]], [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md) |
+| Honest limits | The limits of the first release are stated, never hidden | [[Limitations and Known Issues]] |
 
 How each goal is tested is on [[Architecture Quality Requirements]].
 
@@ -43,7 +43,7 @@ How each goal is tested is on [[Architecture Quality Requirements]].
 | Auditor | Check the ledger without trusting the database | [[The Verifier]], [[Ledger]] |
 | Security officer | Understand who can do what, what is encrypted, where secrets live | [[Security Model]], [[Data Security]] |
 | Contributor and reviewer | Build, test, review and synchronise two branches | [[Development and Testing]], [[Contributing]], [[Review Process]] |
-| Project owner | Scope of the first release, the licence, no push or tag before the first beta | [[Architecture Constraints]] |
+| Project owner | Scope of the first release (every phase except 8), the licence, no tag before the first release | [[Architecture Constraints]] |
 
 ## Sources
 

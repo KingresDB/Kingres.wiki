@@ -1,13 +1,14 @@
 # Sharding
 
-Sharding is provided by the extension `kingres_shard` (version 0.7). It is an extension, not a change to the PostgreSQL executor: it uses the planner, executor and utility hooks. This page explains the concepts and the day-to-day SQL. Reads that run in the shard groups are on [[Sharding Query Pushdown]]; changing a table's distribution is on [[Sharding Table Lifecycle]]; standbys and failover are on [[High Availability]].
+Sharding is provided by the extension `kingres_shard` (version 0.9, built on PostgreSQL 18.7 and 19.0 from one source). It is an extension, not a change to the PostgreSQL executor: it uses the planner, executor and utility hooks. This page explains the concepts and the day-to-day SQL. Reads that run in the shard groups are on [[Sharding Query Pushdown]]; changing a table's distribution is on [[Sharding Table Lifecycle]]; standbys and failover are on [[High Availability]]; moving buckets as an administrator is on [[Rebalancing]].
 
 ## Concepts
 
 - **Node and shard group.** A node is one PostgreSQL instance. Nodes are grouped into shard groups: a group has one primary and, optionally, standbys. A new primary added with `add_node` is a new group.
-- **Bucket.** A bucket is a hash partition. A distributed table is, on every node, an ordinary table partitioned `BY HASH (<distribution column>)` with one partition `<table>_b<NNNN>` per bucket. A node holds only the partitions of the buckets its group owns. The bucket of a key is `compute_partition_hash_value(key) % bucket_count`, the value PostgreSQL itself uses to store the row, so routing and storage cannot disagree ([ADR 0007](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0007-fixed-hash-buckets.md)). The bucket count is fixed per colocation group; the setting `kingres_shard.default_bucket_count` (default 128, range 1 to 4096) gives the count of a new group. The ADR text still mentions 1024 as the default; the README of the extension is the reference for the code.
+- **Bucket.** A bucket is a hash partition. A distributed table is, on every node, an ordinary table partitioned `BY HASH (<distribution column>)` with one partition `<table>_b<NNNN>` per bucket. A node holds only the partitions of the buckets its group owns. The bucket of a key is `compute_partition_hash_value(key) % bucket_count`, the value PostgreSQL itself uses to store the row, so routing and storage cannot disagree ([ADR 0007](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0007-fixed-hash-buckets.md)). The bucket count of a group is chosen at creation (a bucket can later be split, see below); the setting `kingres_shard.default_bucket_count` (default 128, range 1 to 4096) gives the count of a new group. The ADR text still mentions 1024 as the default (the ADR says so itself in a later note); the README of the extension is the reference for the code. After a split the bucket of a key is looked up in the layout of the group (each bucket is a hash partition `(MODULUS m, REMAINDER r)`), and `kingres.bucket_for` and every router use that lookup.
 - **Colocation group.** Tables of one colocation group have the same bucket count and the same placement, so rows with the same key are on the same group. A join of colocated tables on their distribution keys can be done inside each group.
 - **Distributed table.** Hash-distributed over the groups.
+- **Distributed schema.** A schema whose tables all live in one shard group (one tenant per schema); see below.
 - **Reference table.** An ordinary table that every node holds in full. Reads are local. A write runs on every node, node after node in node-id order, in one distributed transaction. A write is accepted only if every expression in it is a built-in immutable function or operator on built-in types (so `now()`, `random()`, `nextval()` and user functions are rejected).
 - **Catalog.** The tables `kingres.node`, `colocation`, `dist_table`, `bucket_map`, `map_version` and `local_node` are authoritative on the primary of the **map group** (group 0, node 1) and are copied to every other node ([ADR 0008](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0008-map-group-source-of-truth.md)). Changes are made on all nodes in one two-phase transaction. Two node-local tables are not copied: `kingres.dtx_log` (commit decisions) and `kingres.pending_node`.
 
@@ -62,9 +63,13 @@ The planner hook looks at every statement. With no distributed tables, or a clus
 - **Sequences are per node.** A serial or identity column hands out numbers from the sequence of the node that runs the statement.
 - A foreign key to a reference table is supported (README of the extension, "Foreign keys that point at a reference table"); other foreign keys are subject to the rules in that README.
 
+## Distributed schemas
+
+A database can be sharded by rows, by schemas, or both (`kingres.set_sharding_mode`; the control plane takes `sharding.mode` when a database is created). A distributed schema is placed on one shard group and moved as a unit: `kingres.distribute_schema(schema, group_id)`, `kingres.move_schema(schema, target_group)` and `kingres.undistribute_schema(schema)`; `kingres.schema_inventory(schema)` says what in a schema cannot be carried. A statement on a distributed schema is run whole on the group that holds it (`kingres_shard.enable_schema_routing`). The tables of the schema exist on every node, the rows only on the owner. A schema that holds a ledger table is pinned to its group and cannot move (SQLSTATE `KS020`). A rebalance and a drain plan and move schemas as items of the plan ([[Rebalancing]]). The view `kingres.schemas` lists them.
+
 ## Moving buckets and rebalancing
 
-The extension has the primitive that moves one bucket and a function that plans a rebalance. Driving a whole rebalance (order, progress, stop and resume) is done by the control plane, see [[Control Plane and REST API]].
+The extension has the primitive that moves one bucket, a function that plans a rebalance and the elasticity functions of phase 10. Driving a whole rebalance (order, progress, stop and resume) is done by the control plane, see [[Rebalancing]] and [[Control Plane and REST API]].
 
 ```sql
 SELECT kingres.move_bucket(colocation_id, bucket, target_group);   -- returns the id of the move
@@ -73,6 +78,9 @@ SELECT kingres.set_node_property(node_id, false);                  -- should_hav
 SELECT kingres.cancel_bucket_move(move_id);
 SELECT kingres.resume_bucket_moves();
 SELECT * FROM kingres.check_cluster();                             -- one row per inconsistency
+SELECT * FROM kingres.plan_rebalance('by_disk_size', 0.1);         -- a plan with a strategy, a threshold and weights
+SELECT kingres.split_bucket(colocation_id, bucket, 2);             -- split a bucket into two (cannot be undone)
+SELECT * FROM kingres.move_progress();                             -- unfinished moves with their percent
 ```
 
 A move runs on the map group primary as a superuser in a `READ COMMITTED` session. Its phases are `preparing`, `copying` (a logical replication slot, publication and subscription, with an initial copy into standalone tables that are not attached), `catching_up`, `switching` (one two-phase transaction) and `cleaning` (the old tables are kept for `kingres_shard.move_cleanup_delay`, 10 minutes by default). All tables of the colocation group move together; reference tables do not move.
@@ -81,11 +89,13 @@ Only the switch blocks. On the source node, writers of the tables of the colocat
 
 Requirements: `wal_level = logical` on every node, room in `max_replication_slots`, `max_wal_senders` and `max_logical_replication_workers`, a primary key or `REPLICA IDENTITY FULL` on every table of the group, the same PostgreSQL major on source and target, and no DDL on the group during the move (DDL on the tables of a group that is being moved is refused).
 
-Limits: one bucket per call; no splitting; a move does not change the bucket count (`alter_distributed_table` does, see [[Sharding Table Lifecycle]]). Several moves at once, a strategy by disk size and draining a server in the control plane are phase 10, designed and not implemented.
+Limits: one bucket per call. A move does not change the bucket count (`alter_distributed_table` does, see [[Sharding Table Lifecycle]]). Moves of different buckets can run together in the extension, but the control plane runs one move at a time ([[Rebalancing]]). A move does not drop an old copy that objects of its owner depend on (a view, a foreign key, a function on its row type): the copy stays, `check_cluster()` reports `orphan_blocked`, and the next cleanup finishes the move after the dependents are dropped.
+
+**Phase 10 in the extension.** `kingres.set_node_property(node_id, should_have_shards, weight)` sets a weight (above 0, at most 1000). `kingres.plan_rebalance(strategy, threshold, ...)` plans `by_bucket_count` or `by_disk_size` and knows weights and drains; `kingres.group_load()` shows the load per group; `kingres.drain_status()` says when a group is drained. `kingres.split_bucket(colocation_id, bucket, parts, verify)` splits one bucket into several (refused for a table without a primary key and for a colocation group with a columnar table; `cancel_bucket_split`, `resume_bucket_splits` and `cleanup_bucket_splits` go with it). `kingres.move_progress()` gives the percent of each unfinished move.
 
 ## SQL function reference
 
-Functions of `kingres_shard` 0.7 in schema `kingres`, from the install script and the "SQL interface" section of the README. Names that start with `internal_` are used by the extension and the control plane and are not listed. Unless a row says otherwise, a function is for superusers and runs on the map group primary. Functions of the table lifecycle are in the table on [[Sharding Table Lifecycle]].
+Functions of `kingres_shard` 0.9 in schema `kingres`, from the install script and the "SQL interface" section of the README. Names that start with `internal_` are used by the extension and the control plane and are not listed. Unless a row says otherwise, a function is for superusers and runs on the map group primary. Functions of the table lifecycle are in the table on [[Sharding Table Lifecycle]].
 
 | Function | Arguments | Purpose |
 |---|---|---|
@@ -112,8 +122,12 @@ Functions of `kingres_shard` 0.7 in schema `kingres`, from the install script an
 | `promote_map_group_without_majority` | `node_id int, acknowledgement text` | The operator's way out when the majority rule refuses for ever; needs an exact acknowledgement text given in the README. See [[High Availability]]. |
 | `standby_status`, `standby_name_matches`, `switchover_mark`, `switchover_replayed`, `switchover_verify` | see the README | Standby state and the proof of a planned switchover. See [[High Availability]]. |
 | `forget_dropped_tables` | none | Removes catalog rows of dropped distributed tables. |
+| `plan_rebalance`, `group_load`, `drain_status`, `move_progress`, `bucket_range` | see the README | Plans with strategy, threshold and weights; load per group; whether a group is drained; progress of moves; the modulus and remainder of a bucket. |
+| `split_bucket`, `cancel_bucket_split`, `resume_bucket_splits`, `cleanup_bucket_splits` | see the README | Split a bucket into several and manage the split. |
+| `set_sharding_mode`, `distribute_schema`, `undistribute_schema`, `alter_distributed_schema`, `move_schema`, `schema_inventory`, `schemas_on_group` | see the README | Distributed schemas. |
+| `create_partition`, `drop_partition`, `detach_partition`, `attach_partition`, `partition_leaves`, `partition_leaf_budget`, `partition_leaf_storage`, `begin_leaf_conversion`, `renew_leaf_conversion`, `end_leaf_conversion` | see the README | Partitions of a user-partitioned distributed table; the leaf budget and the claim used by `kingres_timepart`. See [[Sharding Table Lifecycle]] and [[Analytics Extensions]]. |
 
-Views: `kingres.nodes` (the node table plus `is_local`), `kingres.buckets` (every bucket with its group, owning node, state and partition size), `kingres.bucket_move_status`, `kingres.catalog_status` (catalog term and whether this node was superseded), `kingres.partitions`, `kingres.table_operations`.
+Views: `kingres.nodes` (the node table plus `is_local`), `kingres.buckets` (every bucket with its group, owning node, state and partition size), `kingres.bucket_move_status`, `kingres.catalog_status` (catalog term and whether this node was superseded), `kingres.partitions`, `kingres.table_operations`, `kingres.schemas`.
 
 ## Error codes (SQLSTATE)
 
@@ -135,8 +149,15 @@ The error codes of the extension are in the class `KS`. The README table gives t
 | `KS013` | distributed transactions are in doubt | Run recovery, wait until `check_cluster()` shows none, repeat. |
 | `KS014` | two nodes hold cluster secrets that do not match | Not a retry; the README says how to tell which node is behind. |
 | `KS015` | the call took longer than `kingres_shard.control_call_timeout` as a whole | Repeat with a longer or no limit; it does not say a node is dead. |
+| `KS016` | the table is a ledger table (or the history table of one): refused by `create_distributed_table`, `create_reference_table` and their online variants | Keep it an ordinary table. |
+| `KS017` | no shard group may receive buckets | Register a node or set `should_have_shards`. |
+| `KS018` | the sizes of the buckets of a group cannot be read, so a plan by disk size does not guess | Repeat later. |
+| `KS019` | the bucket or its colocation group is busy for a split | Wait for the other operation, repeat. |
+| `KS020` | the schema holds a ledger table and is pinned to its group | Not a retry. |
+| `KS021` | the verification of a table operation failed; the old copy is kept | Not a retry. |
+| `KS022` | a function that changes the catalog was called on a node that is not the map group primary | Call it on the map group primary. |
 
-`KS003` is not used. A distributed deadlock victim gets `40P01`. See [[Troubleshooting]].
+`KS003` is raised only inside a cancelled bucket move and no caller sees it. A distributed deadlock victim gets `40P01`. A split of a table without a primary key is refused with `0A000`. `kingresd` decides on `KS017` to `KS022` by the code, not by the wording. See [[Troubleshooting]].
 
 ## Settings
 
@@ -155,17 +176,25 @@ Settings that exist in the source (prefix `kingres_shard.`; the README of the ex
 | `decision_retention` | 300s |
 | `node_conninfo`, `node_connect_timeout`, `node_timeout` | empty, 5s, 60s |
 | `control_call_timeout` | 0 (no limit) |
+| `enable_schema_routing` | on |
+| `max_distributed_schemas` | 10000 |
+| `max_partition_leaves` | 8192 |
+| `min_bucket_cost` | 1MB |
 
 The settings of the pushdown paths, the row router and the table lifecycle are on their own pages. See also [[Configuration]].
 
 ## Status
 
-- Phases 0 to 2 (sharding MVP, distributed DML and DDL, two-phase commit, reference tables): done, `kingres_shard` 0.2.
-- Phase 4 (bucket movement and rebalancing): built and reviewed several times; the fixes of the last round have not been reviewed again. See [[Status and Roadmap]].
-- Phase 2b (query pushdown and bulk writes): all thirteen steps built; the fixes of the review of the last step are not reviewed yet.
-- Phase 9 (table lifecycle): in progress, see [[Sharding Table Lifecycle]].
-- Phase 5 (high availability): in progress, see [[High Availability]].
-- Phases 10 and 11 are designed and not implemented.
+Built, in `kingres_shard` 0.9 (see [[Status and Roadmap]] for the state of every phase):
+
+- Phases 0 to 2 (sharding MVP, distributed DML and DDL, two-phase commit, reference tables).
+- Phase 2b (query pushdown, row router, colocated joins): [[Sharding Query Pushdown]].
+- Phase 4 (bucket movement and rebalancing) and phase 10 (elasticity: strategies, weights, drain, bucket split): [[Rebalancing]].
+- Phase 5 (high availability): [[High Availability]].
+- Phase 9 (table lifecycle): [[Sharding Table Lifecycle]].
+- Phase 11 (distributed schemas) and the sharding part of phase 12 (repartitioned joins, `MERGE`, columnar and time-partitioned distributed tables, approximate `count(DISTINCT)`): [[Sharding Query Pushdown]] and [[Analytics Extensions]].
+
+Not built: a global snapshot across shard groups (phase 8, the future roadmap). The limits that still hold are on [[Limitations and Known Issues]].
 
 ## Sources
 
@@ -173,6 +202,9 @@ The settings of the pushdown paths, the row router and the table lifecycle are o
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-mvp.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2a.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0006-sharding-mvp-first.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0007-fixed-hash-buckets.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0008-map-group-source-of-truth.md

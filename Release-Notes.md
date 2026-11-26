@@ -1,100 +1,69 @@
 # Release Notes
 
-**State: unreleased.** KingresDB has no release and no beta, and nothing is tagged. The project owner decided on 2026-11-15 that the first release contains every phase of the roadmap except phase 8, and that nothing is tagged or published before all of them are finished. Releases will be named `kingres-<version>-pg18` and `kingres-<version>-pg19` (see [[Release Process]]). No release version number has been chosen, and this page invents none.
+**State: not released.** The first release, 0.1.0, is being prepared. Nothing is tagged and no package or image has been published. Releases will be named `kingres-<version>-pg18` and `kingres-<version>-pg19` (see [[Release Process]]). This page summarises the section `## [0.1.0] - not released` of the [CHANGELOG](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md), which is the authority; the dated record of the work is the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md). For the state of every phase read [[Status and Roadmap]], and for the stated limits [[Limitations and Known Issues]].
 
-What follows is a summary, by date, of what was built, taken from the dated [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md). The work log is the authority; it also lists, for each entry, how the work was verified and what stayed open. For the current review state read [[Status and Roadmap]] and [[Limitations and Known Issues]].
+A release is made for PostgreSQL 18 and PostgreSQL 19 at the same time from one source, and has one version (`kingres_version` in the top-level `meson.build`). The release script takes the notes of a release from the changelog section and refuses a section that is missing, empty or has a `### Pending` part.
 
-## Versions in the current build
-
-From the packaging README, the package build carries:
+## Versions in the first release
 
 | Item | Version |
 |---|---|
-| `kingres_shard` | 0.7 |
+| `kingres_shard` | 0.9 |
 | `kingres_ledger` | 0.3 |
 | `kingres_sketch` | 1.0 |
-| `kingres_timepart` | 0.2 |
+| `kingres_timepart` | 0.3 |
 | `kingres_columnar` | 0.2 |
-| REST contract (`openapi.yaml`) | 0.13.0 |
-| Package recipe and image tag | `0.1.0` (`kingres_0.1.0+pg18-<revision>_amd64.deb`, `kingres:0.1.0-pg18`, and the same for 19) |
-| Upstream | PostgreSQL 18.7 (`REL_18_7`) on `kingres-18`; PostgreSQL 19 release candidate 2 (`REL_19_RC2`) on `kingres-19` |
+| REST contract (`openapi.yaml`) | 0.34.0 (178 operations on 142 paths) |
+| Package and image | `kingres_0.1.0+pg18-<revision>_amd64.deb` and `+pg19`; `kingres:0.1.0-pg18` and `-pg19` |
+| Bases | PostgreSQL 18.7 (`kingres-18`, upstream tag `REL_18_7`) and PostgreSQL 19.0 (`kingres-19`, upstream tag `REL_19_0`) |
 
-Every install of an extension has an upgrade path; `ALTER EXTENSION ... UPDATE` is tested from `kingres_shard` 0.6, `kingres_ledger` 0.1, `kingres_timepart` 0.1 and `kingres_columnar` 0.1. See [[Upgrades]].
+Every install of an extension has an upgrade path, and `ALTER EXTENSION ... UPDATE` is tested from the earlier versions. See [[Upgrades]].
 
-## 2026-11-20
+## What 0.1.0 contains
 
-- Phase 2b steps 7 to 13: partial aggregation, objects of extensions (the `kingres_sketch` aggregates run in part by the groups), sort and limit by the groups, the join of tables placed together done by the groups, the remaining tests. No SQL object was added; they ship in `kingres_shard` 0.7. A node that lacks an extension a statement uses is reported as lacking it (`KS001`).
-- Independent reviews: steps 6 to 12 (one critical defect, a `HAVING` condition without an aggregate returned every group on two paths; fixed), step 13 (no wrong answer in 5120 generated statements per major; three medium defects fixed, not reviewed again), the online rebuild of phase 9 (two high defects, fixed).
-- Phase 9 increment 9.4: `undistribute_table` and `alter_distributed_table`, blocking and online.
-- Failover: automatic failover (off by default), switchover of a group (`mode: graceful`), the failover of the map group. A review of increments 4 to 7 found three high defects, being fixed.
-- Anchoring: the review of the wiring into `kingresd` and of the publication fixes found one open high finding.
-- `kingres_timepart` 0.2: conversion of old partitions to columnar storage and back; its review found one high defect, fixed. `kingres_columnar` 0.2 additions reviewed once; two high findings being fixed.
-- Two moderate npm advisories in build tools of the console and of the contract check were fixed by raising the versions.
+KingresDB is a thin fork of PostgreSQL 18.7 and 19.0 with sharding, a tamper-evident ledger, a control plane and a web console, and extensions for analytics.
 
-## 2026-11-19 (three entries)
+- **Fork and packaging.** A small register of core patches; one source of every extension for both majors ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)); KingresDB code under the AGPL-3.0-only, PostgreSQL code under its own licence ([ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)); a reproducible release build, a Debian package per major, a container image per major, a three-node development cluster in Docker Compose and a release script.
+- **Sharding** (`kingres_shard` 0.9). Hash buckets over several servers, writes and reads on any server, two-phase commit with recovery, reference tables, distributed DDL, bucket moves with logical replication, standbys and `promote_node`, distributed deadlock detection, coordinated restore points. Pushdown (closed queries, partial aggregation, sorted streams with limit, colocated joins) and a row router; the complete scan stays as the fallback for every query ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). Table lifecycle (distribute a table that holds rows, blocking and online; make it ordinary again; change the distribution column, the bucket count or the colocation group; user-partitioned tables; dependent views and storage parameters). Elasticity (split a bucket, weights per server, plans by disk size). Distributed schemas. Analytics in the shard layer: repartitioned joins, `MERGE`, distributed columnar tables, approximate `count(DISTINCT)`. Own SQLSTATEs `KS016` to `KS022` for refusals that the control plane tells apart.
+- **Control plane** (`kingresd`, REST contract 0.34.0). Cluster creation and joining, servers, server groups, roles and grants, network access, databases, tasks, alerts, logs and metrics (also a Prometheus endpoint outside the contract), the audit log and a SQL workbench. Rebalance as a task with stop, resume and reports; draining a server with the hand-over of the map group; distributed schemas and table lifecycle as tasks; distribute with related tables; time partitioning of distributed tables; analytics (approximate aggregates, conversion between row and columnar storage, policies and a scheduler); configuration of PostgreSQL parameters and of time from the console; export and import of a table as CSV; escrow of the key of the certificate authority.
+- **High availability.** Failover is part of `kingresd` and fenced by leases: manual and automatic failover, planned switchover of an ordinary group and of the map group, restore of preferred primaries, hard failover of the map group while its server is alive (contract 0.28.0; one that accepts a loss of data needs `kingres_admin`), and local recovery of a map group that is held back for good (`kingresd -release-map-hold -lost <serverId> -accept-data-loss`, contract 0.34.0). A server that runs the lease protocol does not start without the program `kingres-watchdog`.
+- **Database export and import** (contract 0.29.0 and 0.30.0). One zip archive of a database with a manifest of SHA-256 sums, an archive check that touches no database, and an import that creates a new database with one commit point; the archive is treated as hostile input ([ADR 0027](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0027-transfers-are-staged-encrypted-files-run-as-the-requesting-role.md)). The ledger of an imported database starts a new chain ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
+- **Security hardening of the extensions.** `kingres_shard`, `kingres_ledger` and `kingres_columnar` do not trust a schema that lets another role create objects; the alert `extensionSchemaUntrusted` and, for a server added with a different owner of an extension schema, `extensionSkipped`. `pg_stat_statements` is preloaded by every instance and created in every database that `kingresd` makes; `plpgsql` is installed there too.
+- **Console.** A Vue 3 console on every node: dashboard, servers, shards, rebalance, replication and failover, databases, tables, security, configuration, settings, ledger, workbench, alerts, tasks, logs and this server. See [[Web Console]].
+- **Ledger** (`kingres_ledger` 0.3). Append-only and updatable ledger tables, blocks, digests, inclusion proofs, verification, client signatures with a signature policy per table, a write guard; signing keys, a transparency log per chain, an aggregate log per database, a publication listener; anchoring to a WORM object store, an RFC 3161 authority and OpenTimestamps (the last two tested against local fakes only); bundles; acknowledgement of a diverged chain and acceptance of a restored system database as a signed event ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)). The contract has 37 ledger operations.
+- **Verifier** (`kingres-verify`). A standalone command, built from the Go standard library only, that checks digests, proofs, signed checkpoints, tile logs, consistency proofs, aggregates, bundles, client signatures and anchors without trusting the database. Its release files are signed with the project's release key; see [[The Verifier]].
+- **Analytics extensions.** `kingres_sketch` 1.0, `kingres_columnar` 0.2 (WAL under the resource manager id 255, registered on the PostgreSQL wiki list of custom resource managers; WAL that a development build wrote under the experimental id 128 is not replayed) and `kingres_timepart` 0.3. See [[Analytics Extensions]].
+- **Documentation.** A user guide in the repository: quickstart, installation, operator guide, upgrade and limitations.
 
-- Phase 2b: the row router (a multi-row `INSERT`, `INSERT ... SELECT` and `COPY FROM` routed row by row, `kingres_shard.enable_bulk_routing`, `enable_copy_routing`), the colocated `INSERT ... SELECT` run whole by each group, closed queries run whole by each group (step 6). `kingres_shard` 0.6 had no change of a table, view or signature; 0.7 followed.
-- Phase 9 increments 9.1 to 9.3 (`kingres_shard` 0.7): the report of what prevents a change, `create_distributed_table` of a table that holds rows (blocking), and the online form `create_distributed_table_concurrently`. Their review found a critical defect (a change committed by a transaction already open when the call began was lost), fixed.
-- Failover in `kingresd`: increment 3 (a failover started by hand, with a dry run), the old primary back as a standby (`pg_rewind` or a new copy), the console for failover, then the failover of the map group (REST contract 0.13.0).
-- Phase 7 in `kingresd`: the keys (creation, rotation, retirement, revocation, trust file), the collector and the publication (a transparency log per chain, an aggregate log per database, signed checkpoints, a publication listener), anchoring with three kinds of target (WORM object store, RFC 3161, OpenTimestamps), contract 0.11.0 and 0.12.0.
-- The verifier reads a publication, checks aggregates, bundles and client signatures, follows key events from a pinned trust file, has a monitor, and checks anchors.
-- `kingres_ledger` 0.3: client signatures, two fix rounds, and the second review judged the policy reliable.
-- `kingres_columnar` 0.2: unique indexes and primary keys, a parallel scan, logical decoding of inserts, reuse of free space; the fixes for the twelfth review.
-- Console: the Ledger page (keys, anchoring, client keys, bundles, divergence, audit of the publication), the failover console, contract 0.12.0.
-- Packaging: the new versions of the extensions.
+## Security notes of the release
 
-## 2026-11-18 (three entries)
+- The container image listens on `0.0.0.0:8091` over plain HTTP and accepts setup from other machines, guarded only by the setup token. Publishing the port on a network that is not trusted sends the setup token and the first password in clear text. Publish it on `127.0.0.1`, or put TLS in front. The database port 5432 also listens on `0.0.0.0` inside the container. See [[Installing and Packaging]].
+- The archive of a database import is treated as hostile input, and the transfers run as the role that asked.
 
-- Failover in `kingresd`: increments 0 to 2 (standbys in the catalog, leases and instances per group, lease transfer, read calls); their fixes (FO-01 to FO-16); increment 3.
-- Phase 7 libraries in `kingresd`, written and reviewed (keys and logs three times, anchoring five times): an encrypted key file, the Merkle tree in tiles, signed checkpoints, proofs; WORM stores, RFC 3161 and OpenTimestamps.
-- `kingres_ledger` 0.3: the guard that makes the ledger tables writable by the extension's code only (several more reviews), then client signatures.
-- The verifier: further fix rounds; reviews ended after the eighth on the reviewer's advice.
-- `kingres_shard` 0.5: fixes for the fourth, fifth and sixth reviews of the call sequences (`kingres_shard.control_call_timeout`, `KS015`).
-- `kingres_columnar` 0.1: the eleventh and twelfth reviews and fixes; the closing check on 2026-11-18 closed the review track of 0.1.
-- Phase 2b steps 1 and 2: one bucket lookup, the check that tables are placed together, pruning of shard groups; the review compared about 22 000 generated statements with a single node and found no wrong answer.
-- Console follows contract 0.10.0 and 0.11.0.
+## Known limitations of 0.1.0
 
-## 2026-11-17
+- No global snapshot across shard groups and no multi-node ledger (phase 8, future roadmap).
+- No move of a cluster between PostgreSQL majors; no signed packages, no apt repository.
+- Not in the first release: an external signer command for the ledger, publication mirrors, and the anchor probe from another server.
+- The Extensions tab shows whether each extension is preloaded; the install state of an extension in a database is not shown in the console.
+- Export and import of a database carry no roles, grants, functions, triggers, policies or large objects; a ledger table restarts its chain.
+- A failover of the manager leader at every step of a table transfer or of a database import is not tested on a cluster.
+- Automatic failover is off by default; two failures at once, and a failure during a rebalance, are not tested on a cluster. A cluster of one server has no failover.
+- `kingres_columnar` tables are append-only (no `UPDATE` or `DELETE`), and `CREATE INDEX CONCURRENTLY` and `REINDEX CONCURRENTLY` on them are refused.
+- The check `anchors` of a ledger verification and a scheduled audit of the publication are not built (the check answers 422 `unsupported_operation`).
+- No automated backup and no point-in-time recovery configuration.
+- Packages are Debian (`.deb`) and a container image for amd64 only: no `.rpm`, no arm64.
 
-- `kingresd` stabilised: the changes that end the failures of complete runs of the integration suite.
-- A write guard for the ledger (the library writes the ledger tables, SQL cannot call a write) after a critical review finding.
-- `kingres_shard` 0.5: three reviews and two fix rounds of the call sequences; the design of failover and switchover in the control plane (ten increments).
-- `kingres_columnar` 0.1: further reviews and fix rounds (sixth to ninth).
-- The verifier and `kingres_ledger` 0.3 part A: three reviews and fixes.
-- Phase 2b step 1 and the libraries for anchoring begun.
-
-## 2026-11-16 (two entries)
-
-- The history of both branches was rewritten once, at the request of the project owner.
-- Phase 4: rebalancing driven by the control plane (plan by bucket count, one move at a time, stop and start again, takeover, reports) and its independent review and fixes.
-- `kingresd` ported to PostgreSQL 19; the packages, the image and the package tests on 19.
-- Phase 7 (signing, anchoring, publication, aggregate digest) designed and begun: the verifier's checks of signed checkpoints, tile logs and consistency proofs, and `kingres_ledger` 0.3 functions.
-- Fix rounds and reviews in `kingres_shard` 0.5, `kingres_columnar`, `kingres_sketch`, `kingres_timepart` and the verifier.
-
-## 2026-11-15 (three entries)
-
-- One extension source for PostgreSQL 18 and 19 ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)) and two product branches, `kingres-18` and `kingres-19`.
-- `kingres_shard` 0.3, 0.4 and 0.5: bucket moves and their review; the fix round for the reviews of 0.2 and 0.3; standby nodes, `kingres.promote_node`, prepared transactions across a failover, distributed deadlock detection, `kingres.create_restore_point`.
-- `kingres_sketch` 1.0, `kingres_timepart` 0.1 and `kingres_columnar` 0.1, with their first reviews.
-- High availability part 1 in `kingresd`: heartbeats, leases with self-fencing, the watchdog `kingres-watchdog`, standbys, the client entry point (contract 0.7.0).
-- Phase 13: configuration from the console (contract 0.8.0).
-- Control plane with several servers in a cluster, certificates, cluster-wide reads, a real three-node cluster test, independent reviews and fix rounds; REST contract 0.4.0, 0.5.0 and 0.6.0 (71 paths and 88 operations at 0.6.0).
-- Licence: KingresDB's own code is AGPL-3.0-only ([ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)).
-- Roadmap: phases 9 to 12 added; the first release is every phase except phase 8.
-
-## 2026-11-14 (four entries)
-
-- Phase 0: the repository, the build environment (WSL2) and the minimal rebrand (core patches KP-0001 and KP-0002).
-- Phase 1: `kingres_shard` 0.1; first increment of the ledger, `kingres_ledger` 0.1; REST contract 65 paths and 82 operations; the panel framework changed to Vue 3.
-- First independent reviews of both extensions and their fix rounds; REST contract 0.2.0; the first control plane and web panel.
-- `kingres_shard` 0.2 (phase 2a), `kingres_ledger` 0.2, the standalone verifier `kingres-verify`, packaging (release build recipe, container image, development cluster, Debian package), REST contract 0.3.0 (69 paths and 86 operations), the control plane up to one real server.
+The full list is on [[Limitations and Known Issues]].
 
 ## Sources
 
+- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md)
 - [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
 - [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
 - [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
+- [kingres/docs/release-notes-template.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/release-notes-template.md)
 - [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)
 - [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)

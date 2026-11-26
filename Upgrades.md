@@ -1,66 +1,92 @@
 # Upgrades
 
-How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. **There is no release yet**, so what follows is what the packaging and the extensions support on the branch today; upgrades are tested for a revision bump and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors.
+How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, is being prepared, so no earlier release exists to upgrade from; what follows is what the packaging, the extensions and the control plane support at this commit. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
+
+## What cannot be done
+
+- **Between PostgreSQL majors.** There is no procedure to move a cluster from 18 to 19 or back. The package refuses it: its `preinst` script stops before anything is unpacked when the package of the other major is installed (or removed without purge), or when a data directory of the other major exists. The sharding extension refuses a node of another major (a connection between nodes of different majors is refused, and `add_node`, `move_bucket` and `check_cluster` report it). To go from 18 to 19, build a new cluster of 19 servers and move the data. A rolling in-place upgrade and a standby of another major (impossible with physical replication) are not supported ([release rules](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)).
+- **Downgrade and rollback.** There is no rollback of a package upgrade or of an `ALTER EXTENSION ... UPDATE`. Restore from a backup.
 
 ## The package and the image
 
-- `apt install ./kingres_<new>.deb` upgrades the package. Configuration you changed is kept (conffiles). `postinst` restarts the service, and **a package upgrade restarts the database too**, because new server binaries must not run under old processes. Data in `/var/lib/kingres` is untouched (tested with data present).
+- `apt install ./kingres_<new>.deb` upgrades the package (the same major, the new version or revision). Configuration you changed is kept (conffiles). `postinst` restarts the service, and **a package upgrade restarts the database too**, because new server binaries must not run under old processes. Data in `/var/lib/kingres` is untouched (tested with data present).
 - One package name, `kingres`; the major is in the version (`+pg18`, `+pg19`). The package **refuses** to install the other major over an installed (or removed but not purged) one, or over a data directory of the other major.
-- `apt remove` stops the service and keeps data, settings and the `kingres` user; `apt purge` also deletes `/var/lib/kingres` and `/etc/kingres`. Back up first ([[Backup Restore and PITR]]).
+- `apt remove` stops the service and keeps data, settings and the `kingres` user; `apt purge` also deletes `/var/lib/kingres` and `/etc/kingres`.
 - A container image is replaced the same way; use a volume that has only ever held one major.
-- **Not designed: moving a cluster between PostgreSQL 18 and 19.** The sharding README says that how an operator upgrades a cluster from 18 to 19 is not designed yet; what is certain is that nodes of two majors must not run side by side (a connection between nodes of different majors is refused, and `add_node`, `move_bucket` and `check_cluster` report it). The supported way is to build a new cluster of the other major and move the data. A rolling in-place upgrade and a standby of another major are not supported ([release rules](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)).
-- The package does not update the extensions of existing databases for you; its test does it by hand (below).
+- The package does not update the extensions of existing databases for you (below).
+- A package upgrade was tested for a revision bump of the same version (`+pg18-1` to `+pg18-2`). Upgrades between different KingresDB versions are exercised by the extension tests and the cluster tests, not by the package tests.
 
-### Rolling upgrade of servers
+### Upgrading the servers of a cluster
 
-Upgrade standbys before primaries. The packaging README gives the reason for the case of `kingres_columnar`: a primary that has begun to write columnar WAL under a new preload list would be ahead of a standby that cannot replay it. Whether a rolling procedure for a whole cluster is tested is not stated in the sources; the shard extension documents an upgrade order (below) and a restart of every node.
+Upgrade one server at a time and wait for it to come back (Servers page) before the next. A suggested order, which is a recommendation and not a tested procedure: servers that hold only standbys first, the manager leader last. For the case of `kingres_columnar`, upgrade standbys before primaries: a primary that has begun to write columnar WAL under a new preload list would be ahead of a standby that cannot replay it.
+
+A server of the new version next to servers of the old one raises the alert `versionMismatch` until the last one is upgraded. Treat that as the progress of an upgrade and finish it before you do anything else: no rebalance (it is refused with `version_mismatch`), no failover drill, no change of tables. In particular, **do not run a planned switchover and do not restore preferred primaries while servers of two versions run.** A server of the older version does not honour the request to read the proof of a stop alone, and a repeated read can then release a lease that the switchover just took; the leader logs the warning "failover: the server of the old primary did not honour the request for the proof alone" when it happens, so search the log for it.
 
 ## The preload list
 
-`kingresd` preloads `kingres_shard` and `kingres_ledger`, not `kingres_columnar`. `kingres-managed.conf` is written when an instance is created and is rewritten only by a settings change, so a package upgrade leaves an old instance with its old preload list. The packaging README describes the change to `kingresd` that would bring the line up to date at start (adding `kingres_columnar`) as designed in a review round; **do not assume it is built**. Once an instance has written columnar WAL, the library must stay preloaded on it and on every standby for as long as that WAL exists. See [[Analytics Extensions]].
+`kingresd` writes `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'` for every instance; a library whose file the installation does not have is left out. An instance made by an earlier package gets the new list when `kingresd` starts (`kingres-managed.conf` is rewritten and a running instance is reloaded), but the list takes effect only at a restart of each instance, standbys of a group before its primary. Until then the instance runs without `kingres_columnar`: a columnar table is read, but creating one, a write and every conversion are refused with a message that names `shared_preload_libraries`, and the control plane refuses a conversion with `extension_missing` until every instance of every server has loaded the library ([[Limitations and Known Issues]]). Once an instance has written columnar WAL, the library must stay preloaded on it and on every standby for as long as that WAL exists. See [[Analytics Extensions]].
 
 ## Extensions
 
-Install the new files on every node, restart the nodes, then run `ALTER EXTENSION <name> UPDATE` in every database that uses the extension. The versions shipped by the current packaging and the update scripts in `contrib/`:
+Install the new files on every node, restart the nodes, then run `ALTER EXTENSION <name> UPDATE` in every database that uses the extension, on **every server**, with a superuser. The versions of this release and their update scripts:
 
-| Extension | Version | Update scripts | Notes |
+| Extension | Version | Update paths | Notes |
 |---|---|---|---|
-| `kingres_shard` | 0.7 | 0.1-0.2, 0.2-0.3, 0.3-0.4, 0.4-0.5, 0.5-0.6, 0.6-0.7 | Packaging tests the update from 0.6. The extension README names the chain from 0.1 and the order below. 0.7 adds the catalog of the table lifecycle (phase 9) |
-| `kingres_ledger` | 0.3 | 0.1-0.2, 0.2-0.3, 0.1-0.3 | A 0.1 database reaches 0.3 with one `UPDATE` through the combined script. The 0.3 SQL needs the 0.3 library and the library refuses to write with older SQL until the update is run |
-| `kingres_sketch` | 1.0 | none | The first version |
-| `kingres_timepart` | 0.2 | 0.1-0.2 | 0.2 adds the conversion to columnar storage; a test compares an upgraded catalog with a new one |
-| `kingres_columnar` | 0.2 | 0.1-0.2 | One `ADD COLUMN` on the stripe catalog. Tables of 0.1 stay readable and writable before and after; **there is no way back** (0.1 refuses 0.2's format). `pg_upgrade` is not supported for columnar tables |
+| `kingres_shard` | 0.9 | 0.1 to 0.2 to ... to 0.9; one `ALTER EXTENSION kingres_shard UPDATE` takes any of them to 0.9 | See the order below |
+| `kingres_ledger` | 0.3 | 0.1 to 0.2, 0.2 to 0.3, and 0.1 to 0.3 in one step | The 0.3 SQL needs the 0.3 library, and the ledger is not written until the update has run. Client keys and signature policies need 0.3 in every group |
+| `kingres_columnar` | 0.2 | 0.1 to 0.2 | One `ADD COLUMN` on the stripe catalog. Tables of 0.1 stay readable and writable before and after; **there is no way back** (0.1 refuses the format of 0.2). `pg_upgrade` is not supported for columnar tables. Update it before `kingres_timepart` converts an indexed partition |
+| `kingres_timepart` | 0.3 | 0.1 to 0.2, 0.2 to 0.3; one `UPDATE` takes any of them to 0.3 | 0.2 adds the conversion of old partitions to columnar storage; 0.3 adds policies on user-partitioned distributed tables, which need `kingres_shard` 0.9 |
+| `kingres_sketch` | 1.0 | none (one version) | |
+
+`kingres_shard` 0.8 added splitting a bucket, weights, plans by disk size and distributed schemas; 0.9 adds columnar tables, the refusal of ledger tables by `create_distributed_table`, approximate `count(DISTINCT)`, and schemas in the rebalance plan and in `check_cluster`. The version check of a bucket move asks for 0.9 on every active primary.
 
 ### Order for `kingres_shard`
 
-A node whose library is new but whose SQL objects are not yet updated cannot answer the helper functions that the other nodes call. Distributed scans and fan-out writes of the whole cluster fail from the moment a node restarts with the new library until every node has run `ALTER EXTENSION kingres_shard UPDATE`; single-key reads and writes keep working. So: install the new files on every node, restart them one after the other, run `ALTER EXTENSION ... UPDATE` on every node at once and soon after, and do not start a bucket move before: `move_bucket()` refuses unless every active primary reports the shipped version and names the node that does not. A newer library's session is not accepted by an older one (it looks like a lost connection); `check_cluster()` names the node.
+A node whose library is new but whose SQL objects are not yet updated cannot answer the helper functions that the other nodes call. Distributed scans and fan-out writes of the whole cluster fail from the moment a node restarts with the new library until every node has run `ALTER EXTENSION kingres_shard UPDATE`; single-key reads and writes keep working. So:
 
-For a rolling upgrade across versions that change the protocol between nodes (the extension README describes 0.5 to 0.6), set `kingres_shard.enable_pushdown`, `kingres_shard.enable_bulk_routing` and `kingres_shard.enable_copy_routing` to `off` on every node until the last node is upgraded. The README text for the upgrade section still names 0.6 as the current version while the control file says 0.7 (see [[Limitations and Known Issues]]).
+1. Install the new package on every server, one after the other (each restarts).
+2. Run `ALTER EXTENSION kingres_shard UPDATE` on every node, at once and soon after.
+3. Do not start a bucket move before that is done: a move refuses unless every active primary reports the current extension version, and names the node that does not. `check_cluster()` names a node that does not match.
+
+Until a node has been updated, `create_distributed_table` and `create_reference_table` refuse with "the kingres_shard objects of this database are older than the library". A statement that was pushed down can fail with `KS001` while versions differ; the client repeats it after the upgrade has reached every node. Nodes of the previous protocol and of the new one do not cooperate on the fragments that pushdown sends: while the cluster is mixed, set `kingres_shard.enable_pushdown`, `kingres_shard.enable_bulk_routing` and `kingres_shard.enable_copy_routing` to `off`, and set them back to `on` when the last node is upgraded. The extension README ("Requirements and installation") has the full text.
 
 ### Builds changed in place
 
-Versions that were not released have had their scripts changed as reviews went on (`kingres_shard` 0.5, `kingres_ledger` 0.3). A database that installed an earlier build of the same version has **no update path** to the later build, because `ALTER EXTENSION UPDATE` does nothing for the same version. The READMEs give the single statement needed in the one known case for `kingres_shard` 0.5 (`ALTER TABLE kingres.pending_node ADD COLUMN node_id pg_catalog.int4;`) and say that a development 0.3 ledger database has to be recreated.
+Versions that were not released have had their scripts changed as reviews went on. A database that installed an earlier build of the same version has **no update path** to the later build, because `ALTER EXTENSION UPDATE` does nothing for the same version. The READMEs of the extensions say what to do in the known cases; a development database of that kind is recreated.
 
 ### Ledger databases
 
-A ledger database cannot simply be dropped and recreated: `DROP EXTENSION kingres_ledger` is refused while the registry is not empty, by design. `pg_upgrade` of a cluster with a ledger is tested in the extension suite (binary upgrade mode), but the major-version path of a KingresDB cluster is not designed. The contract has an operation `upgradeLedgerExtension` (task `ledger.upgrade`); the control-plane README says such tasks answer `unsupported_operation` until built, so run `ALTER EXTENSION kingres_ledger UPDATE` yourself.
+A ledger database cannot simply be dropped and recreated: `DROP EXTENSION kingres_ledger` is refused while the registry is not empty, by design. The console can run the update for you: the Ledger page, or `POST /api/v1/databases/{db}/ledger/upgrade` (task `ledger.upgrade`, every server). `pg_upgrade` of a cluster with a ledger is tested in the extension suite (binary upgrade mode), but the major-version path of a KingresDB cluster is not designed.
 
 ## Control plane and the console
 
-The migrations of the system database `kingres_system` are embedded in `kingresd` and run when it starts (files `0001` to `0018` and `0030` to `0032` in `internal/sysdb/migrations`; see [[Data Model System Database]]). The console is embedded in the same binary, so it is upgraded with it. A server refuses a peer on another internal API version, and `versionMismatch` alerts when servers differ in version; a rebalance and a failover are refused with `version_mismatch` in that case. Upgrade all servers to the same package.
+- The system database `kingres_system` is migrated by `kingresd` itself: its migrations (embedded in the binary, `internal/sysdb/migrations`) run at every start and after a join, and a migration that was skipped is applied late. You do nothing; see [[Data Model System Database]].
+- The console is embedded in the same binary, so it is upgraded with it. The contract (REST API) is additive between revisions: a client written for an older revision keeps working.
+- A server refuses a peer on another internal API version, and `versionMismatch` alerts when servers differ in version. Upgrade all servers to the same package.
+- A new version may add settings; unknown keys in `kingresd.json` stop the server at start, so remove a key that a newer or older version does not know ([[Configuration]]).
+- The failover journal and the tasks survive the restart of an upgrade; a task that was running is resumed by the leader after it restarts.
+
+## An order for a whole cluster
+
+1. Back up.
+2. Upgrade one server at a time and wait for each to be healthy (standby-only servers first, the manager leader last).
+3. When every server runs the new package, update the extensions in every database on every server (the order above), and check the alert list: `versionMismatch` must be gone.
+4. Run `SELECT * FROM kingres.check_cluster()` on the map group primary and look at the Dashboard.
+5. Only then resume rebalance, planned switchovers and table changes.
 
 ## Sources
 
+- [kingres/docs/guide/upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
 - [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
 - [contrib/kingres_shard/kingres_shard.control](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard.control)
-- [contrib/kingres_shard/kingres_shard--0.6--0.7.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.6--0.7.sql)
+- [contrib/kingres_shard/kingres_shard--0.8--0.9.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.8--0.9.sql)
 - [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md)
 - [contrib/kingres_ledger/kingres_ledger--0.1--0.3.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.1--0.3.sql)
 - [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md)
 - [contrib/kingres_columnar/kingres_columnar--0.1--0.2.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/kingres_columnar--0.1--0.2.sql)
 - [contrib/kingres_timepart/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md)
-- [contrib/kingres_timepart/kingres_timepart--0.1--0.2.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.1--0.2.sql)
+- [contrib/kingres_timepart/kingres_timepart--0.2--0.3.sql](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.2--0.3.sql)
 - [contrib/kingres_sketch/kingres_sketch.control](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/kingres_sketch.control)
 - [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)

@@ -1,19 +1,19 @@
 # Installing and Packaging
 
-No release exists yet. This page describes the artifacts that the packaging directory builds today, from a branch of the repository, and the first run of a node. All checks of the packaging run on developer machines; there is no CI workflow.
+The first release, 0.1.0, is being prepared and is not tagged yet. This page describes the artifacts that the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
 
 ## What the package contains
 
-- The server of the built major (PostgreSQL 18.7 or 19rc2), its client programs (with a `kingres-` prefix, for example `kingres-psql`), all contrib modules, and the five KingresDB extensions: `kingres_columnar`, `kingres_ledger`, `kingres_shard`, `kingres_sketch` and `kingres_timepart`.
+- The server of the built major (PostgreSQL 18.7 or 19.0), its client programs (with a `kingres-` prefix, for example `kingres-psql`), all contrib modules, and the five KingresDB extensions: `kingres_columnar`, `kingres_ledger`, `kingres_shard`, `kingres_sketch` and `kingres_timepart`.
 - `kingresd`, one static Go binary with the web panel embedded, and `kingres-watchdog`, the lease watchdog next to it.
 - `kingres-verify`, the standalone ledger verifier ([[The Verifier]]).
 - The systemd unit `kingres.service` and a default configuration (package only).
 
-`kingresd` preloads `kingres_shard` and `kingres_ledger`, but not `kingres_columnar`. Without the preload `CREATE EXTENSION kingres_columnar` works and a columnar table can be read; creating one, writing, and converting a partition to columnar storage are refused with a message that names `shared_preload_libraries`. See [[Analytics Extensions]].
+`kingresd` writes `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'` for every instance it manages. A library whose file the installation does not have is left out (`kingres_columnar` and `pg_stat_statements` are the optional ones). The parameter is managed: the settings API refuses a change of it (`config_parameter_managed`). The list takes effect at a restart of the instance; an instance made by an earlier package gets the new list when `kingresd` starts and runs without the library until it is restarted. Until then `CREATE EXTENSION kingres_columnar` works and a columnar table can be read, but creating one, writing, and converting a partition to columnar storage are refused with a message that names `shared_preload_libraries`, and the control plane refuses a conversion until every instance of every server has loaded the library. See [[Analytics Extensions]].
 
 ## One release per PostgreSQL major
 
-There is one package name, `kingres`, and the major is in the version: `kingres_0.1.0+pg18-1_amd64.deb` and `kingres_0.1.0+pg19-1_amd64.deb`. Only one can be installed on a system, and all servers of a cluster run one major. The `preinst` script refuses to install the package of the other major over an installed (or removed but not purged) one, or over a data directory of the other major, before anything is unpacked. Moving a cluster between majors is not designed. The container image tags are `kingres:0.1.0-pg18` and `kingres:0.1.0-pg19`.
+There is one package name, `kingres`, and the major is in the version: `kingres_0.1.0+pg18-1_amd64.deb` and `kingres_0.1.0+pg19-1_amd64.deb`. Only one can be installed on a system, and all servers of a cluster run one major. The `preinst` script refuses to install the package of the other major over an installed (or removed but not purged) one, or over a data directory of the other major, before anything is unpacked. There is no procedure to move a cluster between majors. The container image tags are `kingres:0.1.0-pg18` and `kingres:0.1.0-pg19`.
 
 ## Build the artifacts
 
@@ -51,7 +51,9 @@ docker run -d --name kingres --stop-timeout 120 \
 docker exec kingres cat /var/lib/kingres/setup-token
 ```
 
-Use a volume with one major only. The image is multi-stage, runs as a non-root user and starts `kingresd` as the entry point. No secret is baked in.
+Use a volume with one major only. The image is multi-stage, runs as a non-root user and starts `kingresd` as the entry point. No secret is baked in. It has no config file; its settings are environment variables. It runs with a read-only root file system and no capabilities (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`). Give `docker stop` time to shut the database down (`--stop-timeout 120`).
+
+**Security note: publish the ports on `127.0.0.1` or a private network only.** Inside the container the HTTP port (8091) listens on `0.0.0.0` over plain HTTP and accepts setup from other machines (`KINGRES_LISTEN=0.0.0.0:8091`, `KINGRES_ALLOW_REMOTE_SETUP=true`); only the setup token guards it. The PostgreSQL port (5432) also listens on `0.0.0.0` inside the container (`KINGRES_PG_LISTEN=0.0.0.0`). `docker run -p 8091:8091` on a network that is not trusted sends the setup token and the first administrator password in clear text. Publish both ports on `127.0.0.1` as above, or put TLS in front (`KINGRES_TLS_CERT_FILE`, `KINGRES_TLS_KEY_FILE`). By default the database accepts no network login: add rules on the network access page before other containers connect.
 
 ### Development cluster
 
@@ -109,7 +111,7 @@ Between the servers of a cluster open the internal API port and the PostgreSQL p
 - **Remove** (`apt remove kingres`): the service and the database are stopped cleanly, the program files go; data, settings and the `kingres` user stay.
 - **Purge** (`apt purge kingres`): also deletes `/var/lib/kingres` (every database of this node, the certificates, the audit log), `/etc/kingres`, the user and the group. Take a backup first ([[Backup Restore and PITR]]).
 - The package of the other major is refused by `preinst`; the way to the other major is a purge (after a logical backup) or another machine.
-- A change of the preload list: an old instance keeps `shared_preload_libraries = kingres_shard,kingres_ledger` after an upgrade until `kingresd` is changed to bring it up to date; this change was listed as still to be made when the packaging README was written. Check `SHOW shared_preload_libraries` before relying on columnar writes ([[Analytics Extensions]]).
+- The preload list: after an upgrade, `kingresd` rewrites the managed file of an old instance at its start, but the new list takes effect only at the restart of the instance. Check `SHOW shared_preload_libraries` before relying on columnar writes, and restart standbys of a group before its primary ([[Analytics Extensions]]).
 
 ## The service and its restart modes
 
@@ -125,10 +127,11 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); no `kingres-cli`; no RPM, arm64 or Windows; no package signing or apt repository; no image publishing; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The README of the packaging lists the rest. Its text that the compose test does not exercise failover is older than the failover code; see [[High Availability]].
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM, arm64 or Windows; no package signing or apt repository; no image publishing; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 
+- [kingres/docs/guide/install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md)
 - [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
 - [kingres/packaging/build/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh)
 - [kingres/packaging/deb/build-deb.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/build-deb.sh)

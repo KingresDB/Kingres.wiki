@@ -1,6 +1,6 @@
 # Review Process
 
-A large part of KingresDB is checked by independent reviews. Each is a report in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) (81 files at the time of writing, 2026-11-15 to 2026-11-20). This page describes how the reviews work in practice, taken from the reports and from how `kingres/README.md` and the work log record them. There is no separate written review policy file in the repository: the format below is observed from the reports, not prescribed by a document, and the README of the reviews directory does not exist.
+A large part of KingresDB is checked by independent reviews. Each is a report in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) (119 files, dated 2026-11-14 to 2026-11-23). This page describes how the reviews work in practice, taken from the reports and from how `kingres/README.md` and the work log record them. There is no separate written review policy file in the repository: the format below is observed from the reports, not prescribed by a document, and the README of the reviews directory does not exist.
 
 ## What a review is
 
@@ -30,12 +30,12 @@ Severity words are `critical`, `high`, `medium`, `low` and `note`. Finding IDs a
 
 1. The author fixes each finding with a test that fails without the fix. The test is also tried against a one-line mutant that removes the fix.
 2. The fixes are committed and recorded in the work log entry of the day: what was done, how it was verified, what is still open.
-3. A fix is **not trusted** until a later review has attacked it. Review rounds are numbered in the file names (`...-fixes`, `-second-fixes`, `-third-fixes` and so on; `kingres_columnar` 0.1 went through eleven fix rounds and a closing check, `kingres_shard` 0.5 and the ledger guard through several more).
-4. A later round checks that earlier fixes hold and typically finds new defects in the fixes themselves. The README says plainly when the fixes of the latest round have not been reviewed again.
+3. A fix is **not trusted** until a later review has attacked it. Review rounds are numbered in the file names (`...-fixes`, `-second-fixes`, `-third-fixes` and so on).
+4. A later round checks that earlier fixes hold and typically finds new defects in the fixes themselves. The README says plainly when the fixes of the latest round have not been reviewed again, so a statement about review state belongs to the README, not to this page.
 
 ## How the README records the state
 
-`kingres/README.md` is the single place for the state of each phase. It says, for each area, which review rounds exist (with links), which findings are fixed, and in plain words which fixes are **not reviewed yet** and which findings are **open**. A phase counts as done only when it is built, reviewed and its findings fixed. The README is the authority over the wiki; where the two differ, the README is right ([[Status and Roadmap]], [[Limitations and Known Issues]]). The wiki repeats the same words: "built", "reviewed", "not reviewed yet", "open".
+`kingres/README.md` is the single place for the state of each phase: a table of the phases with their status and a link to the design, and the limits of each extension in its own README. "Done" there means written, tested and reviewed where the work log says so; the work log and the reports in `kingres/docs/reviews` hold each review and what it found. The README is the authority over the wiki; where the two differ, the README is right ([[Status and Roadmap]], [[Limitations and Known Issues]]).
 
 ## Review requests
 
@@ -43,7 +43,7 @@ A review is requested for a delivered part (a phase increment or the fixes of a 
 
 ## Other review-like checks
 
-- **Check against the design.** Phase 13 was checked against its design document; the check found two warnings of the preview and five integration tests missing, recorded in the README.
+- **Check against the design.** A phase can also be checked against its design document (for example the configuration work of phase 13, with its own reviews of 2026-11-22), with the findings recorded in the README and the work log.
 - **Needs-verification items.** An item the architecture document marks **[Needs verification]** is checked against the PostgreSQL source or documentation before code depends on it, with the result in the work log ([[Coding Standards]]).
 - **Reviews of control-plane parts.** The control plane is reviewed the same way (for example the review of the wiring of anchoring and the fixes of the publication, 2026-11-20).
 

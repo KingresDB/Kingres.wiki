@@ -1,6 +1,6 @@
 # Ledger Signing and Publication
 
-This page covers what `kingresd` adds on top of the `kingres_ledger` extension (see [[Ledger]]): signing keys, signed checkpoints of tile logs, the aggregate digest and the publication that an auditor reads. The design is in `ledger-phase7.md`. Read the status section at the end before relying on any of it.
+This page covers what `kingresd` adds on top of the `kingres_ledger` extension (see [[Ledger]]): signing keys, signed checkpoints of tile logs, the aggregate digest and the publication that an auditor reads. The design is in `ledger-phase7.md`. Read the status section at the end for what is built and what is not.
 
 ## The idea
 
@@ -24,7 +24,8 @@ The **aggregate digest** of a database is the checkpoint of its aggregate log. E
 - The leader and the servers that run shard group 0 hold the key files, so a new leader can sign.
 - Key lifecycle tasks (one at a time, cluster-wide): `ledger.key.create`, `ledger.key.rotate`, `ledger.key.retire`, `ledger.key.revoke`, `ledger.key.distribute`. Every change is published as a signed event (`key-added`, `key-retired`, `key-revoked`) under `events/`.
 - A retired key is bound to a maximum tree size (`max_tree_size`), so what it signed stays valid and what it signs later is refused.
-- REST operations: `getLedgerSettings`, `updateLedgerSettings`, `getLedgerSigning`, `createLedgerSigningKey`, `retireLedgerSigningKey`, `revokeLedgerSigningKey`, `getLedgerTrustFile`. The alert `ledgerSignerUnavailable` is raised when the key set is damaged, differs from the published trust file or a key file is missing.
+- Set `ledger-key-passphrase-file` (mode 0600, one line) so that the key files are sealed at rest. Back up the private keys and the passphrase file apart from each other and from the data.
+- REST operations: `getLedgerSettings`, `updateLedgerSettings`, `getLedgerSigning`, `createLedgerSigningKey`, `retireLedgerSigningKey`, `revokeLedgerSigningKey`, `getLedgerTrustFile` (the REST contract has 37 ledger operations in all). The alert `ledgerSignerUnavailable` is raised when the key set is damaged, differs from the published trust file or a key file is missing.
 
 ## The publication
 
@@ -42,11 +43,13 @@ Tiles, bundles and events are immutable and cacheable; the checkpoint and `keyri
 
 ## Divergence and the end of a chain
 
-If the head of a chain goes below what was published, or a published block changes, the log is stopped (`diverged`) and the critical alert `ledgerChainDiverged` is raised. Nothing is signed over it and nothing repairs it automatically; an operator acknowledges it with `acknowledgeLedgerDivergence`. A dropped database or a removed server ends its chains with a signed `chain-retired` event, so an auditor can tell a deletion (retired, with an event) from a rollback (diverged, with an alert). A database that disappears without `dropDatabase` is treated as vanished after 30 minutes of every group saying so, with an alert first.
+If the head of a chain goes below what was published, or a published block changes, the log is stopped (`diverged`) and the critical alert `ledgerChainDiverged` is raised. Nothing is signed over it and nothing repairs it automatically; an operator acknowledges it with `acknowledgeLedgerDivergence`. The acknowledgement (a typed confirmation and a reason) closes the old log with the signed event `epoch-closed` and starts a new epoch whose log is built from block 0. A dropped database or a removed server ends its chains with a signed `chain-retired` event, so an auditor can tell a deletion (retired, with an event) from a rollback (diverged, with an alert). A database that disappears without `dropDatabase` is treated as vanished after 30 minutes of every group saying so, with an alert first.
 
 ## Restore protection
 
-A restore of the system database from an older backup must not make the publisher sign a second root for a published size. Every holder of the key files keeps a record, `published.json`, of the highest size and root of every log and the last event (mode 0600, checksummed, no secrets). Every round compares the database with the record. A database that is behind it signs nothing and raises the critical alert `ledgerSignerUnavailable` with the subject `published-state`. The leader spreads the record to the other holders. Not covered: when every copy of the record is lost or older than the publication, only a mirror or an auditor that holds a later checkpoint shows the restore. A real restore of the system database has no automatic way back to signing yet (a medium finding of the latest review, open).
+A restore of the system database from an older backup must not make the publisher sign a second root for a published size. Every holder of the key files keeps a record, `published.json`, of the highest size and root of every log and the last event (mode 0600, checksummed, no secrets). Every round compares the database with the record. A database that is behind it signs nothing and raises the critical alert `ledgerSignerUnavailable` with the subject `published-state`. The leader spreads the record to the other holders. Not covered: when every copy of the record is lost or older than the publication, only a mirror or an auditor that holds a later checkpoint shows the restore.
+
+The way back to signing after a real restore is a decision of the operator ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)). The alert says what was published, what the database holds, and a confirmation of sixteen hexadecimal digits. After checking that the database really was restored and that no newer backup exists, restart every `kingresd`, and on the host of the manager leader write the confirmation and a reason (up to 200 printable ASCII characters, on a second line) into `<ledger-keys-dir>/accept-restore`. The leader makes its record what the database holds, one generation higher, keeps the old record as `published.json.before-restore-<generation>`, and publishes the signed event `restore-acknowledged` before it signs anything else. The logs fork against a mirror that holds the old checkpoints; the event is the public statement of that. There is no REST operation for this, and the lost rows of the aggregate log and the events are not recovered (no importer is built).
 
 ## The trust file
 
@@ -56,12 +59,24 @@ The trust file (`trust.json`) holds the origin prefix, the public signing keys w
 
 The Ledger page of the web console has pages for signing keys, anchoring and client keys, and dialogs for bundles, the acknowledgement of a diverged chain and the audit of the publication. See [[Web Console]].
 
+## Bundles, client keys and the audit
+
+- **Bundles.** `createLedgerBundle` starts the task `ledger.bundle.create`; the bundle is the layout of the publication restricted to the logs and sizes asked for, the events, the key ring, and, if asked, evidence files and proofs. It is kept for 24 hours on the manager leader that built it.
+- **Client keys and signature policy.** Every shard group has its own registry; registering or revoking a client key and setting a table's signature policy run on every server. `upgradeLedgerExtension` runs `ALTER EXTENSION kingres_ledger UPDATE` on every server (the extension must be 0.3 in every group).
+- **Audit of the publication.** `startLedgerVerification` takes `checks`: `chain` (always) and `publication` (every tile and entry bundle of the database's stored logs against the root of the latest checkpoint, and the stored note against its size and root; on demand). The check `anchors` is **not built** and answers 422 `unsupported_operation`; a **scheduled** audit of the publication is **not built** either.
+
 ## Status
 
-Phase 7 is designed; of 25 steps, the keys, the collector and the publication are built, and a review of the wiring of anchoring has been made.
+Phase 7 is built (signing keys, the collector and the publication, anchoring, bundles, client keys, the aggregate digest, the verifier), except step 24, which is not in the first release: an external signer command for the ledger, publication mirrors (to a directory or an object store), and the anchor probe from another server. The leader signs with its own key files, and you mirror the publication with your own tools. The first release, 0.1.0, is being prepared.
 
-- Keys: the review found no way for a secret to reach a log, answer or stored row, and five medium defects, fixed or stated.
-- Collector and publication: detection of a rewritten, rolled-back or forked chain is complete for block headers on both majors. The first review said the publication was **not to be relied on yet** (a restore defect, critical; a key that could not be retired while logs grow, high; a healthy database closed silently, high). They were fixed, and a later review found that the fixes hold. The five medium defects of that later review are open or being fixed; see [[Ledger Anchoring]].
+What is not built or not proven, matching the changelog and the limitations of the first release:
+
+- The check `anchors` of a ledger verification and a scheduled audit of the publication are not built.
+- RFC 3161 and OpenTimestamps anchoring were tested against local fakes only ([[Ledger Anchoring]]).
+- No multi-node ledger with consensus and no global snapshot (phase 8, the future roadmap): there is one chain per shard group, and the aggregate digest commits to the head of every chain.
+- When every copy of the record of what was published is lost, only a mirror or an auditor shows a restore of the system database.
+- A database can be dropped with its ledger by every role that has the privileges of its owner; publication and anchoring are what make it visible.
+- The signing key's passphrase and the private keys must be backed up by you, apart from each other.
 
 See [[Control Plane and REST API]], [[Configuration]] and [[Security Model]].
 
@@ -72,6 +87,9 @@ See [[Control Plane and REST API]], [[Configuration]] and [[Security Model]].
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md (sections 7 and 8)
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingresd-ledger-signing-keys.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingresd-ledger-collector-and-publication.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md

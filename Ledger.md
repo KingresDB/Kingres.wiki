@@ -20,7 +20,9 @@ A table is put under control with `kingres.ledger_enable`. There are two modes:
 
 Enabling is permanent, and so is the mode. There is no function that switches it off, and a table cannot change mode. Once a table is under control, `DROP TABLE` of it is rejected, and so are `DROP SCHEMA ... CASCADE` of its schema and `DROP OWNED BY` its owner. `DROP EXTENSION kingres_ledger` is rejected while any ledger table exists. `ledger_enable` is therefore not executable by PUBLIC.
 
-Limits of this version: ordinary permanent tables in a user schema only, no generated columns, no partitioned or inheriting tables, no rules, no temporary or unlogged tables, and `TRUNCATE` is rejected in both modes.
+Limits of this version: ordinary permanent heap tables in a user schema only (a table with the access method `columnar` is refused with `0A000`), no generated columns, no partitioned or inheriting tables, no rules, no temporary or unlogged tables, and `TRUNCATE` is rejected in both modes. There is no conversion between the two modes for an existing table.
+
+**In a cluster.** There is one chain per shard group, and an aggregate digest over the chains (phase 7). A ledger table cannot be distributed or made a reference table: `create_distributed_table` and `create_reference_table` refuse it with SQLSTATE `KS016`, and `check_cluster` reports one that the catalog distributes. A distributed schema that holds a ledger table is pinned to its shard group and cannot move ([[Sharding]]). A multi-node ledger with consensus is not built (phase 8, the future roadmap).
 
 ## Using it
 
@@ -63,7 +65,7 @@ shared_preload_libraries = 'kingres_ledger'
 CREATE EXTENSION kingres_ledger;
 ```
 
-The role that creates the extension owns its functions and tables and must stay a superuser. Without the library preloaded, `ledger_enable` refuses to run (SQLSTATE `KL003`). The extension lives in schema `kingres`. To upgrade from 0.2: `ALTER EXTENSION kingres_ledger UPDATE TO '0.3'` after loading the new library.
+The role that creates the extension owns its functions and tables and must stay a superuser. Without the library preloaded, `ledger_enable` refuses to run (SQLSTATE `KL003`). The extension lives in schema `kingres`. To upgrade from 0.2: `ALTER EXTENSION kingres_ledger UPDATE TO '0.3'` after loading the new library. In a cluster that `kingresd` runs, the control plane preloads `kingres_ledger` (with `kingres_shard`, and `kingres_columnar` and `pg_stat_statements` when their libraries exist) on every instance it creates.
 
 Settings named in the README: `kingres_ledger.block_interval`, `max_block_transactions`, `worker_timeout`, `lock_hold_limit`, `max_clock_skew`, `enable_batch_delay`, `enable_credit_limit` and `allow_manual_write` (superuser only, see the guard below).
 
@@ -150,11 +152,12 @@ Policy: a table can be switched from `optional` to `required`, never back. With 
 
 ## Status and open items
 
-- Phase 6 (the ledger) is done at 0.2. Phase 7 (signing, anchoring, publication, aggregate digest) is designed in `ledger-phase7.md`; its extension work in 0.3 is the read functions and client signatures.
-- The guard was reviewed seven times. The last review found that it holds in every form tried on both majors. The latest fixes (a role that is not a superuser calls a lock-taking function only as a statement of its own) have not been reviewed yet.
-- Client signatures had two reviews. The second could not commit an unattested entry after a switch to `required` in any sequence it built, and judged that the policy can be relied on and that the code needs no further review.
+- Phase 6 (the ledger) and phase 7 (signing, anchoring, publication, aggregate digest; design `ledger-phase7.md`) are built. Phase 7 step 24 (an external signer command, publication mirrors and the anchor probe from another server) is not in the first release. The extension's work in 0.3 is the read functions and the client signatures.
 - `ledger_verify` does not verify client signatures; the standalone verifier does.
-- Server signatures, anchoring and the aggregate digest are in `kingresd`, not in the extension. See the other pages and the status of phase 7 on [[Status and Roadmap]].
+- Server signatures, anchoring and the aggregate digest are in `kingresd`, not in the extension ([[Ledger Signing and Publication]], [[Ledger Anchoring]]).
+- A database export and import carry a ledger table as data and start a new chain, which is verified ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
+- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)).
+- The guard and the client signatures were reviewed in several rounds; the review files are in the repository.
 
 See also [[Security Model]] and [[Configuration]].
 
@@ -166,5 +169,6 @@ See also [[Security Model]] and [[Configuration]].
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-guard-seventh-and-client-signatures.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-client-signatures-second.md

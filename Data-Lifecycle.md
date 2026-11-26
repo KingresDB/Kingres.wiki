@@ -7,8 +7,9 @@ This page follows data from its creation to its removal, component by component.
 | Stage | What happens | Source of the rule |
 |---|---|---|
 | Creation | `create_distributed_table` splits a table into hash buckets (partitions named like `<table>_b0001`) and places them on shard groups. The table may hold rows. | [[Sharding]] |
-| Growth | New nodes join through `add_node()`; `rebalance` moves buckets. The bucket count of a colocation group is fixed for its life; changing it is `alter_distributed_table` (a rebuild) or phase 10 (planned: split, strategy by disk size, draining). | [[Rebalancing]], [[Sharding Table Lifecycle]] |
-| Move | One bucket per move. The target gets a copy through logical replication, catches up, and the catalog switches. The old copy stays readable as `kingres.orphan_<move>_<n>` until `move_cleanup_delay` has passed and the worker or `cleanup_moved_buckets()` dropped it. For an erasure that must be final at once, run `cleanup_moved_buckets(true)` after the move. | `kingres_shard` README |
+| Growth | New nodes join through `add_node()`; a rebalance moves buckets (one move at a time by default; strategies by bucket count or by disk size, weights per server, draining a server). A bucket can be split in 2, 4, 8 or 16 parts with `split_bucket`; the bucket count of a colocation group is otherwise changed by `alter_distributed_table` (a rebuild). | [[Rebalancing]], [[Sharding Table Lifecycle]] |
+| Move | One bucket per move. The target gets a copy through logical replication, catches up, and the catalog switches. The old copy stays readable as `kingres.orphan_<move>_<n>` until `move_cleanup_delay` has passed and the worker or `cleanup_moved_buckets()` dropped it. For an erasure that must be final at once, run `cleanup_moved_buckets(true)` after the move. An old copy that objects of its owner depend on (a view, a foreign key) is not dropped; `check_cluster()` reports `orphan_blocked` until the dependent is dropped. A split leaves its old copies the same way and `cleanup_bucket_splits()` drops them. | `kingres_shard` README |
+| Distributed schema | A schema is placed and moved as one unit (`distribute_schema`, `move_schema`, `undistribute_schema`); a move leaves the old copy under the same cleanup rule. | [[Sharding]] |
 | Rebuild | `undistribute_table` and `alter_distributed_table` (blocking, or online) copy into a shadow table, swap, verify, and keep the old copy until `table_cleanup_delay`; `kingres.cleanup_table_operations()` drops overdue copies. `check_cluster()` reports `old_table` for a copy overdue by an hour. | [[Sharding Table Lifecycle]] |
 | Removal | `DROP TABLE` as for any table. A table under ledger control cannot be dropped (see below). | [[Ledger]] |
 
@@ -24,12 +25,12 @@ Two-phase commit leaves bookkeeping that ages out by itself: the commit decision
 
 `columnar_after` must not exceed `retention`. The history of runs and actions is kept for 90 days after the newest run and at most 1000 runs per table (`timepart_prune_runs`, called at the end of every run). Dropping the extension removes the policies and the whole history without a warning.
 
-The scheduler in `kingresd` that applies the policies, and the console and REST parts of this phase, are not built (phase 12 status in [[Status and Roadmap]]); a policy is run by SQL (`timepart_run`) or by the extension's own interface.
+`kingresd` runs the policies on a scheduler and exposes them through the REST API and the console (policies, plans, runs; each run is a task, `partition.maintain`). A policy can also be run by SQL (`timepart_run`). On a user-partitioned distributed table the partitions are created, converted and retired on every server that holds a bucket.
 
 ## Columnar tables
 
 - Rows are written in stripes and never changed. `kingres.columnar_compact(rel, min_rows)` merges stripes smaller than `min_rows` (by default a quarter of the stripe size). It changes nothing logically and does not block readers or writers.
-- `VACUUM` records counts, deletes catalog rows of dead files and returns the unreferenced tail of the file when it holds at least 1000 pages or a sixteenth of the file; it asks for the exclusive lock without waiting and gives up after 5 seconds. Reuse of the space that compaction and failed loads free inside the file (0.2) is built but not independently reviewed.
+- `VACUUM` records counts, deletes catalog rows of dead files and returns the unreferenced tail of the file when it holds at least 1000 pages or a sixteenth of the file; it asks for the exclusive lock without waiting and gives up after 5 seconds. Since 0.2 the space that compaction and failed loads free inside the file is reused.
 - `kingres.columnar_info` shows `unreferenced_bytes`; `kingres.columnar_reconcile()` deletes catalog rows of files no relation uses.
 - Conversion: `ALTER TABLE t SET ACCESS METHOD columnar` rewrites under `ACCESS EXCLUSIVE`; back with `SET ACCESS METHOD heap`. A rewrite gives the new file the default options.
 - No `UPDATE` or `DELETE`. `pg_upgrade` of a columnar table is not supported in this version.
@@ -56,10 +57,11 @@ A sketch is a column value. A rollup is rebuilt for a whole window or fed each s
 | Standby replication slots | A slot that retains `slot-retention-warn-bytes` (default 1 GiB) raises `replicationLagHigh`; above `slot-retention-limit-bytes` (default 4 GiB) the slot is dropped and the standby is rebuilt. |
 | Certificates | Renewed at a third of the lifetime left; the revocation list is valid 30 days and issued again after 10. The CA is not rotated. |
 | Ledger signing keys | Created, rotated, retired (bounded by `max_tree_size`) and revoked by tasks; a retired key's old signatures stay valid. See [[Ledger Signing and Publication]]. |
+| Staged transfer files (`kingres_cp.data_transfer`) | A table or database export, or an upload, is a sealed (encrypted) file in the staging directory of the manager leader. It expires after `dataTransfer.retentionHours` (1 to 168; 24 hours by default); a janitor deletes expired files, and an upload that received no bytes for 48 hours. An upload of a database import that is pending, running or paused is kept. Transfers are off until `dataTransfer.enabled` is on. |
 
 ## Archives
 
-The sources describe no archive subsystem. The nearest things are: a detached time partition (kept as an ordinary table), the old copy of a moved bucket or rebuilt table (kept for the cleanup delay), and a WORM anchor target (an object store with Object Lock, written by the anchoring, which stores signed checkpoints and not row data). Write-ahead log archiving and point-in-time recovery are not configured by KingresDB; see [[Backup Restore and PITR]].
+There is no long-term archive subsystem. What exists: **export and import**. A table can be exported as CSV and imported again (all-or-nothing, with a commit marker), and a whole database can be exported as one zip archive (`exportDatabase`), the archive validated without touching any database (`validateDatabaseArchive`) and imported as a new database (`importDatabase`). The archive carries structure and data but no roles, grants, functions, triggers, policies or large objects, and a ledger table restarts its chain on import ([[Administrator Guide]]). Staged files expire as described above. Other things that keep data for a time: a detached time partition (kept as an ordinary table), the old copy of a moved bucket or rebuilt table (kept for the cleanup delay), and a WORM anchor target (an object store with Object Lock, written by the anchoring, which stores signed checkpoints and not row data). Write-ahead log archiving and point-in-time recovery are not configured by KingresDB; see [[Backup Restore and PITR]].
 
 ## Sources
 

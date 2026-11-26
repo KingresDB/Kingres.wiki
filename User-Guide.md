@@ -1,6 +1,6 @@
 # User Guide
 
-This is the entry page for people who write SQL against KingresDB. Each extension has its own detailed page; this page says which one to use for which task, gives a short working path for each, and lists the SQL surface. Everything here is taken from the READMEs of the extensions, their install scripts and their regression tests. No release exists yet, so the interfaces may still change; where a part is unreviewed, the detailed page says so. See [[Limitations and Known Issues]] for what does not work.
+This is the entry page for people who write SQL against KingresDB. Each extension has its own detailed page; this page says which one to use for which task, gives a short working path for each, and lists the SQL surface. Everything here is taken from the READMEs of the extensions, their install scripts and their regression tests, for the versions of the first release, 0.1.0, which is being prepared: `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2. See [[Limitations and Known Issues]] for what does not work.
 
 How the cluster is set up and run is in the [[Administrator Guide]]. The REST API is in [[REST API Reference]].
 
@@ -10,7 +10,8 @@ How the cluster is set up and run is in the [[Administrator Guide]]. The REST AP
 |---|---|---|
 | Spread big tables over several servers, keep small tables on every server | `kingres_shard` | [[Sharding]] |
 | Make reads and aggregates over distributed tables faster | pushdown inside `kingres_shard` (automatic) | [[Sharding Query Pushdown]] |
-| Distribute or undistribute a table that already has rows, change its distribution | `kingres_shard` 0.7 | [[Sharding Table Lifecycle]] |
+| Distribute or undistribute a table that already has rows, change its distribution | `kingres_shard` 0.9 | [[Sharding Table Lifecycle]] |
+| Place whole schemas in one shard group (schema-based sharding) | `kingres_shard` 0.9 | [[Sharding]] |
 | Detect tampering with history of a table | `kingres_ledger` | [[Ledger]], [[The Verifier]] |
 | Count distinct values, find top items, get percentiles approximately, and keep the result in a rollup | `kingres_sketch` | [[Analytics Extensions]] |
 | Create and drop time partitions automatically, convert old ones to columnar | `kingres_timepart` | [[Analytics Extensions]] |
@@ -23,6 +24,8 @@ The extensions build and work on PostgreSQL 18 and 19 from one source. Which ext
 | `kingres_shard` | Yes: `shared_preload_libraries = 'kingres_shard'` on every node (README, "Requirements and installation"); every node also needs `max_prepared_transactions` greater than zero and, for bucket moves, `wal_level = logical`. |
 | `kingres_ledger` | Yes: `shared_preload_libraries = 'kingres_ledger'`; without it `ledger_enable` refuses with `KL003`. |
 | `kingres_columnar` | Yes, on every node that writes, replays or restores columnar data, standbys included. |
+
+In a cluster that `kingresd` runs, you do not set this by hand: every instance it starts preloads `kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements` (a library that the installation does not have is left out), and the list takes effect at the next restart of the instance.
 | `kingres_sketch` | No. |
 | `kingres_timepart` | No (SQL and PL/pgSQL only). |
 
@@ -115,7 +118,7 @@ SELECT * FROM kingres.timepart_check();                    -- problems: ahead_lo
 SELECT * FROM kingres.timepart_run;                        -- history of runs (view; your own tables)
 ```
 
-A run happens only when something calls it (`psql`, `pg_cron`); the scheduler in the control plane is not built. `columnar_after` needs `kingres_columnar`. Execute rights are revoked from `PUBLIC`; the README lists the grants. A policy restored from a dump does nothing until a superuser runs `timepart_adopt()`. Manual creation and removal: `create_time_partitions`, `drop_old_time_partitions`; manual conversion: `CALL kingres.convert_partition(parent, partition)`.
+A run happens only when something calls it: `psql`, `pg_cron`, or, in a cluster that `kingresd` runs, the scheduler of the control plane, which runs the policies that are enabled (policies, plans and runs are also in the console and the REST API). `columnar_after` needs `kingres_columnar`. Execute rights are revoked from `PUBLIC`; the README lists the grants. A policy restored from a dump does nothing until a superuser runs `timepart_adopt()`. Manual creation and removal: `create_time_partitions`, `drop_old_time_partitions`; manual conversion: `CALL kingres.convert_partition(parent, partition)`.
 
 ## Quick path: columnar storage
 
@@ -139,7 +142,7 @@ The control plane runs the cluster-level work: creating and joining a cluster, d
 ## Sources
 
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.7.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.9.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/sql/distribute.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.3.sql
@@ -147,7 +150,7 @@ The control plane runs the cluster-level work: creating and joining a cluster, d
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/kingres_sketch--1.0.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/sql/sketch_hll.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.2.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.3.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/kingres_columnar--0.2.sql
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md
