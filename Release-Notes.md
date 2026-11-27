@@ -49,6 +49,7 @@ KingresDB is a thin fork of PostgreSQL 18.7 and 19.0 with sharding, a tamper-evi
 - Export and import of a database carry no roles, grants, functions, triggers, policies or large objects; a ledger table restarts its chain.
 - A failover of the manager leader at every step of a table transfer or of a database import is not tested on a cluster.
 - Automatic failover is off by default; two failures at once, and a failure during a rebalance, are not tested on a cluster. A cluster of one server has no failover.
+- Under heavy machine load a planned switchover of the map group can be given up and rolled back; the old leader is started again and the task ends `switchover_unproven`; repeat the request. In repeated cluster tests of switchover, PostgreSQL 19 passed 95 of 95 and PostgreSQL 18 passed 93 of 95 on an overloaded test machine; one failure was a task that failed after the promotion (fixed: the steps after the promotion wait for the catalog and then pause), the other such a give-up.
 - `kingres_columnar` tables are append-only (no `UPDATE` or `DELETE`), and `CREATE INDEX CONCURRENTLY` and `REINDEX CONCURRENTLY` on them are refused.
 - The check `anchors` of a ledger verification and a scheduled audit of the publication are not built (the check answers 422 `unsupported_operation`).
 - No automated backup and no point-in-time recovery configuration.
