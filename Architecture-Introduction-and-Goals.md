@@ -4,7 +4,7 @@ Chapter 1 of the arc42 structure ([[Architecture]]). It states what the system i
 
 ## Requirements overview
 
-KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, is being prepared; it contains every phase of the roadmap except phase 8 (decided 2026-11-15), and every one of them is built. Phase 15 (third-party extension management) is designed and comes after 0.1.0. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
+KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was published on 2026-11-28; it contains every phase of the roadmap except phase 8 (decided 2026-11-15), and every one of them is built. Phase 15 (third-party extension management) is designed and comes after 0.1.0. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
 
 | Requirement | Realised by | State |
 |---|---|---|
@@ -43,7 +43,7 @@ How each goal is tested is on [[Architecture Quality Requirements]].
 | Auditor | Check the ledger without trusting the database | [[The Verifier]], [[Ledger]] |
 | Security officer | Understand who can do what, what is encrypted, where secrets live | [[Security Model]], [[Data Security]] |
 | Contributor and reviewer | Build, test, review and synchronise two branches | [[Development and Testing]], [[Contributing]], [[Review Process]] |
-| Project owner | Scope of the first release (every phase except 8), the licence, no tag before the first release | [[Architecture Constraints]] |
+| Project owner | Scope of the first release (every phase except 8), the licence, tags only for releases | [[Architecture Constraints]] |
 
 ## Sources
 

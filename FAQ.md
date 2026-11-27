@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-No. Nothing is released or tagged yet. The first release, 0.1.0, is being prepared; it contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
+Yes, the first release, 0.1.0, was published on 2026-11-28, with one release for PostgreSQL 18 ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18)) and one for PostgreSQL 19 ([kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)). It contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -18,7 +18,7 @@ KingresDB's own code is AGPL-3.0-only. PostgreSQL's code keeps the PostgreSQL Li
 
 ## Can I use it in production?
 
-There is no release yet, so nothing is supported in the sense of a released product. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
+The first release, 0.1.0, has just been published and has no history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
 
 ## Can I export and import data?
 

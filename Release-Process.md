@@ -1,6 +1,6 @@
 # Release Process
 
-**The first release, 0.1.0, is being prepared.** Nothing is tagged on either branch and no tag is published on GitHub yet; the changelog heading reads `## [0.1.0] - not released`. The project owner decided that the first release contains every phase of the roadmap except phase 8 (the global snapshot and the multi-node ledger, future roadmap) and phase 15 (third-party extension management, designed, after 0.1.0), and that nothing is tagged or published before they are finished ([[Status and Roadmap]]). This page describes the process of [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md) and the script [release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh); the script has not been run for a real release yet (its own test, `kingres/packaging/test/test-release.sh`, runs it against a small test repository).
+**The first release, 0.1.0, was published on 2026-11-28.** The tags are `kingres-0.1.0-pg18` (on `kingres-18`) and `kingres-0.1.0-pg19` (on `kingres-19`), with one GitHub release for each ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18), [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)); the changelog heading reads `## [0.1.0] - 2026-11-28`. The project owner decided that the first release contains every phase of the roadmap except phase 8 (the global snapshot and the multi-node ledger, future roadmap) and phase 15 (third-party extension management, designed, after 0.1.0), and that nothing was tagged or published before they were finished ([[Status and Roadmap]]). This page describes the process of [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md) and the script [release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh); the script was used for the release 0.1.0 (its own test, `kingres/packaging/test/test-release.sh`, runs it against a small test repository).
 
 ## One KingresDB per PostgreSQL major
 
@@ -17,7 +17,7 @@ A release is one commit of `kingres-18` and the sync commit of `kingres-19` made
 | Image tag | `kingres:<version>-pg18` | `kingres:<version>-pg19` |
 | What the server reports | `18.x (KingresDB <version>)` | `19.x (KingresDB <version>)` |
 
-`<version>` is `kingres_version` in the top-level `meson.build` (`0.1.0` today), the same on both branches. `kingres:<version>` without a suffix is not published: the major is always chosen explicitly. Release tags point to commits of the product branches and are never moved. Upstream PostgreSQL tags are never pushed. The packages are `.deb` files and a container image; there is no rpm and no arm64 build.
+`<version>` is `kingres_version` in the top-level `meson.build` (`0.1.0` at the first release), the same on both branches. `kingres:<version>` without a suffix is not published: the major is always chosen explicitly. Release tags point to commits of the product branches and are never moved. Upstream PostgreSQL tags are never pushed. The packages are `.deb` files and a container image; there is no rpm and no arm64 build.
 
 ## Gates before a tag
 
@@ -30,7 +30,7 @@ On each branch:
 5. The console's checks pass; they do not depend on the major and are run once (`console`, major `all`).
 6. The two branches agree: `git diff kingres-18 kingres-19 -- 'contrib/kingres_*' kingres` prints nothing.
 7. Both branches are on a final upstream release (a pre-release such as `19rc2` is refused).
-8. The heading of the release in `kingres/CHANGELOG.md` carries its date, **set by hand in the commit that is tagged** (for example `## [0.1.0] - 2026-12-01` in place of `## [0.1.0] - not released`). The script reads the changelog from the commit `--commit18` and never edits it. The heading must still start with `## [<version>]`, and the section must have no `### Pending` part.
+8. The heading of the release in `kingres/CHANGELOG.md` carries its date, **set by hand in the commit that is tagged** (for the first release `## [0.1.0] - 2026-11-28` in place of `## [0.1.0] - not released`). The script reads the changelog from the commit `--commit18` and never edits it. The heading must still start with `## [<version>]`, and the section must have no `### Pending` part.
 
 **GitHub Actions are not used.** Actions is off for the repository and no workflow is published; every check runs on a developer's machine, and its result goes in the work log and in the record of checks below.
 
@@ -65,6 +65,10 @@ A text file kept by whoever ran the checks, one line per run: `<commit> <major> 
 Push the branches and the tags, then create the GitHub release of each tag with its files.
 
 **The verifier release.** A KingresDB release makes only the product tags `kingres-<version>-pg18` and `kingres-<version>-pg19`; no separate `v<version>` tag is made. The signed release of the verifier (`kingres/verifier/scripts/release.sh`) is therefore cut with `--tag kingres-<version>-pg18`, by the holder of the release key, on a machine with the Go release of its `go.mod` (1.27.3). It builds the verifier files, writes `SHA256SUMS`, signs it with the release key (Ed25519, key name `kingres-verify-release`) and verifies the signed note it made before it prints anything. The public key and its fingerprint are on [[The Verifier]], section "The release key", and in the verifier's README.
+
+## What the release 0.1.0 consists of
+
+Each of the two GitHub releases carries the Debian package of its major (`kingres_0.1.0+pg18-1_amd64.deb`, `kingres_0.1.0+pg19-1_amd64.deb`), the container image of its major as a `docker save` archive (`kingres:0.1.0-pg18`, `kingres:0.1.0-pg19`), `SHA256SUMS` and the release notes. The signed release of the verifier (the binaries for linux-amd64, linux-arm64, darwin-arm64 and windows-amd64, `RELEASE`, `SHA256SUMS` and `SHA256SUMS.note`, signed with the key `kingres-verify-release`) is attached to the release of `kingres-0.1.0-pg18`. How to check the files is on [[Installing and Packaging]] and [[The Verifier]].
 
 ## State of the two branches
 

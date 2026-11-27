@@ -13,7 +13,7 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 ## Status
 
-**No release has been made and nothing is tagged.** The first release, 0.1.0, is being prepared; its notes are on [[Release Notes]]. It contains every phase of the roadmap except phase 8 (global snapshot and multi-node ledger, future roadmap) and phase 15 (management of third-party extensions, designed, after the first release). Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, and the export and import of tables and databases. The REST contract is 0.34.0 (178 operations).
+**The first release, 0.1.0, was published on 2026-11-28.** There is one release per PostgreSQL major: [kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18) and [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19). Its notes are on [[Release Notes]], and the download and the check of the files are on [[Installing and Packaging]]. It contains every phase of the roadmap except phase 8 (global snapshot and multi-node ledger, future roadmap) and phase 15 (management of third-party extensions, designed, after the first release). Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, and the export and import of tables and databases. The REST contract is 0.34.0 (178 operations).
 
 Some boundaries stay and are stated plainly:
 
@@ -39,7 +39,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
 | [[Limitations and Known Issues]] | Stated limits, by area |
-| [[Release Notes]] | The first release, 0.1.0 (being prepared): what it contains and its known limitations |
+| [[Release Notes]] | The first release, 0.1.0 (2026-11-28): what it contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 

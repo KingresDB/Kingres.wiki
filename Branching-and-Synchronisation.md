@@ -23,7 +23,7 @@ Contributors branch from `kingres-18` and never edit `kingres-19` by hand ([[Con
 
 ## Following upstream
 
-`upstream-sync.md` records the policy as **[Recommendation]** until the first release has been made (`kingres-18` is on `REL_18_7`; `kingres-19` merged `REL_19_0` on 2026-11-22):
+`upstream-sync.md` records the policy as **[Recommendation]** (the first release, 0.1.0, has been made; `kingres-18` is on `REL_18_7`; `kingres-19` merged `REL_19_0` on 2026-11-22):
 
 - Remote `upstream` is the PostgreSQL repository; mirror branches (proposed names `mirror/REL_18_STABLE` and `mirror/REL_19_STABLE`) are fast-forward only and carry no KingresDB commits.
 - A new minor release is taken by rebasing: `git rebase --onto <new-tag> <old-tag> kingres-18`. Upstream is never merged into the product branch. Each conflict is recorded in the work log with the core patch ID, because conflicts are the measure of whether the thin-fork policy works.
@@ -38,7 +38,7 @@ Rebasing rewrites commits; the policy says to announce each rebase in the work l
 
 ## Tags
 
-Tags are for releases only. No tag exists on GitHub before the first release (0.1.0, being prepared), and upstream PostgreSQL tags are never pushed to the project repository. Release tags are `kingres-<version>-pg18` and `kingres-<version>-pg19` ([[Release Process]]).
+Tags are for releases only. The first release, 0.1.0, was published on 2026-11-28 with the tags `kingres-0.1.0-pg18` and `kingres-0.1.0-pg19`; no other tag exists, and upstream PostgreSQL tags are never pushed to the project repository. Release tags are `kingres-<version>-pg18` and `kingres-<version>-pg19` ([[Release Process]]).
 
 ## Where checks run
 

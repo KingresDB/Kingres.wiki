@@ -1,6 +1,6 @@
 # Upgrades
 
-How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, is being prepared, so no earlier release exists to upgrade from; what follows is what the packaging, the extensions and the control plane support at this commit. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
+How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28, so no earlier release exists to upgrade from; what follows is what the packaging, the extensions and the control plane support at this commit. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
 
 ## What cannot be done
 

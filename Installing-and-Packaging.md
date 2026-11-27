@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The first release, 0.1.0, is being prepared and is not tagged yet. This page describes the artifacts that the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
+The first release, 0.1.0, was published on 2026-11-28 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
 
 ## What the package contains
 
@@ -14,6 +14,23 @@ The first release, 0.1.0, is being prepared and is not tagged yet. This page des
 ## One release per PostgreSQL major
 
 There is one package name, `kingres`, and the major is in the version: `kingres_0.1.0+pg18-1_amd64.deb` and `kingres_0.1.0+pg19-1_amd64.deb`. Only one can be installed on a system, and all servers of a cluster run one major. The `preinst` script refuses to install the package of the other major over an installed (or removed but not purged) one, or over a data directory of the other major, before anything is unpacked. There is no procedure to move a cluster between majors. The container image tags are `kingres:0.1.0-pg18` and `kingres:0.1.0-pg19`.
+
+## Download a release
+
+Each major has its own release on GitHub, made on 2026-11-28:
+
+| Major | Release | Files |
+|---|---|---|
+| PostgreSQL 18 | [kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18) (tag `kingres-0.1.0-pg18` on `kingres-18`) | `kingres_0.1.0+pg18-1_amd64.deb`, the image `kingres:0.1.0-pg18` as a `docker save` archive, `SHA256SUMS`, the release notes, and the signed release of the verifier |
+| PostgreSQL 19 | [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19) (tag `kingres-0.1.0-pg19` on `kingres-19`) | `kingres_0.1.0+pg19-1_amd64.deb`, the image `kingres:0.1.0-pg19` as a `docker save` archive, `SHA256SUMS`, the release notes |
+
+Download the files of one release into an empty directory and check them before you install anything:
+
+```
+sha256sum -c SHA256SUMS
+```
+
+Every line must read `OK` (add `--ignore-missing` if you downloaded only some of the files). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
 
 ## Build the artifacts
 
@@ -127,7 +144,7 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM, arm64 or Windows; no package signing or apt repository; no image publishing; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM, arm64 or Windows; no package signing or apt repository; no image registry (the image is a `docker save` archive on the release page); no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 

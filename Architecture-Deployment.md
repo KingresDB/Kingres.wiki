@@ -13,7 +13,7 @@ All artifacts are made by one build recipe from a clean snapshot of a product br
 | Container image | `kingres:<version>-pg18` or `kingres:<version>-pg19` | Minimal Ubuntu 24.04, non-root user `kingres` (uid and gid 10001), `tini` then an entry point that starts `kingresd`, starts uninitialized. `kingres:<version>` without a suffix is not produced |
 | Development cluster | `docker/compose.yaml` | Three nodes of one image, network `kingres-net`, panels on `127.0.0.1:8091` to `8093`, databases on `127.0.0.1:5432` to `5434` |
 
-The current build carries `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, on PostgreSQL 18.7 and PostgreSQL 19.0. The first release, 0.1.0, is being prepared and nothing is tagged. The packages and images are not signed, there is no apt repository, no SBOM and no published image registry; checksums are in `SHA256SUMS` (not signed). No RPM, no arm64.
+The current build carries `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, on PostgreSQL 18.7 and PostgreSQL 19.0. The first release, 0.1.0, was published on 2026-11-28 (tags `kingres-0.1.0-pg18` and `kingres-0.1.0-pg19`). The packages and images are not signed, there is no apt repository, no SBOM and no published image registry; checksums are in `SHA256SUMS` (not signed). No RPM, no arm64.
 
 ## Deployment diagram
 

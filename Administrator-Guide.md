@@ -2,7 +2,7 @@
 
 This guide is for the person who sets up and runs a KingresDB cluster. It is a map: each task has a page of its own, and the pages name what is built, what is reviewed and what is still open.
 
-The first release, 0.1.0, is being prepared and nothing is tagged yet (see [[Release Notes]]). Everything here describes the code on the branch `kingres-18`. The repository has the same material as a set of guides: [quickstart, installation, operator guide, upgrade and limitations](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/README.md). Failover is new in this release: read [[High Availability]] before you plan a cluster with standbys, and test your recovery procedure on your own cluster.
+The first release, 0.1.0, was published on 2026-11-28 (see [[Release Notes]], and [[Installing and Packaging]] for where to download it). Everything here describes the code on the branch `kingres-18`. The repository has the same material as a set of guides: [quickstart, installation, operator guide, upgrade and limitations](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/README.md). Failover is new in this release: read [[High Availability]] before you plan a cluster with standbys, and test your recovery procedure on your own cluster.
 
 ## What an administrator works with
 

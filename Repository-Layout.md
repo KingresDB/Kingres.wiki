@@ -17,7 +17,7 @@ KingresDB lives in one repository. The root of the repository is the PostgreSQL 
   .github/                         CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md
   kingres/
     README.md                      Project entry point: phase table, repository map, status
-    CHANGELOG.md                   Changes by release (0.1.0 is being prepared)
+    CHANGELOG.md                   Changes by release (0.1.0 was released on 2026-11-28)
     LICENSE, COPYRIGHT, AUTHORS    The licence of KingresDB's own code (AGPL-3.0-only) and the authors
     api/                           OpenAPI contract (openapi.yaml); the REST API is defined here first
     brand/                         Brand files that the console and the documents use

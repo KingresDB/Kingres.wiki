@@ -1,6 +1,6 @@
 # Security Model
 
-This page summarises how KingresDB authenticates users and servers, what protects secrets, which checks keep a user database from taking over the privileged service role, and what the ledger does and does not guarantee. It states the design as the repository documents and the code have it; it is not a certification. The first release, 0.1.0, is being prepared; the limits are on [[Limitations and Known Issues]]. To report a vulnerability, read [SECURITY.md](https://github.com/KingresDB/Kingres/blob/kingres-18/.github/SECURITY.md).
+This page summarises how KingresDB authenticates users and servers, what protects secrets, which checks keep a user database from taking over the privileged service role, and what the ledger does and does not guarantee. It states the design as the repository documents and the code have it; it is not a certification. The first release, 0.1.0, was published on 2026-11-28; the limits are on [[Limitations and Known Issues]]. To report a vulnerability, read [SECURITY.md](https://github.com/KingresDB/Kingres/blob/kingres-18/.github/SECURITY.md).
 
 ## Accounts and roles
 

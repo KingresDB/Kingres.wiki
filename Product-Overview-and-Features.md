@@ -2,7 +2,7 @@
 
 KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding, a tamper-evident ledger, analytics extensions, a cluster control plane with a REST API, a web console, export and import of tables and databases, and a standalone verifier. It is built for PostgreSQL 18.7 (branch `kingres-18`) and PostgreSQL 19.0 (branch `kingres-19`) from one source of each extension. KingresDB is derived from PostgreSQL; it is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
-**No release has been made and nothing is tagged.** The first release, 0.1.0, is being prepared. It contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
+**The first release, 0.1.0, was published on 2026-11-28.** It contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
 
 ## What exists, by component
 

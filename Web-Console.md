@@ -2,7 +2,7 @@
 
 The web console (the "panel") is a single-page application written with Vue 3, TypeScript and Vite. It is a client of the REST API in `kingres/api/openapi.yaml` ([[REST API Reference]]) and of nothing else ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0017-vue-for-the-web-panel.md) chose Vue; the Go backend and the OpenAPI-first contract are unchanged from ADR 0016). `kingresd` embeds the production build and serves it on every node, so every server has a console ([ADR 0014](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0014-one-package-panel-on-every-node.md)). See [[Control Plane and REST API]].
 
-Status: the console is part of the first release, 0.1.0, which is being prepared. It follows the REST contract 0.34.0 (178 operations): the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
+Status: the console is part of the first release, 0.1.0, published on 2026-11-28. It follows the REST contract 0.34.0 (178 operations): the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
 
 ## Signing in and roles
 

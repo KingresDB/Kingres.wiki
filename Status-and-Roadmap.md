@@ -2,7 +2,7 @@
 
 This page is a reader's summary of the phase table in [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which is the authority, and of the roadmap in [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md). When this page and the README differ, the README is right. See [[Product Overview and Features]] for a capability view and [[Limitations and Known Issues]] for the stated limits.
 
-**No release has been made and nothing is tagged.** The first release, 0.1.0, is being prepared; its notes are on [[Release Notes]]. The project owner decided on 2026-11-15 that the first release contains every phase except phase 8 (phases 0 to 7, 2b and 9 to 13), and later added phases 14a, 14b and 14c. Every one of those phases is built. Phase 8 is future roadmap. Phase 15 is designed and comes after the first release.
+**The first release, 0.1.0, was published on 2026-11-28** (tags `kingres-0.1.0-pg18` and `kingres-0.1.0-pg19`); its notes are on [[Release Notes]]. The project owner decided on 2026-11-15 that the first release contains every phase except phase 8 (phases 0 to 7, 2b and 9 to 13), and later added phases 14a, 14b and 14c. Every one of those phases is built. Phase 8 is future roadmap. Phase 15 is designed and comes after the first release.
 
 "Done" in the README means written, tested and reviewed where the work log says so. The reviews are reports under [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews); the dated record of the work is the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md).
 
@@ -71,7 +71,7 @@ The first release carries `kingres_shard` 0.9, `kingres_ledger` 0.3, `kingres_sk
 
 - [[Product Overview and Features]]: what exists, by component and by phase.
 - [[Limitations and Known Issues]]: the stated limits, grouped by area.
-- [[Release Notes]]: the first release, 0.1.0 (being prepared).
+- [[Release Notes]]: the first release, 0.1.0 (2026-11-28).
 - [[Architecture]] and [[Enterprise Architecture]]: the design and the roadmap as a capability map.
 
 ## Where the history is
