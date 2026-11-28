@@ -17,7 +17,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | REST contract | `kingres/api/openapi.yaml`: 178 operations on 142 paths | 0.34.0 |
 | Web console | A Vue 3 single-page application served by `kingresd` on every node | follows contract 0.34.0 |
 | `kingres-verify` | Standalone verifier for ledger digests, proofs, publications, signatures and anchors; does not trust the database. Its release files are signed with the project's release key | built from the Go standard library only |
-| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (an RPM for the RHEL 9 family from the release after 0.1.0); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
+| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (an RPM for the RHEL 9 family from the release after 0.1.1); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
 
 `kingresd` starts each instance with `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'`; `kingres_columnar` and `pg_stat_statements` are left out when their library is absent. `pg_stat_statements` and `plpgsql` are installed in every database that `kingresd` creates.
 

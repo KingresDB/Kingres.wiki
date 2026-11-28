@@ -20,7 +20,7 @@ Some boundaries stay and are stated plainly:
 - There is no global snapshot across shard groups. See [[Sharding]] and [[Limitations and Known Issues]].
 - Failover is new in this release: test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
 - The anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only. See [[Ledger Anchoring]].
-- There is no automated backup and no point-in-time recovery set-up. Packages in 0.1.0 are Debian (`.deb`) and a container image, for amd64 only (an RPM for the RHEL 9 family comes with the release after 0.1.0). See [[Backup Restore and PITR]] and [[Installing and Packaging]].
+- There is no automated backup and no point-in-time recovery set-up. Packages in 0.1.0 and 0.1.1 are Debian (`.deb`) and a container image, for amd64 only (an RPM for the RHEL 9 family comes with the release after 0.1.1). See [[Backup Restore and PITR]] and [[Installing and Packaging]].
 
 The state of every phase, with links to the design documents, is on [[Status and Roadmap]].
 

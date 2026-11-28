@@ -13,7 +13,7 @@ KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was p
 | Detect tampering with history | `kingres_ledger` (hash chain and Merkle blocks), signing, publication and anchoring in `kingresd`, the standalone verifier | Phase 6 done; phase 7 done except an external signer command, publication mirrors and the anchor probe from another server, which are not in the first release |
 | Run and operate the cluster without editing files on each server | `kingresd` with a REST API and a web console on every node; PostgreSQL parameters from the console | Phases 3 and 13 done; table and database export and import (phase 14) done |
 | Analytics on large data | `kingres_sketch`, `kingres_timepart`, `kingres_columnar` | Phase 12 done |
-| Install it as one product | One package or image per PostgreSQL major | A Debian package and a container image per major, amd64 (an RPM for the RHEL 9 family from the release after 0.1.0) |
+| Install it as one product | One package or image per PostgreSQL major | A Debian package and a container image per major, amd64 (an RPM for the RHEL 9 family from the release after 0.1.1) |
 
 The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), section "Scope of the first release, and phase 8".
 
