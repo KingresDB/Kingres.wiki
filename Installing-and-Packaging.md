@@ -32,6 +32,8 @@ sha256sum -c --ignore-missing SHA256SUMS
 
 Every line must read `OK` (`--ignore-missing` skips the files of the other major). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; the `SHA256SUMS` of 0.1.0 is not signed either (later releases sign it). `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18` as the binaries, `RELEASE`, `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
 
+From the release after 0.1.0 the files are checked the same way for the product: the sums of the packages and images are named `kingres-SHA256SUMS`, list the files without a folder (so `sha256sum -c --ignore-missing kingres-SHA256SUMS` works in the download directory), and come with `kingres-SHA256SUMS.note`, a note signed with the release key; `kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note --key <key> --binary <file>` must print `VERIFIED`. `scripts/release.sh` now writes the verifier's sums under the names `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note` itself.
+
 ## Build the artifacts
 
 Requirements: an unprivileged Linux user (Ubuntu 24.04), the packages of `kingres/dev/setup-ubuntu.sh` plus `libsystemd-dev libxml2-dev liburing-dev libnuma-dev uuid-dev dpkg-dev file`, and the pinned Go and Node.js versions:
