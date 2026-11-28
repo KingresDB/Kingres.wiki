@@ -17,7 +17,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | REST contract | `kingres/api/openapi.yaml`: 178 operations on 142 paths | 0.34.0 |
 | Web console | A Vue 3 single-page application served by `kingresd` on every node | follows contract 0.34.0 |
 | `kingres-verify` | Standalone verifier for ledger digests, proofs, publications, signatures and anchors; does not trust the database. Its release files are signed with the project's release key | built from the Go standard library only |
-| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64; a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
+| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (an RPM for the RHEL 9 family from the release after 0.1.0); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
 
 `kingresd` starts each instance with `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'`; `kingres_columnar` and `pg_stat_statements` are left out when their library is absent. `pg_stat_statements` and `plpgsql` are installed in every database that `kingresd` creates.
 
@@ -78,7 +78,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 - Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
 - Phase 15 (management of third-party extensions): designed, after the first release.
 - An external signer command for the ledger, publication mirrors, the anchor probe from another server, the check `anchors` of a ledger verification, and `kingres-cli`.
-- Automated backup and point-in-time recovery set-up; packages for RPM or arm64; signed packages and an apt repository. See [[Limitations and Known Issues]].
+- Automated backup and point-in-time recovery set-up; packages for arm64; an RPM in 0.1.0 (it comes with the release after it); signatures of the packages themselves and an apt or dnf repository. See [[Limitations and Known Issues]].
 
 ## Sources
 

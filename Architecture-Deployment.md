@@ -10,6 +10,7 @@ All artifacts are made by one build recipe from a clean snapshot of a product br
 |---|---|---|
 | Staged tree | `/opt/kingres` | Server of the built major, client programs, all contrib modules, the five extensions, `kingresd`, `kingres-watchdog`, `kingres-verify`, `share/BUILD-INFO` |
 | Debian package | `kingres_<version>+pg18-<revision>_amd64.deb` or `kingres_<version>+pg19-<revision>_amd64.deb` | One package name, the major in the version; only one can be installed on a system. The `preinst` script refuses to install the other major over an installed one or over a data directory of the other major |
+| RPM package (from the release after 0.1.0; 0.1.0 has none) | `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` or `kingres-pg19-<version>-<revision>.el9.x86_64.rpm` | For the RHEL 9 family, tested on AlmaLinux 9 only. The major is in the package name and the two conflict. See [[Installing and Packaging]] |
 | Container image | `kingres:<version>-pg18` or `kingres:<version>-pg19` | Minimal Ubuntu 24.04, non-root user `kingres` (uid and gid 10001), `tini` then an entry point that starts `kingresd`, starts uninitialized. `kingres:<version>` without a suffix is not produced |
 | Development cluster | `docker/compose.yaml` | Three nodes of one image, network `kingres-net`, panels on `127.0.0.1:8091` to `8093`, databases on `127.0.0.1:5432` to `5434` |
 

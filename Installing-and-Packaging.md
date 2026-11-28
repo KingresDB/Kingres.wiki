@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The first release, 0.1.0, was published on 2026-11-28 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
+The first release, 0.1.0, was published on 2026-11-28 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 has no RPM.** From the release after 0.1.0 there is also an RPM per major for the RHEL 9 family (amd64), `kingres-pg18` and `kingres-pg19`, built and tested on AlmaLinux 9 only.
 
 ## What the package contains
 
@@ -30,7 +30,7 @@ Download the files of one release into an empty directory, put the package and t
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Every line must read `OK` (`--ignore-missing` skips the files of the other major). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; the `SHA256SUMS` of 0.1.0 is not signed either (later releases sign it). `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18` as the binaries, `RELEASE`, `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
+Every line must read `OK` (`--ignore-missing` skips the files of the other major). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; the `SHA256SUMS` of 0.1.0 is not signed either (later releases sign it). From the release after 0.1.0 the checksums are signed: `kingres-SHA256SUMS` (the plain names of the files of both majors) and the signed note `kingres-SHA256SUMS.note`, checked with `kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note --key <release key> --binary <file>`; the packages and images themselves stay unsigned. `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18` as the binaries, `RELEASE`, `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
 
 From the release after 0.1.0 the files are checked the same way for the product: the sums of the packages and images are named `kingres-SHA256SUMS`, list the files without a folder (so `sha256sum -c --ignore-missing kingres-SHA256SUMS` works in the download directory), and come with `kingres-SHA256SUMS.note`, a note signed with the release key; `kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note --key <key> --binary <file>` must print `VERIFIED`. `scripts/release.sh` now writes the verifier's sums under the names `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note` itself.
 
@@ -124,9 +124,25 @@ Use TCP. Logins from other addresses need access rules, set in the panel's netwo
 
 Between the servers of a cluster open the internal API port and the PostgreSQL port. See [[Configuration]] and [[Cluster Setup]].
 
+### RPM package (RHEL 9 family, from the release after 0.1.0)
+
+**0.1.0 has no RPM.** From the release after 0.1.0 there is one RPM per major: `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` and `kingres-pg19-<version>-<revision>.el9.x86_64.rpm`, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin`, the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. It is built in Docker on AlmaLinux 9 (the image is pinned by digest) from a clean snapshot of a commit, and tested on AlmaLinux 9 only; Rocky Linux 9 and RHEL 9 are binary compatible but were not run, and RHEL 8 and 10 are not supported. SELinux was analysed with `sesearch` against the policy of the distribution, and that analysis finds no policy module needed; the service was **not** run with SELinux enforcing (the test kernel has none).
+
+```
+sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm
+```
+
+- **One major per machine.** The package name carries the major and the two conflict, so `dnf` refuses one over the other before it changes anything; the package also refuses a data directory of the other major that stays after a removal.
+- **Upgrade**: `sudo dnf install ./kingres-pg18-<new>.rpm`. A settings file you changed is kept; a changed default is written next to it as `*.rpmnew`. An upgrade restarts a running service but does not start one that was stopped on purpose (the same holds for the Debian package from the release after 0.1.0).
+- **Remove**: `sudo dnf remove kingres-pg18` stops the node and removes the programs; data, user and group stay, and a settings file you changed stays as `*.rpmsave`. RPM has no purge: to delete everything, remove `/var/lib/kingres`, `/etc/kingres` and the user by hand, after a backup.
+- **Firewall**: the package opens no port; open 8091 (console), 8092 (server-to-server API) and 5432 (database) where other machines must reach them.
+- **Checking**: the RPM is listed in the signed `kingres-SHA256SUMS` (see "Download a release"). There is no RPM signature, no source RPM and no dnf repository. For one state of the builder the build is reproducible (`check-reproducible.sh`).
+
+The details are in [kingres/packaging/rpm/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/rpm/README.md) and in the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
+
 ## Upgrade, remove, purge
 
-- **Upgrade**: `apt install ./kingres_<new>.deb`. Settings you changed are kept; the service restarts, which restarts the database; data in `/var/lib/kingres` is untouched. Update the extensions yourself ([[Upgrades]]). On a rolling upgrade of a cluster with standbys, upgrade the standbys first (a primary that begins to write columnar WAL under a new preload list would otherwise be ahead of a standby that cannot replay it).
+- **Upgrade**: `apt install ./kingres_<new>.deb` (from the release after 0.1.0 an upgrade does not start a service that was stopped on purpose). Settings you changed are kept; the service restarts, which restarts the database; data in `/var/lib/kingres` is untouched. Update the extensions yourself ([[Upgrades]]). On a rolling upgrade of a cluster with standbys, upgrade the standbys first (a primary that begins to write columnar WAL under a new preload list would otherwise be ahead of a standby that cannot replay it).
 - **Remove** (`apt remove kingres`): the service and the database are stopped cleanly, the program files go; data, settings and the `kingres` user stay.
 - **Purge** (`apt purge kingres`): also deletes `/var/lib/kingres` (every database of this node, the certificates, the audit log), `/etc/kingres`, the user and the group. Take a backup first ([[Backup Restore and PITR]]).
 - The package of the other major is refused by `preinst`; the way to the other major is a purge (after a logical backup) or another machine.
@@ -146,7 +162,7 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM, arm64 or Windows; no package signing or apt repository; no image registry (the image is a `docker save` archive on the release page); no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM in 0.1.0 (from the release after it an RPM for the RHEL 9 family, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no image registry (the image is a `docker save` archive on the release page); no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 

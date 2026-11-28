@@ -86,8 +86,8 @@ This page collects what KingresDB does not do and what it does differently from 
 
 ## Packaging and distribution
 
-- Debian package and container image, amd64, Ubuntu 24.04 only. No RPM, no arm64, no Windows server. No `-dbgsym` package, no `kingres-dev` package.
-- The packages and images are not signed, there is no apt repository, no SBOM and no published image registry. Checksums are in `SHA256SUMS`, not signed.
+- Debian package and container image, amd64, Ubuntu 24.04 only in 0.1.0: **0.1.0 has no RPM**. From the release after 0.1.0 there is also an RPM per major for the RHEL 9 family, amd64; it was built and tested on AlmaLinux 9 only (not Rocky Linux 9 or RHEL 9, not RHEL 8 or 10) and not with SELinux enforcing: the test kernel has no SELinux, so "no policy module is needed" comes from an analysis of the policy of the distribution with `sesearch`, not from a run. No arm64, no Windows server. No `-dbgsym` package, no `kingres-dev` package.
+- The packages and images are not signed, there is no apt or dnf repository, no RPM signature or source RPM, no SBOM and no published image registry. The `SHA256SUMS` of 0.1.0 is not signed; from the next release the checksums (`kingres-SHA256SUMS`) are signed with the release key.
 - No Patroni, no etcd and no bundled metrics store (by design: [ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md), [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)).
 - No automated backup, no point-in-time recovery archive configuration, and no backup of the certificate authority key.
 - The compose cluster is for development; its test does not exercise removing a server, failover, switchover or rebalance.

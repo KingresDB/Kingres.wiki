@@ -52,7 +52,7 @@ KingresDB is a thin fork of PostgreSQL 18.7 and 19.0 with sharding, a tamper-evi
 ## Known limitations of 0.1.0
 
 - No global snapshot across shard groups and no multi-node ledger (phase 8, in design, not built).
-- No move of a cluster between PostgreSQL majors; no signed packages, no apt repository.
+- No move of a cluster between PostgreSQL majors; no signed packages, no apt repository; the product checksums are not signed (later releases sign them).
 - Not in the first release: an external signer command for the ledger, publication mirrors, and the anchor probe from another server.
 - The Extensions tab shows whether each extension is preloaded; the install state of an extension in a database is not shown in the console.
 - Export and import of a database carry no roles, grants, functions, triggers, policies or large objects; a ledger table restarts its chain.
@@ -62,7 +62,7 @@ KingresDB is a thin fork of PostgreSQL 18.7 and 19.0 with sharding, a tamper-evi
 - `kingres_columnar` tables are append-only (no `UPDATE` or `DELETE`), and `CREATE INDEX CONCURRENTLY` and `REINDEX CONCURRENTLY` on them are refused.
 - The check `anchors` of a ledger verification and a scheduled audit of the publication are not built (the check answers 422 `unsupported_operation`).
 - No automated backup and no point-in-time recovery configuration.
-- Packages are Debian (`.deb`) and a container image for amd64 only: no `.rpm`, no arm64.
+- Packages are Debian (`.deb`) and a container image for amd64 only: no `.rpm` (an RPM for the RHEL 9 family comes with the release after 0.1.0), no arm64.
 
 The full list is on [[Limitations and Known Issues]].
 
