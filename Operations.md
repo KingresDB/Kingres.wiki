@@ -34,7 +34,7 @@ One package, `kingres`, installs the server of the built major, the clients (pre
 
 ## What is not provided
 
-No Patroni, etcd or bundled metrics store (by decision); no automated backup and no point-in-time-recovery configuration; no major-version upgrade path and no rollback; no signature on the packages themselves and no apt or dnf repository (the checksums are signed since 0.1.1); `kingres-cli` is planned and not built. Rotation of the cluster certificate authority is not built. Packages in 0.1.0 and 0.1.1 are `.deb` and a container image (amd64, Ubuntu 24.04); 0.1.0 and 0.1.1 have no RPM, and from the release after 0.1.1 there is an RPM for the RHEL 9 family ([[Installing and Packaging]]); there is no arm64.
+No Patroni, etcd or bundled metrics store (by decision); no automated backup and no point-in-time-recovery configuration; no major-version upgrade path and no rollback; no signature on the packages themselves and no apt or dnf repository (the checksums are signed since 0.1.1); `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]), not in 0.1.0 or 0.1.1. Rotation of the cluster certificate authority is not built. Packages in 0.1.0 and 0.1.1 are `.deb` and a container image (amd64, Ubuntu 24.04); 0.1.0 and 0.1.1 have no RPM, and from the release after 0.1.1 there is an RPM for the RHEL 9 family ([[Installing and Packaging]]); there is no arm64.
 
 ## Sources
 
