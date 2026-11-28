@@ -43,7 +43,7 @@ flowchart TB
 
 - A network time source: the control plane measures and reports the clock difference between servers but does not set the system clock ([architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phase 13").
 - External key custody: the ledger signing key lives in a file of `kingresd`. An external signer is named in the design as an option and is not described as built here ([ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 3.2.3).
-- A global consensus layer: a multi-node ledger with consensus and a global snapshot are phase 8, future roadmap.
+- A global consensus layer: a multi-node ledger with consensus (witnesses and a notary of checkpoints) and atomic visibility of distributed transactions are phase 8, in design since 2026-11-28 and not built; neither is a global snapshot.
 
 The inner structure is on [[Architecture Containers]].
 

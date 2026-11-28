@@ -6,15 +6,15 @@ This page collects what KingresDB does not do and what it does differently from 
 
 ## Read first
 
-- Distributed transactions have **no global snapshot** (phase 8, future roadmap). See [[Sharding]].
+- Distributed transactions have **no global snapshot** (phase 8, in design and not built). See [[Sharding]].
 - **Failover is new in this release.** Test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
 - Anchoring to RFC 3161 authorities and to OpenTimestamps was **tested against local fakes only**. See [[Ledger Anchoring]].
 - There is **no automated backup and no point-in-time recovery** set-up. See [[Backup Restore and PITR]].
 
 ## Consistency
 
-- **No global snapshot.** A statement that spans shard groups reads each group at its own snapshot. Two-phase commit makes a transaction commit on all nodes or on none, but each node commits at its own moment, so a reader can see a transaction's effects on one group before it sees them on another. In `READ COMMITTED` every scan node of one statement has its own snapshot, so one statement that scans two distributed tables can see the same node in two states. A read that must see one state of several tables should join them on the distribution key (a join of colocated tables is routed to one group). `SERIALIZABLE` is serializable per node only. A global snapshot is phase 8, the future roadmap.
-- **One ledger chain per shard group**, with the aggregate digest of phase 7 over the chains. There is no multi-node ledger with consensus (also phase 8).
+- **No global snapshot.** A statement that spans shard groups reads each group at its own snapshot. Two-phase commit makes a transaction commit on all nodes or on none, but each node commits at its own moment, so a reader can see a transaction's effects on one group before it sees them on another. In `READ COMMITTED` every scan node of one statement has its own snapshot, so one statement that scans two distributed tables can see the same node in two states. A read that must see one state of several tables should join them on the distribution key (a join of colocated tables is routed to one group). `SERIALIZABLE` is serializable per node only. Atomic visibility of distributed transactions for covered read-only statements is phase 8, in design and not built; it would not be a global snapshot.
+- **One ledger chain per shard group**, with the aggregate digest of phase 7 over the chains. There is no multi-node ledger with consensus (also phase 8, in design: witnesses and a BFT notary of checkpoints; not built).
 - **The distributed scan is slow for large tables by design: it moves rows.** It is the fallback that answers every statement correctly ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). Pushdown, partial aggregation, sorted streams and colocated joins are faster paths used when their conditions hold; `EXPLAIN (VERBOSE)` says why a statement was not pushed. See [[Sharding Query Pushdown]].
 
 ## Cluster-wide limits

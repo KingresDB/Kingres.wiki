@@ -6,7 +6,7 @@ The data model of the ledger has two layers: the tables of the extension `kingre
 
 A table under ledger control produces **entries**: one per inserted row version, and for an updatable table one more per removed version. The entries of one transaction form a Merkle tree; the transactions of one block form a second tree; blocks are linked by hash into a **chain**. The chain identity is a random 32-byte `chain_id` written once when the extension is created. A **digest** names the head of the chain. `kingresd` turns the chain into a **transparency log** (an RFC 6962 tree published as tiles) and signs **checkpoints** of it; an **aggregate log** covers the chains of all shard groups of a database.
 
-Tables, entries and blocks have no `UPDATE`, `DELETE` or `TRUNCATE`; the extension's code is the only writer (the guard, see [[Ledger]]). A ledger table cannot be distributed: `create_distributed_table` and `create_reference_table` refuse it (SQLSTATE `KS016`), because the multi-node ledger is future roadmap ([[Status and Roadmap]]); each shard group keeps a chain of its own.
+Tables, entries and blocks have no `UPDATE`, `DELETE` or `TRUNCATE`; the extension's code is the only writer (the guard, see [[Ledger]]). A ledger table cannot be distributed: `create_distributed_table` and `create_reference_table` refuse it (SQLSTATE `KS016`), because the multi-node ledger is phase 8, in design and not built ([[Status and Roadmap]]); each shard group keeps a chain of its own.
 
 ## Tables of the extension
 

@@ -2,7 +2,7 @@
 
 KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding, a tamper-evident ledger, analytics extensions, a cluster control plane with a REST API, a web console, export and import of tables and databases, and a standalone verifier. It is built for PostgreSQL 18.7 (branch `kingres-18`) and PostgreSQL 19.0 (branch `kingres-19`) from one source of each extension. KingresDB is derived from PostgreSQL; it is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
-**The first release, 0.1.0, was published on 2026-11-28.** It contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
+**The first release, 0.1.0, was published on 2026-11-28.** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (designed, after the first release). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
 
 ## What exists, by component
 
@@ -40,7 +40,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | 12 | Real-time analytics | Done |
 | 13 | Configuration from the console | Done |
 | 14a, 14b, 14c | Export and import of a table (CSV) and of a database (one archive) | Done |
-| 8 | Global snapshot and a multi-node ledger with consensus | Future roadmap, not in the first release |
+| 8 | Atomic visibility of distributed transactions and a multi-node ledger | In design since 2026-11-28; not built, not in 0.1.0 |
 | 15 | Management of third-party extensions | Designed, after the first release |
 
 ## Features in more detail
@@ -75,7 +75,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 
 ## What is not built
 
-- Phase 8 (global snapshot, consensus between ledger nodes): future roadmap.
+- Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
 - Phase 15 (management of third-party extensions): designed, after the first release.
 - An external signer command for the ledger, publication mirrors, the anchor probe from another server, the check `anchors` of a ledger verification, and `kingres-cli`.
 - Automated backup and point-in-time recovery set-up; packages for RPM or arm64; signed packages and an apt repository. See [[Limitations and Known Issues]].

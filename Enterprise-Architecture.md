@@ -69,7 +69,7 @@ flowchart TB
 | Ledger tables, digests, proofs, verifier | 6 | `kingres_ledger` 0.3, `kingres-verify` | Done |
 | Signing, publication, aggregate digest, client signatures, anchoring | 7 | `kingres_ledger` 0.3, `kingresd`, verifier | Done, except an external signer command, publication mirrors and the anchor probe from another server (not in the first release) |
 | Query pushdown, row router, colocated joins | 2b | `kingres_shard` | Done |
-| Global snapshot and multi-node ledger with consensus | 8 | n/a | **Future roadmap**; not part of the first release |
+| Atomic visibility of distributed transactions; multi-node ledger (witnesses, BFT notary) | 8 | n/a | **In design since 2026-11-28**; not built, not part of the first release |
 | Table lifecycle: distribute existing tables, undistribute, alter, distribute with related tables | 9 | `kingres_shard` 0.9, `kingresd` | Done |
 | Elasticity: split a bucket, weights, strategy by disk size, drain a server (with the map group hand-over), automatic mode | 10 | `kingres_shard`, `kingresd` | Done |
 | Distributed schemas | 11 | `kingres_shard`, `kingresd` | Done |

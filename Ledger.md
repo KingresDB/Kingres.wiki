@@ -22,7 +22,7 @@ Enabling is permanent, and so is the mode. There is no function that switches it
 
 Limits of this version: ordinary permanent heap tables in a user schema only (a table with the access method `columnar` is refused with `0A000`), no generated columns, no partitioned or inheriting tables, no rules, no temporary or unlogged tables, and `TRUNCATE` is rejected in both modes. There is no conversion between the two modes for an existing table.
 
-**In a cluster.** There is one chain per shard group, and an aggregate digest over the chains (phase 7). A ledger table cannot be distributed or made a reference table: `create_distributed_table` and `create_reference_table` refuse it with SQLSTATE `KS016`, and `check_cluster` reports one that the catalog distributes. A distributed schema that holds a ledger table is pinned to its shard group and cannot move ([[Sharding]]). A multi-node ledger with consensus is not built (phase 8, the future roadmap).
+**In a cluster.** There is one chain per shard group, and an aggregate digest over the chains (phase 7). A ledger table cannot be distributed or made a reference table: `create_distributed_table` and `create_reference_table` refuse it with SQLSTATE `KS016`, and `check_cluster` reports one that the catalog distributes. A distributed schema that holds a ledger table is pinned to its shard group and cannot move ([[Sharding]]). A multi-node ledger with consensus is not built (phase 8, in design, not built).
 
 ## Using it
 

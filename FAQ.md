@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-Yes, the first release, 0.1.0, was published on 2026-11-28, with one release for PostgreSQL 18 ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18)) and one for PostgreSQL 19 ([kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)). It contains every phase of the roadmap except phase 8 (future roadmap) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
+Yes, the first release, 0.1.0, was published on 2026-11-28, with one release for PostgreSQL 18 ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18)) and one for PostgreSQL 19 ([kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -30,7 +30,7 @@ By hash into a fixed number of buckets per colocation group (default 128, set wi
 
 ## Is a cross-shard read consistent?
 
-A statement that spans shard groups reads each group at its own snapshot; there is no global snapshot (phase 8, future roadmap). A transaction that touches one shard group is fully correct. Distributed writes use two-phase commit.
+A statement that spans shard groups reads each group at its own snapshot; there is no global snapshot (phase 8, in design, not built). A transaction that touches one shard group is fully correct. Distributed writes use two-phase commit.
 
 ## Do all queries work on distributed tables?
 

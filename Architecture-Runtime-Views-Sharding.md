@@ -45,7 +45,7 @@ What decides the branch, from the extension README and [[Sharding Query Pushdown
 - **Stale map.** Before a cursor is opened and again after, the scan asks every node for the hash of the placement of its colocation group and for the identity of its partitions. A difference raises `KS001`; the origin reloads the catalog from the map group and retries once when no earlier statement of the transaction ran on that node. Otherwise the client repeats the statement.
 - **Trust in a fragment.** A group parses the fragment again and checks it against its own rules; a forged text or a marker the statement does not fit is refused with `0A000`; a stale placement or a different extension version is `KS001`. A fragment runs with the rights of the session role, never of the node.
 
-Known limits that the flow cannot remove: no global snapshot, so each group reads at its own snapshot and a cross-group read can see a partially committed distributed transaction ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md); the global snapshot is phase 8, future roadmap).
+Known limits that the flow cannot remove: no global snapshot, so each group reads at its own snapshot and a cross-group read can see a partially committed distributed transaction ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md); atomic visibility of covered read-only statements is phase 8, in design and not built).
 
 ## 2. A distributed write with two-phase commit
 

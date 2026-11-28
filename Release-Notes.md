@@ -51,7 +51,7 @@ KingresDB is a thin fork of PostgreSQL 18.7 and 19.0 with sharding, a tamper-evi
 
 ## Known limitations of 0.1.0
 
-- No global snapshot across shard groups and no multi-node ledger (phase 8, future roadmap).
+- No global snapshot across shard groups and no multi-node ledger (phase 8, in design, not built).
 - No move of a cluster between PostgreSQL majors; no signed packages, no apt repository.
 - Not in the first release: an external signer command for the ledger, publication mirrors, and the anchor probe from another server.
 - The Extensions tab shows whether each extension is preloaded; the install state of an extension in a database is not shown in the console.

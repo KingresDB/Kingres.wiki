@@ -32,7 +32,7 @@ flowchart LR
 
 **Writes.** A write to a distributed table can be sent to any node. The node routes each row by the hash of the distribution column (bucket = hash modulo the bucket count of the colocation group) to the shard group that owns the bucket. A statement that touches several groups commits with two-phase commit (`PREPARE TRANSACTION` on each participant, a durable commit decision on the origin, then `COMMIT PREPARED`). Reference tables are written on every node. See [[Architecture Runtime Views Sharding]] and [[Sharding]].
 
-**Reads.** A read is answered by the row-moving scan, which stays as the fallback for every query shape, or by a faster path (pushdown) that sends the statement or a partial aggregate to the groups. Each group is read at its own snapshot; there is no global snapshot (phase 8, future roadmap). See [[Sharding Query Pushdown]].
+**Reads.** A read is answered by the row-moving scan, which stays as the fallback for every query shape, or by a faster path (pushdown) that sends the statement or a partial aggregate to the groups. Each group is read at its own snapshot; there is no global snapshot (phase 8 is in design, not built). See [[Sharding Query Pushdown]].
 
 **Replication.** A shard group is a primary and optional standbys on streaming physical replication, created by `kingresd` with `pg_basebackup`. A synchronous standby makes the outcome of a distributed transaction atomic across a failover. Catalog changes are made on the map group primary and pushed to the other nodes (`sync_catalog`), carrying a term so that a node refuses a push of an older term. See [[High Availability]].
 

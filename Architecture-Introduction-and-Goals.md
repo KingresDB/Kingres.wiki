@@ -4,7 +4,7 @@ Chapter 1 of the arc42 structure ([[Architecture]]). It states what the system i
 
 ## Requirements overview
 
-KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was published on 2026-11-28; it contains every phase of the roadmap except phase 8 (decided 2026-11-15), and every one of them is built. Phase 15 (third-party extension management) is designed and comes after 0.1.0. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
+KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was published on 2026-11-28; it contains every phase of the roadmap except phase 8 (decided 2026-11-15; in design since 2026-11-28, not built), and every one of them is built. Phase 15 (third-party extension management) is designed and comes after 0.1.0. The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
 
 | Requirement | Realised by | State |
 |---|---|---|
@@ -15,7 +15,7 @@ KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was p
 | Analytics on large data | `kingres_sketch`, `kingres_timepart`, `kingres_columnar` | Phase 12 done |
 | Install it as one product | One package or image per PostgreSQL major | A Debian package and a container image per major, amd64 |
 
-The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), section "Scope of the first release, and the future roadmap".
+The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), section "Scope of the first release, and phase 8".
 
 ## Quality goals
 

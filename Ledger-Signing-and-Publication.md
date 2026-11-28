@@ -73,7 +73,7 @@ What is not built or not proven, matching the changelog and the limitations of t
 
 - The check `anchors` of a ledger verification and a scheduled audit of the publication are not built.
 - RFC 3161 and OpenTimestamps anchoring were tested against local fakes only ([[Ledger Anchoring]]).
-- No multi-node ledger with consensus and no global snapshot (phase 8, the future roadmap): there is one chain per shard group, and the aggregate digest commits to the head of every chain.
+- No multi-node ledger with consensus and no global snapshot (phase 8, in design, not built): there is one chain per shard group, and the aggregate digest commits to the head of every chain.
 - When every copy of the record of what was published is lost, only a mirror or an auditor shows a restore of the system database.
 - A database can be dropped with its ledger by every role that has the privileges of its owner; publication and anchoring are what make it visible.
 - The signing key's passphrase and the private keys must be backed up by you, apart from each other.

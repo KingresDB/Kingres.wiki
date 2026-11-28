@@ -6,8 +6,8 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 
 | # | Area | Limit or risk | Source |
 |---|---|---|---|
-| R1 | Consistency | No global snapshot: a statement that spans shard groups reads each group at its own snapshot, so a reader can see a transaction's effects on one group before another; `SERIALIZABLE` is per node only. A global snapshot is phase 8, the future roadmap | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md), limitations.md |
-| R2 | Ledger | One ledger chain per shard group with the aggregate digest of phase 7; no multi-node ledger with consensus (phase 8) | limitations.md |
+| R1 | Consistency | No global snapshot: a statement that spans shard groups reads each group at its own snapshot, so a reader can see a transaction's effects on one group before another; `SERIALIZABLE` is per node only. Atomic visibility of distributed transactions is phase 8, in design and not built (it is not a global snapshot) | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md), limitations.md |
+| R2 | Ledger | One ledger chain per shard group with the aggregate digest of phase 7; no multi-node ledger with consensus (phase 8, in design, not built) | limitations.md |
 | R3 | High availability | Failover is new in this release: test your recovery procedure on your own cluster. Automatic failover is off by default. Two failures at once, and a failure during a rebalance, are not tested on a cluster. A cluster of one server has no failover. A failover cannot restore data that no standby had; a real request must accept that explicitly | limitations.md, changelog |
 | R4 | Map group failover | A hard failover or a planned switchover of the map group whose candidate then dies cannot be released through REST when the map group has only one standby (every REST call answers 503). The way out is the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss` on the server of the old leader. The declaration `lostServerId` needs a second standby, a session with a SCRAM password and a current cache of the administrators' keys (`admin-keys-max-age`, 72 hours by default) | limitations.md, [ADR 0026](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md) |
 | R5 | Certificate authority key | The escrow of the CA key is off until an administrator switches it on; a server that holds a copy can become the authority. Without it the new leader after a map group failover raises `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from a backup. There is no automated backup of the key | limitations.md, operator guide |
@@ -32,7 +32,7 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 
 | Risk | Source | Mitigation named in the sources |
 |---|---|---|
-| No global snapshot: a cross-group read can see a partially committed distributed transaction | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md) | Documented; single-group transactions are fully correct; a test documents the anomaly; phase 8 (future roadmap) |
+| No global snapshot: a cross-group read can see a partially committed distributed transaction | [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md) | Documented; single-group transactions are fully correct; a test documents the anomaly; phase 8 (in design, not built) |
 | Map group as single point of failure and DDL bottleneck | architecture.md risks | Synchronous standby, map copied to every node, failover and switchover of the map group |
 | A server that takes over a failed neighbour runs two primaries and carries the load of both | architecture.md risks | Capacity headroom; "restore preferred primaries"; alerts |
 | The ledger detects but does not prevent | `kingres_ledger` README, architecture.md | External anchoring, publication; `ledger_status` lists roles that can drop a database |
@@ -49,7 +49,7 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 
 - **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
 - **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
-- **Phase 8**, a global snapshot and a multi-node ledger with consensus, is taken up after the first release only if a concrete use case asks for it.
+- **Phase 8** (atomic visibility of distributed transactions, and a multi-node ledger with witnesses and a BFT notary of checkpoints) is in design since 2026-11-28 and not built; no core patch of PostgreSQL is made (ADR 0032), it is off by default once built, and the limits above hold until it is released.
 - The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.
 
 ## 5. Technical debt

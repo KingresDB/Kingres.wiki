@@ -58,7 +58,7 @@ The planner hook looks at every statement. With no distributed tables, or a clus
 ## Guarantees and limits of transactions
 
 - **Atomic commit across nodes.** A transaction that writes on two or more nodes commits with two-phase commit: remote writers are prepared, the decision is written to `kingres.dtx_log`, and then the remote ones are committed. A crash is resolved by `kingres.recover_prepared_transactions()` and the recovery background worker. Every node needs `max_prepared_transactions` greater than zero.
-- **No global snapshot.** Each node commits at its own moment, and a reader can see a distributed transaction on one group before another. In `READ COMMITTED` a statement that scans two distributed tables can see the same node in two states. Every row read is committed. `SERIALIZABLE` is serializable per node only. This is [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md): a global snapshot is considered only in phase 8, the future roadmap. A join of colocated tables on the key is routed to one group when one state of several tables is needed.
+- **No global snapshot.** Each node commits at its own moment, and a reader can see a distributed transaction on one group before another. In `READ COMMITTED` a statement that scans two distributed tables can see the same node in two states. Every row read is committed. `SERIALIZABLE` is serializable per node only. This is [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md): phase 8 (in design, not built) designs atomic visibility for covered read-only statements, which is not a global snapshot. A join of colocated tables on the key is routed to one group when one state of several tables is needed.
 - **Distributed deadlocks** are detected by the recovery worker of the map group primary and the youngest transaction is cancelled with SQLSTATE `40P01`. Waits that are not lock waits are not seen; set `lock_timeout` for them.
 - **Sequences are per node.** A serial or identity column hands out numbers from the sequence of the node that runs the statement.
 - A foreign key to a reference table is supported (README of the extension, "Foreign keys that point at a reference table"); other foreign keys are subject to the rules in that README.
@@ -194,7 +194,7 @@ Built, in `kingres_shard` 0.9 (see [[Status and Roadmap]] for the state of every
 - Phase 9 (table lifecycle): [[Sharding Table Lifecycle]].
 - Phase 11 (distributed schemas) and the sharding part of phase 12 (repartitioned joins, `MERGE`, columnar and time-partitioned distributed tables, approximate `count(DISTINCT)`): [[Sharding Query Pushdown]] and [[Analytics Extensions]].
 
-Not built: a global snapshot across shard groups (phase 8, the future roadmap). The limits that still hold are on [[Limitations and Known Issues]].
+Not built: a global snapshot across shard groups (phase 8, in design, not built). The limits that still hold are on [[Limitations and Known Issues]].
 
 ## Sources
 

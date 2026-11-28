@@ -82,7 +82,7 @@ The README lists these differences from a single node that pushdown makes visibl
 
 ## Status
 
-Phase 2b (all thirteen steps) is built, and so are the repartitioned join, `MERGE` and the approximate `count(DISTINCT)` of phase 12, all in `kingres_shard` 0.9. The complete scan stays the fallback for every statement ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). A global snapshot is not built (phase 8, the future roadmap). See [[Status and Roadmap]] and [[Limitations and Known Issues]].
+Phase 2b (all thirteen steps) is built, and so are the repartitioned join, `MERGE` and the approximate `count(DISTINCT)` of phase 12, all in `kingres_shard` 0.9. The complete scan stays the fallback for every statement ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). A global snapshot is not built (phase 8, in design, not built). See [[Status and Roadmap]] and [[Limitations and Known Issues]].
 
 ## Sources
 

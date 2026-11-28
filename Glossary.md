@@ -74,7 +74,7 @@
 
 **Origin prefix.** The name prefix under which a cluster's logs and signed notes are published; part of the trust file. It cannot change once a checkpoint exists.
 
-**Phase.** A unit of the roadmap, numbered 0 to 15 (with 2b and the parts 14a, 14b and 14c). Phase 8 is future roadmap and phase 15 comes after the first release. See [[Status and Roadmap]].
+**Phase.** A unit of the roadmap, numbered 0 to 15 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built) and phase 15 comes after the first release. See [[Status and Roadmap]].
 
 **Problem code.** The stable machine-readable `code` of an error of the REST API (RFC 9457 `application/problem+json`). See [[Troubleshooting]].
 
