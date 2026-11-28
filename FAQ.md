@@ -88,6 +88,10 @@ Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows 
 
 Yes: `docker pull kingres/kingres:0.1.1-pg18` (or `0.1.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.1.1; there is no tag without the major. Use 0.1.1, not 0.1.0. See [[Installing and Packaging]].
 
+## Does it run on Fedora, RHEL, AlmaLinux or Rocky Linux?
+
+From 0.2.0 there are RPMs for the RHEL 9 and 10 families (el9, el10) and Fedora 44 and 45, one file per system and PostgreSQL major, for amd64 ([[Installing and Packaging]]). They are tested on AlmaLinux 9, AlmaLinux 10 and Fedora 44 and 45; Rocky Linux and RHEL themselves are not tested (they are binary compatible with AlmaLinux of the same major), and SELinux in enforcing mode was analysed but not run. 0.1.0 and 0.1.1 have only the Debian package (Ubuntu 24.04) and the container image.
+
 ## Which ports does it use?
 
 `8091` for the REST API and console (loopback by default), `8092` for the internal server-to-server API (by convention one above `listen`, off until set), `5432` for the database. Open the internal API port and the database port between the servers. See [[Installing and Packaging]].

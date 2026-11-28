@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The current release is 0.1.1 (2026-11-28), a patch release of the first release, 0.1.0 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.** From the release after 0.1.1 there is also an RPM per major for the RHEL 9 family (amd64), `kingres-pg18` and `kingres-pg19`, built and tested on AlmaLinux 9 only.
+The current release is 0.1.1 (2026-11-28), a patch release of the first release, 0.1.0 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.** From 0.2.0 there are also RPMs per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45.
 
 ## What the package contains
 
@@ -166,16 +166,25 @@ Use TCP. Logins from other addresses need access rules, set in the panel's netwo
 
 Between the servers of a cluster open the internal API port and the PostgreSQL port. See [[Configuration]] and [[Cluster Setup]].
 
-### RPM package (RHEL 9 family, from the release after 0.1.1)
+### RPM package (RHEL 9 and 10 families, Fedora; from 0.2.0)
 
-**0.1.0 and 0.1.1 have no RPM.** From the release after 0.1.1 there is one RPM per major: `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` and `kingres-pg19-<version>-<revision>.el9.x86_64.rpm`, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin`, the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. It is built in Docker on AlmaLinux 9 (the image is pinned by digest) from a clean snapshot of a commit, and tested on AlmaLinux 9 only; Rocky Linux 9 and RHEL 9 are binary compatible but were not run, and RHEL 8 and 10 are not supported. SELinux was analysed with `sesearch` against the policy of the distribution, and that analysis finds no policy module needed; the service was **not** run with SELinux enforcing (the test kernel has none).
+**0.1.0 and 0.1.1 have no RPM.** From 0.2.0 (the release after 0.1.1) there is one RPM per PostgreSQL major and per system, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin` (`kingres-cli` and its man page included), the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. Each file is built in Docker in a container of its own system from a clean snapshot of a commit (the base images are pinned by digest), so take the file whose dist tag is yours (`cat /etc/os-release`); the file of another system is neither built nor tested for yours:
+
+| Your system | File (PostgreSQL 18; `kingres-pg19-...` for 19) |
+|---|---|
+| RHEL 9, AlmaLinux 9, Rocky Linux 9 | `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` |
+| RHEL 10, AlmaLinux 10, Rocky Linux 10 | `kingres-pg18-<version>-<revision>.el10.x86_64.rpm` |
+| Fedora 44 | `kingres-pg18-<version>-<revision>.fc44.x86_64.rpm` |
+| Fedora 45 | `kingres-pg18-<version>-<revision>.fc45.x86_64.rpm` |
+
+The packages are tested on AlmaLinux 9, AlmaLinux 10.3, Fedora 44 and Fedora 45. Rocky Linux and RHEL themselves were not run (AlmaLinux of the same major is binary compatible); Fedora 43 and earlier, RHEL 8 and CentOS Stream are not built. SELinux was analysed with `sesearch` against the policy of each system and no policy module is needed by that analysis; the service was **not** run with SELinux enforcing (the test kernel has none). A release does not drop a target silently: the release script reads the targets from `packaging/rpm/targets.txt` and refuses a release in which a target of the list is missing on either product branch.
 
 ```
-sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm
+sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm      # or .el10, .fc44, .fc45
 ```
 
 - **One major per machine.** The package name carries the major and the two conflict, so `dnf` refuses one over the other before it changes anything; the package also refuses a data directory of the other major that stays after a removal.
-- **Upgrade**: `sudo dnf install ./kingres-pg18-<new>.rpm`. A settings file you changed is kept; a changed default is written next to it as `*.rpmnew`. An upgrade restarts a running service but does not start one that was stopped on purpose (the same holds for the Debian package from the release after 0.1.1).
+- **Upgrade**: `sudo dnf install ./kingres-pg18-<new>.rpm`; after an upgrade of the operating system to the next release (for example Fedora 44 to 45), install the file of the new system. A settings file you changed is kept; a changed default is written next to it as `*.rpmnew`. An upgrade restarts a running service but does not start one that was stopped on purpose (the same holds for the Debian package from the release after 0.1.1).
 - **Remove**: `sudo dnf remove kingres-pg18` stops the node and removes the programs; data, user and group stay, and a settings file you changed stays as `*.rpmsave`. RPM has no purge: to delete everything, remove `/var/lib/kingres`, `/etc/kingres` and the user by hand, after a backup.
 - **Firewall**: the package opens no port; open 8091 (console), 8092 (server-to-server API) and 5432 (database) where other machines must reach them.
 - **Checking**: the RPM is listed in the signed `kingres-SHA256SUMS` (see "Download a release"). There is no RPM signature, no source RPM and no dnf repository. For one state of the builder the build is reproducible (`check-reproducible.sh`).
@@ -204,7 +213,7 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]), not in 0.1.0 or 0.1.1; no RPM in 0.1.0 and 0.1.1 (from the release after them an RPM for the RHEL 9 family, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]), not in 0.1.0 or 0.1.1; no RPM in 0.1.0 and 0.1.1 (RPMs for el9, el10, Fedora 44 and 45 from 0.2.0, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 

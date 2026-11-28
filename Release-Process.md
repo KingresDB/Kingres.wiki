@@ -14,7 +14,7 @@ A release is one commit of `kingres-18` and the sync commit of `kingres-19` made
 |---|---|---|
 | Tag | `kingres-<version>-pg18` | `kingres-<version>-pg19` |
 | Debian package | `kingres_<version>+pg18-<revision>_amd64.deb` | `kingres_<version>+pg19-<revision>_amd64.deb` |
-| RPM (RHEL 9 family, from the release after 0.1.1; 0.1.0 and 0.1.1 have none) | `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` | `kingres-pg19-<version>-<revision>.el9.x86_64.rpm` |
+| RPM, one per target (RHEL 9 and 10 families, Fedora 44 and 45; from 0.2.0; 0.1.0 and 0.1.1 have none) | `kingres-pg18-<version>-<revision>.el9.x86_64.rpm`, `.el10`, `.fc44`, `.fc45` | `kingres-pg19-<version>-<revision>.el9.x86_64.rpm`, `.el10`, `.fc44`, `.fc45` |
 | Image tag | `kingres:<version>-pg18` | `kingres:<version>-pg19` |
 | What the server reports | `18.x (KingresDB <version>)` | `19.x (KingresDB <version>)` |
 
@@ -27,7 +27,7 @@ On each branch:
 1. The whole tree builds without a compiler warning and the upstream regression suite passes (checks `tree-build` and `core-regress`).
 2. The suites of every KingresDB extension pass in tree (`extension-suites`).
 3. The integration suite of the control plane passes against instances of that major (`integration`).
-4. The package tests pass: the Debian package, the RPM (from the release after 0.1.1; not required with `--skip-rpm`), the image and the three-node compose cluster (`package-deb`, `package-rpm`, `package-image`, `package-compose`).
+4. The package tests pass: the Debian package, the RPM of every target (from 0.2.0; not required with `--skip-rpm`), the image and the three-node compose cluster (`package-deb`, `package-rpm-<target>`, `package-rpm-selinux-<target>`, `package-image`, `package-compose`). The targets are listed in `packaging/rpm/targets.txt` (el9, el10, fc44, fc45, each with a base image pinned by digest); the script builds the RPM once per target and refuses a release in which a target of that list is missing on either product branch, so a target is never dropped silently.
 5. The console's checks pass; they do not depend on the major and are run once (`console`, major `all`).
 6. The two branches agree: `git diff kingres-18 kingres-19 -- 'contrib/kingres_*' kingres` prints nothing.
 7. Both branches are on a final upstream release (a pre-release such as `19rc2` is refused).
