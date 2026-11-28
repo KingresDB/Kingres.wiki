@@ -58,7 +58,7 @@ flowchart TB
 |---|---|---|
 | Internal API, TLS 1.3, separate listener | Joining and leaving, certificates, forwarding to the leader, cluster-wide reads, instance and standby calls, failover reads | Mutual TLS under the cluster CA, ECDSA P-256; the client certificate is checked at every request against the revocation list; the protocol version header must match |
 | PostgreSQL protocol between instances | Distributed queries, two-phase commit, bucket moves, replication | Roles and `pg_hba.conf` managed by `kingresd`, certificate rules for the servers of the cluster |
-| Public REST | Browser and scripts (`kingres-cli` is planned, not built) | Sessions, CSRF, role hierarchy; see [[Security Model]] |
+| Public REST | Browser and scripts (`kingres-cli` is built on the main branch and ships with 0.2.0, see [[Command Line Client]]) | Sessions, CSRF, role hierarchy; see [[Security Model]] |
 
 Details of the internal API are in [internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal-api.md). The parts inside each container are on [[Architecture Components]]; where these run is on [[Architecture Deployment]].
 

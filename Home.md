@@ -40,6 +40,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]] |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
+| [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; ships with 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
 | [[Release Notes]] | The first release, 0.1.0 (2026-11-28): what it contains and its known limitations |
 

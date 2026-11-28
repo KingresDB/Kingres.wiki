@@ -26,7 +26,7 @@ This page collects what KingresDB does not do and what it does differently from 
 | Bucket count fixed | The number of buckets of a database is fixed at creation (1 to 4096). A bucket can be split, and a split cannot be undone | [[Sharding]] |
 | Nodes must agree | The same collation settings and the same version of the extension; a node of another PostgreSQL major is refused | [[Cluster Setup]] |
 | A session belongs to its server | A client signs in once per server, and a restart ends the session | [[Web Console]] |
-| `kingres-cli` | Planned and not built; use the console and the REST API | [[REST API Reference]] |
+| `kingres-cli` | Built on the main branch and shipped with 0.2.0; 0.1.0 and 0.1.1 have none, so use the console and the REST API there. A session belongs to the server that issued it, there is no package for Windows or macOS, and no shell completion yet | [[Command Line Client]], [[REST API Reference]] |
 
 ## Sharding
 

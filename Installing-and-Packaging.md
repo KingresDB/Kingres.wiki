@@ -204,7 +204,7 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is planned and not built; no RPM in 0.1.0 and 0.1.1 (from the release after them an RPM for the RHEL 9 family, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]), not in 0.1.0 or 0.1.1; no RPM in 0.1.0 and 0.1.1 (from the release after them an RPM for the RHEL 9 family, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 

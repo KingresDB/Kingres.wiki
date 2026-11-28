@@ -21,7 +21,7 @@ KingresDB lives in one repository. The root of the repository is the PostgreSQL 
     LICENSE, COPYRIGHT, AUTHORS    The licence of KingresDB's own code (AGPL-3.0-only) and the authors
     api/                           OpenAPI contract (openapi.yaml); the REST API is defined here first
     brand/                         Brand files that the console and the documents use
-    control-plane/                 Go module: kingresd and kingres-watchdog (kingres-cli is planned, not built)
+    control-plane/                 Go module: kingresd, kingres-watchdog and kingres-cli (the last ships with 0.2.0)
       cmd/                         One subdirectory per executable (main packages only)
       internal/                    All other Go packages
     web/                           Vue 3 and TypeScript console

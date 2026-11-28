@@ -8,7 +8,7 @@
 - **Manager (leader).** One server is the manager leader: the server that runs the primary of the map group ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)). It runs tasks and the recurring jobs. A mutating cluster operation that reaches another server is forwarded to the leader, and the response is the leader's.
 - **Client router.** An optional TCP entry point that forwards client connections to the current primary, or to a local standby for lag-tolerant reads (see [[High Availability]]).
 
-`kingres-cli` is planned as a second client of the API and is not built: `kingres/control-plane/cmd` has only `kingresd` and `kingres-watchdog`, so use the REST API or the console.
+`kingres-cli`, the command-line client of the API, is built on the main branch and ships with 0.2.0 (`kingres/control-plane/cmd/kingres-cli`); 0.1.0 and 0.1.1 have only `kingresd` and `kingres-watchdog`, so with them use the REST API or the console. See [[Command Line Client]].
 
 State that belongs to the control plane (tasks, cluster settings, server groups, alerts, managed network rules) lives in a system database, `kingres_system`, schema `kingres_cp`, with embedded migrations ([ADR 0019](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)). There is no bundled metrics store: `kingresd` samples and exports metrics itself ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)). Panel accounts are PostgreSQL roles ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)).
 
