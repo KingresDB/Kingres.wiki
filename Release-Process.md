@@ -1,6 +1,6 @@
 # Release Process
 
-**The first release, 0.1.0, was published on 2026-11-28.** The tags are `kingres-0.1.0-pg18` (on `kingres-18`) and `kingres-0.1.0-pg19` (on `kingres-19`), with one GitHub release for each ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18), [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)); the changelog heading reads `## [0.1.0] - 2026-11-28`. The project owner decided that the first release contains every phase of the roadmap except phase 8 (atomic visibility and the multi-node ledger; in design, nothing built) and phase 15 (third-party extension management, designed, after 0.1.0), and that nothing was tagged or published before they were finished ([[Status and Roadmap]]). This page describes the process of [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md) and the script [release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh); the script was used for the release 0.1.0 (its own test, `kingres/packaging/test/test-release.sh`, runs it against a small test repository).
+**The first release, 0.1.0, was published on 2026-11-28, and so was its patch release 0.1.1 (see "Patch releases" below).** The tags are `kingres-0.1.0-pg18` (on `kingres-18`) and `kingres-0.1.0-pg19` (on `kingres-19`), with one GitHub release for each ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18), [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)); the changelog heading reads `## [0.1.0] - 2026-11-28`. The project owner decided that the first release contains every phase of the roadmap except phase 8 (atomic visibility and the multi-node ledger; in design, nothing built) and phase 15 (third-party extension management, designed, after 0.1.0), and that nothing was tagged or published before they were finished ([[Status and Roadmap]]). This page describes the process of [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md) and the script [release.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/release/release.sh); the script was used for the release 0.1.0 (its own test, `kingres/packaging/test/test-release.sh`, runs it against a small test repository).
 
 ## One KingresDB per PostgreSQL major
 
@@ -67,6 +67,18 @@ Push the branches and the tags, then create the GitHub release of each tag with 
 
 **The verifier release.** A KingresDB release makes only the product tags `kingres-<version>-pg18` and `kingres-<version>-pg19`; no separate `v<version>` tag is made. The signed release of the verifier (`kingres/verifier/scripts/release.sh`) is therefore cut with `--tag kingres-<version>-pg18`, by the holder of the release key, on a machine with the Go release of its `go.mod` (1.27.3). It builds the verifier files, writes `SHA256SUMS`, signs it with the release key (Ed25519, key name `kingres-verify-release`) and verifies the signed note it made before it prints anything. The public key and its fingerprint are on [[The Verifier]], section "The release key", and in the verifier's README.
 
+
+## Patch releases
+
+A patch release of a minor line is made on a **maintenance branch of that line**, so that the new work of the product branches stays out of it. 0.1.1 (2026-11-28) is the first one: `kingres-0.1.1-pg18` is commit `b70e7d0c90` on `kingres-18-0.1`, and `kingres-0.1.1-pg19` is commit `c796d5f43f` on `kingres-19-0.1`. How it was made, as the record for the next one:
+
+- The tags were made by hand; the release script was not used for them.
+- The checksums were signed with tools built from `kingres-18`, because the `release.sh` in the tag predates the signing: `kingres-SHA256SUMS` and `kingres-SHA256SUMS.note`, signed with the release key. They are checked with a verifier built from `kingres-18` after 2026-11-28 ([[Installing and Packaging]], [[The Verifier]]).
+- The verifier was not released again; its files stay on the page of `kingres-0.1.0-pg18`.
+- The heading of the `[0.1.1]` section in the CHANGELOG of the tags carries the date 2026-11-29 by mistake; the real date is 2026-11-28, and the tag is not moved.
+- The release pages of 0.1.0 were edited to say "Superseded by 0.1.1".
+
+What 0.1.1 fixes is on [[Release Notes]].
 ## What the release 0.1.0 consists of
 
 Each of the two GitHub releases carries the Debian package of its major (`kingres_0.1.0+pg18-1_amd64.deb`, `kingres_0.1.0+pg19-1_amd64.deb`), the container image of its major as a `docker save` archive (`kingres:0.1.0-pg18`, `kingres:0.1.0-pg19`), `SHA256SUMS` and the release notes (0.1.0 has no RPM and its `SHA256SUMS` is not signed; the release after 0.1.0 adds an RPM per major and signs the product checksums as `kingres-SHA256SUMS` with the note `kingres-SHA256SUMS.note`, next to the sums of the verifier). The signed release of the verifier (the binaries for linux-amd64, linux-arm64, darwin-arm64 and windows-amd64, `RELEASE`, `SHA256SUMS` and `SHA256SUMS.note`, signed with the key `kingres-verify-release`) is attached to the release of `kingres-0.1.0-pg18`. How to check the files is on [[Installing and Packaging]] and [[The Verifier]].

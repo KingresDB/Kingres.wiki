@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The first release, 0.1.0, was published on 2026-11-28 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 has no RPM.** From the release after 0.1.0 there is also an RPM per major for the RHEL 9 family (amd64), `kingres-pg18` and `kingres-pg19`, built and tested on AlmaLinux 9 only.
+The current release is 0.1.1 (2026-11-28), a patch release of the first release, 0.1.0 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.** From the release after 0.1.1 there is also an RPM per major for the RHEL 9 family (amd64), `kingres-pg18` and `kingres-pg19`, built and tested on AlmaLinux 9 only.
 
 ## What the package contains
 
@@ -17,7 +17,25 @@ There is one package name, `kingres`, and the major is in the version: `kingres_
 
 ## Download a release
 
-Each major has its own release on GitHub, made on 2026-11-28:
+**The current release is 0.1.1** (2026-11-28), a patch release of 0.1.0 that fixes a wrong answer of the pushdown of some outer joins ([[Release Notes]]). Install 0.1.1, not 0.1.0. The release pages of 0.1.0 say "Superseded by 0.1.1".
+
+| Major | Release | Files |
+|---|---|---|
+| PostgreSQL 18 | [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) (tag `kingres-0.1.1-pg18`, commit `b70e7d0c90` on the maintenance branch `kingres-18-0.1`) | `kingres_0.1.1+pg18-1_amd64.deb`, `kingres-0.1.1-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+| PostgreSQL 19 | [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19) (tag `kingres-0.1.1-pg19`, commit `c796d5f43f` on `kingres-19-0.1`) | `kingres_0.1.1+pg19-1_amd64.deb`, `kingres-0.1.1-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+
+The sums of 0.1.1 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
+
+```
+sha256sum -c --ignore-missing kingres-SHA256SUMS
+kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note \
+    --key <key string> --binary kingres_0.1.1+pg18-1_amd64.deb
+```
+
+Every line that is checked must read `OK`, and the second command must print `VERIFIED`. Use a `kingres-verify` built from `kingres-18` after 2026-11-28 and the key string of [[The Verifier]], not one from the download place: the verifier of 0.1.0 refuses file names with a `+` and files over 256 MiB. The verifier itself was not released again; its files stay on the page of `kingres-0.1.0-pg18`. The packages and images themselves are not signed, and there is no apt repository. Load the image with `docker load -i <archive>` (or `gunzip -c <archive> | docker load`).
+
+
+**The release 0.1.0 (superseded by 0.1.1).** Each major has its own release on GitHub, made on 2026-11-28:
 
 | Major | Release | Files |
 |---|---|---|
@@ -124,9 +142,9 @@ Use TCP. Logins from other addresses need access rules, set in the panel's netwo
 
 Between the servers of a cluster open the internal API port and the PostgreSQL port. See [[Configuration]] and [[Cluster Setup]].
 
-### RPM package (RHEL 9 family, from the release after 0.1.0)
+### RPM package (RHEL 9 family, from the release after 0.1.1)
 
-**0.1.0 has no RPM.** From the release after 0.1.0 there is one RPM per major: `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` and `kingres-pg19-<version>-<revision>.el9.x86_64.rpm`, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin`, the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. It is built in Docker on AlmaLinux 9 (the image is pinned by digest) from a clean snapshot of a commit, and tested on AlmaLinux 9 only; Rocky Linux 9 and RHEL 9 are binary compatible but were not run, and RHEL 8 and 10 are not supported. SELinux was analysed with `sesearch` against the policy of the distribution, and that analysis finds no policy module needed; the service was **not** run with SELinux enforcing (the test kernel has none).
+**0.1.0 and 0.1.1 have no RPM.** From the release after 0.1.1 there is one RPM per major: `kingres-pg18-<version>-<revision>.el9.x86_64.rpm` and `kingres-pg19-<version>-<revision>.el9.x86_64.rpm`, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin`, the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. It is built in Docker on AlmaLinux 9 (the image is pinned by digest) from a clean snapshot of a commit, and tested on AlmaLinux 9 only; Rocky Linux 9 and RHEL 9 are binary compatible but were not run, and RHEL 8 and 10 are not supported. SELinux was analysed with `sesearch` against the policy of the distribution, and that analysis finds no policy module needed; the service was **not** run with SELinux enforcing (the test kernel has none).
 
 ```
 sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm

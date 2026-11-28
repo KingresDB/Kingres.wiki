@@ -2,7 +2,7 @@
 
 This page collects what KingresDB does not do and what it does differently from a single PostgreSQL server. It follows [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) (the authority) and the "Known limitations" of the 0.1.0 section of the [CHANGELOG](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md), with detail from the READMEs of the extensions. Each item is a boundary that the design or a review stated, not an accident. Items marked **Open** are left open by the design. The state is that of the first release, 0.1.0 (being prepared; REST contract 0.34.0).
 
-**These are the limits of the first release, 0.1.0 (published on 2026-11-28).** Read this page before you decide what to run on KingresDB.
+**These are the limits of the first release, 0.1.0, and of its patch release 0.1.1, the current one (both published on 2026-11-28).** Read this page before you decide what to run on KingresDB. One fault of 0.1.0 is fixed in 0.1.1 and is not a limit of it: a wrong answer of the pushdown of an outer join that has two distributed tables in one arm, not joined on their distribution keys inside the arm. 0.1.0 is affected; the workaround for it is `SET kingres_shard.enable_pushdown = off` (switching off only `enable_pushdown_join` is not enough), and the fix is to replace the package or the image with 0.1.1 on every server and restart. See [[Release Notes]].
 
 ## Read first
 

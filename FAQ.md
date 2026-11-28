@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-Yes, the first release, 0.1.0, was published on 2026-11-28, with one release for PostgreSQL 18 ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18)) and one for PostgreSQL 19 ([kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
+Yes. The first release, 0.1.0, was published on 2026-11-28, and so was its patch release 0.1.1, which is the current one and which you should install: it fixes a wrong answer of the pushdown of some outer joins. There is one release per PostgreSQL major: [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19). The releases of 0.1.0 are superseded. Both contain every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
