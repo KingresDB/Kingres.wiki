@@ -88,6 +88,18 @@ docker run -d --name kingres --stop-timeout 120 \
 docker exec kingres cat /var/lib/kingres/setup-token
 ```
 
+**On Windows** (Docker Desktop) the commands differ in three ways:
+
+- In **Git Bash** the path in `docker exec kingres cat /var/lib/kingres/setup-token` is rewritten into a Windows path and the command fails with `cat: 'C:/Users/.../Git/var/lib/kingres/setup-token': No such file or directory`. Use `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token` or `docker exec kingres cat //var/lib/kingres/setup-token`. PowerShell and CMD need no change.
+- In PowerShell or CMD, load the image with `docker load -i kingres-0.1.1-pg18-image.tar.gz`; no `gunzip` is needed.
+- The backslash line continuation is bash only. In PowerShell put `docker run` on one line, or end each line with a backtick; keep the ports on `127.0.0.1`:
+
+```
+docker run -d --name kingres --stop-timeout 120 `
+  -p 127.0.0.1:8091:8091 -p 127.0.0.1:5432:5432 `
+  -v kingres-data:/var/lib/kingres kingres:0.1.1-pg18
+```
+
 Use a volume with one major only. The image is multi-stage, runs as a non-root user and starts `kingresd` as the entry point. No secret is baked in. It has no config file; its settings are environment variables. It runs with a read-only root file system and no capabilities (`--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges`). Give `docker stop` time to shut the database down (`--stop-timeout 120`).
 
 **Security note: publish the ports on `127.0.0.1` or a private network only.** Inside the container the HTTP port (8091) listens on `0.0.0.0` over plain HTTP and accepts setup from other machines (`KINGRES_LISTEN=0.0.0.0:8091`, `KINGRES_ALLOW_REMOTE_SETUP=true`); only the setup token guards it. The PostgreSQL port (5432) also listens on `0.0.0.0` inside the container (`KINGRES_PG_LISTEN=0.0.0.0`). `docker run -p 8091:8091` on a network that is not trusted sends the setup token and the first administrator password in clear text. Publish both ports on `127.0.0.1` as above, or put TLS in front (`KINGRES_TLS_CERT_FILE`, `KINGRES_TLS_KEY_FILE`). By default the database accepts no network login: add rules on the network access page before other containers connect.
