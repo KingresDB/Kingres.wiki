@@ -8,6 +8,7 @@ A release is made for PostgreSQL 18 and PostgreSQL 19 at the same time from one 
 ## Release 0.1.1
 
 0.1.1 was published on 2026-11-28 as [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19). It is a patch release of 0.1.0 for both majors and changes one thing: no SQL script, `kingres_shard` stays 0.9, the REST contract stays 0.34.0, and `kingresd`, the console and the other extensions are as in 0.1.0. The pages of 0.1.0 are marked "Superseded by 0.1.1". The files and how to check them (the first signed `kingres-SHA256SUMS`) are on [[Installing and Packaging]].
+The images of 0.1.1 and 0.1.0 are also on Docker Hub as `kingres/kingres:0.1.1-pg18`, `0.1.1-pg19`, `0.1.0-pg18` and `0.1.0-pg19` (and `latest-pg18`, `latest-pg19`, which are 0.1.1); use 0.1.1.
 
 **The fix.** In 0.1.0 a pushdown (a closed query, a partial aggregation or the rows of a join) of a statement such as `(a CROSS JOIN b) LEFT JOIN c ON c.k = a.k AND c.k = b.k` returned too few rows or a too small aggregate: with 6 rows in each of `a` and `b`, a `count(*)` returned 14 instead of 36. The analysis took the equalities of the ON clause of the outer join for equalities that pair `a` with `b`.
 

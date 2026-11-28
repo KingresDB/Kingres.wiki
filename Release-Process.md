@@ -79,6 +79,17 @@ A patch release of a minor line is made on a **maintenance branch of that line**
 - The release pages of 0.1.0 were edited to say "Superseded by 0.1.1".
 
 What 0.1.1 fixes is on [[Release Notes]].
+
+## Images on Docker Hub
+
+The release images are public on Docker Hub as `kingres/kingres:<version>-pg18` and `kingres/kingres:<version>-pg19`, and `latest-pg18` and `latest-pg19` point to the newest release; there is no tag without the major. Every release pushes its images there too, by hand after the release pages exist (the script prints the steps and never logs in or pushes):
+
+1. Load each published archive after checking its SHA-256 against the signed `kingres-SHA256SUMS`.
+2. Tag it `kingres/kingres:<version>-pgNN` and push it; then move `latest-pgNN` to it.
+3. Check that the label `org.opencontainers.image.revision` is the commit of the tag.
+4. Log in only with `--password-stdin`, and log out right after the pushes. The archive stays on the release page.
+
+The images of 0.1.0 and 0.1.1 were pushed this way on 2026-11-28. See [[Installing and Packaging]] for how to pull and check one.
 ## What the release 0.1.0 consists of
 
 Each of the two GitHub releases carries the Debian package of its major (`kingres_0.1.0+pg18-1_amd64.deb`, `kingres_0.1.0+pg19-1_amd64.deb`), the container image of its major as a `docker save` archive (`kingres:0.1.0-pg18`, `kingres:0.1.0-pg19`), `SHA256SUMS` and the release notes (0.1.0 has no RPM and its `SHA256SUMS` is not signed; 0.1.1 has no RPM either, and the release after it adds one per major; the release 0.1.1 signs the product checksums as `kingres-SHA256SUMS` with the note `kingres-SHA256SUMS.note`, next to the sums of the verifier). The signed release of the verifier (the binaries for linux-amd64, linux-arm64, darwin-arm64 and windows-amd64, `RELEASE`, `SHA256SUMS` and `SHA256SUMS.note`, signed with the key `kingres-verify-release`) is attached to the release of `kingres-0.1.0-pg18`. How to check the files is on [[Installing and Packaging]] and [[The Verifier]].

@@ -84,6 +84,10 @@ Install the new package of the same major; it restarts the database. Then update
 
 Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows path, so the container never sees `/var/lib/kingres/setup-token` and `cat` answers `No such file or directory` with a `C:/Users/.../Git/...` path. Run `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token`, or write `//var/lib/kingres/setup-token`. PowerShell and CMD need no change; in PowerShell use `docker load -i <file>.tar.gz` (no `gunzip`) and put `docker run` on one line or end each line with a backtick. See [[Installing and Packaging]].
 
+## Is there a container image on Docker Hub?
+
+Yes: `docker pull kingres/kingres:0.1.1-pg18` (or `0.1.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.1.1; there is no tag without the major. Use 0.1.1, not 0.1.0. See [[Installing and Packaging]].
+
 ## Which ports does it use?
 
 `8091` for the REST API and console (loopback by default), `8092` for the internal server-to-server API (by convention one above `listen`, off until set), `5432` for the database. Open the internal API port and the database port between the servers. See [[Installing and Packaging]].
