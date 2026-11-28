@@ -30,7 +30,7 @@ Download the files of one release into an empty directory, put the package and t
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Every line must read `OK` (`--ignore-missing` skips the files of the other major). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
+Every line must read `OK` (`--ignore-missing` skips the files of the other major). Load the image with `docker load -i <archive>`. The packages and images are not signed and there is no apt repository; the `SHA256SUMS` of 0.1.0 is not signed either (later releases sign it). `SHA256SUMS` protects against a damaged download, not against a release page that someone else controls. The signed files are those of the verifier, which is attached to the release of `kingres-0.1.0-pg18` as the binaries, `RELEASE`, `kingres-verify-SHA256SUMS` and `kingres-verify-SHA256SUMS.note`; check them as [[The Verifier]] describes, with `kingres-verify release verify` and the public release key.
 
 ## Build the artifacts
 
