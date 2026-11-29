@@ -7,10 +7,50 @@
 The five extensions of KingresDB are always there. Any other extension is **not** installed by hand with `CREATE EXTENSION` on one server: in a cluster, an extension that exists on one server and not on another, or in a version that differs, breaks queries, moves and failover. So an extension must be in the **registry**, and it is created, updated and dropped **on every server in one transaction**, from `psql` and from the console alike.
 
 - **The registry** is compiled into the library of `kingres_shard` and is also generated into `kingresd`, from one file (`kingres/extensions/extensions.yaml`); a test and `check_cluster` compare the two copies. Each entry has a status (supported or refused), a class that says what the extension may do, a version list, the digests of its files, and the features of KingresDB it conflicts with. `SELECT * FROM kingres.supported_extensions` and `kingres.extension_registry` show it.
-- **Refusals at `CREATE EXTENSION`.** An extension that is not in the registry is refused with SQLSTATE **`KE001`**; a refused one is refused with **`KE002`** and the reason. This happens in a hook, before any script of the extension has run. Other codes: `KE003` (the servers do not agree on the version or files), `KE004` (a prerequisite is missing: library not preloaded, replication slots, `wal_level`), `KE005` (an object of the extension in a place its class does not allow, for example a distribution column type), `KE006` to `KE008` (feature locks, below), `KE009` (a file differs from the tested build). None is retryable.
+- **Refusals at `CREATE EXTENSION`.** An extension that is not in the registry is refused with SQLSTATE **`KE001`**; a refused one with **`KE002`** and the reason. This happens in a hook, before any script of the extension has run. The other codes are in "The error codes" below; none is retryable.
 - **Cluster-wide `CREATE`, `ALTER` and `DROP EXTENSION`.** Every server is asked first (version and files, the probe); then the change is made on all servers in one transaction. A new server added to the cluster gets the extensions of the cluster, or is refused. `check_cluster` reports differences.
-- **Feature locks.** Some extensions conflict with a feature of KingresDB (a lock on sharding, moves, the ledger, time partitioning or columnar storage). Switching an extension on is refused (`KE006`) when the database uses a feature it conflicts with; while it is on, the locked feature is refused (`KE007`); switching it off is refused while objects depend on it (`KE008`, never cascaded). `database feature-set` and `database extension plan-switch` say what a change would do before it is made.
+- **Feature locks.** Some extensions conflict with a feature of KingresDB. Switching one on is refused (`KE006`) when the database uses a feature it conflicts with; while it is on, the locked feature is refused (`KE007`), at the entry points of sharding and moves and inside the other KingresDB extensions (below); switching it off is refused while objects depend on it (`KE008`, never cascaded). `database feature-set` and `database extension plan-switch` say what a change would do before it is made.
 - **The files come from KingresDB's own packages.** The project's packages and images carry the tested extensions; `kingresd` installs no files and only verifies them against the digests of the registry (`KE009`). PostGIS is planned as a separate package pinned to the exact KingresDB version.
+
+## The error codes
+
+A refusal carries a SQLSTATE of class `KE`. None of them goes away by repeating the statement; each message names what to change.
+
+| SQLSTATE | Meaning |
+|---|---|
+| `KE001` | The extension, or that version, is not in the registry |
+| `KE002` | The extension is refused (it overlaps a KingresDB component, or conflicts with failover and moves) |
+| `KE003` | The servers do not agree on the version, or the library files of an extension differ between servers |
+| `KE004` | A requirement of a server is missing: the preload library is not loaded (on the server that runs the statement, and on every other primary before a statement is sent to it), a standby does not preload what its primary does, or the **files of a managed extension are missing on a new node or a standby** (`add_node`, standby registration) |
+| `KE005` | A use is refused: a table uses an extension in a way its class does not allow, or the schema of the extension is open to roles that are not superusers (below) |
+| `KE006` | Switching on is refused: the database uses a feature the extension locks |
+| `KE007` | A KingresDB action is refused because an extension locks its feature in this database |
+| `KE008` | Switching off is refused: objects depend on the extension (no cascade) |
+| `KE009` | A file of a bundled extension differs from the tested build |
+
+So files that are **missing** on a new node or a standby are `KE004` (a requirement of the server), and files that are **another version or differ** are `KE003`.
+
+## Feature locks in every KingresDB extension
+
+An extension that cannot live next to a KingresDB feature on the same data is admitted under a lock: it can be switched on only when the features it needs free are not in use (`KE006`), and while it is on those features are refused (`KE007`) wherever they start. The locks are honoured **inside the other KingresDB extensions too**, not only at the entry points of sharding and moves: `kingres_timepart` 0.4 (`timepart_set_policy`, `create_time_partitions`, `drop_old_time_partitions`, `timepart_adopt`, `timepart_begin_run`; `ALTER EXTENSION kingres_timepart UPDATE`), `kingres_columnar` (every new columnar relation), `kingres_ledger` (`ledger_enable`), `kingres_sketch` (the functions that start a sketch and `SET kingres_shard.count_distinct_mode = approximate`) and the setting `shippable_extensions` for the pushdown. What exists keeps working (a columnar table, a ledger, a sketch that is read). A server without `kingres_shard` has no lock. The guards read the registry only when a superuser owns it, and take the shared feature lock of `kingres_shard`, so a switch-on cannot race a concurrent use; on a hot standby they take no lock. `kingres.feature_set` shows the state of each feature.
+
+## What a table may use (`KE005`)
+
+`create_distributed_table` and `create_reference_table` refuse with `KE005`, before anything is changed, a table that uses an extension against the rules of its class (the Distribute dialog of the console shows the same rows, and `kingres.table_change_report()` lists them):
+
+- a distribution column of an extension type that the registry does not mark as a distribution key;
+- a column type, a default or an index access method of an extension installed on one node only (for example `pg_cron`, `pgaudit`);
+- an index through an access method the registry does not list for tables, and any unique index or exclusion constraint through the access method of an extension;
+- a table access method other than `heap` and `columnar`;
+- the parent of a pg_partman set.
+
+Settings that change what an index scan answers (`hnsw.ef_search` and the like) are listed in the registry as forwarded settings: the value of your session is applied on the remote transaction of every shipped statement. Not looked at: expression indexes, partial-index predicates, CHECK constraints and triggers that call a function of a per-node extension, and the tables of a distributed schema.
+
+**The schema rule.** `CREATE EXTENSION` and `ALTER EXTENSION ... UPDATE` of a listed extension are refused (`KE005`) when the schema the extension has is owned by a role that is not a superuser, the installer or `pg_database_owner`, or grants `CREATE` widely. A database upgraded from PostgreSQL 14 or older has `CREATE` for `PUBLIC` on `public`, and application schemas are often owned by the application role: before the first operation on an extension, a superuser revokes `CREATE` on the schema from `PUBLIC` and gives the schema to a superuser or `pg_database_owner` (the commands are in the operator guide, chapter 15).
+
+## Standbys and new servers
+
+`add_node` of a primary makes every managed extension on the new node first, at the cluster's version, and refuses before anything else changes (`KE004` for missing files, `KE003` for files that differ). Registering a standby checks that it has the control and script files of every managed extension, that the libraries are the same files as those of the server that registers it, and that it preloads the libraries of its primary that belong to KingresDB or that a managed extension needs; other libraries of the primary are the standby's own business, so standbys registered earlier keep working. A standby that cannot be reached is registered with a warning. `check_cluster` reports `extension_library_not_loaded`, `preload_differs`, `hook_order_differs` and `extension_package_differs`.
 
 ## The list
 
@@ -34,4 +74,4 @@ An extension that needs a library in `shared_preload_libraries` is handled by th
 
 ## What is not built (unreleased work in progress)
 
-The table-level rules of the classes (increment 3) and the lock enforcement inside `kingres_timepart`, `kingres_columnar`, `kingres_ledger`, `kingres_sketch` and the pushdown are on branches that are **not merged yet**. Also not built: the standby package check at registration, the `check_cluster` kinds `extension_library_not_loaded` and `preload_differs`, **the packaging of real extensions** (recipes, build, digests, the folder in the packages and the image), the **pushdown of pgvector and PostGIS** queries (they are answered by the complete scan), and the operator guide section and the closing review. TimescaleDB under a lock is not planned. See [[Status and Roadmap]] and [[Limitations and Known Issues]].
+Not built: the **packaging of real extensions** (recipes, build, digests, the folder in the packages and the image), so pgvector, pg_cron and pgaudit cannot be switched on yet; the **pushdown of pgvector and PostGIS** queries (they are answered by the complete scan); the table rules for the tables of a distributed schema; `KE004` for the other servers at `CREATE EXTENSION` of the standbys, which `check_cluster` reports instead; and the closing review of the phase. TimescaleDB under a lock is not planned. Everything on this page, including `kingres_shard` 0.10 and `kingres_timepart` 0.4, ships with 0.2.0 and is not released. See [[Status and Roadmap]] and [[Limitations and Known Issues]].
