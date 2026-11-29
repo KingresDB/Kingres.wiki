@@ -92,7 +92,7 @@ This page collects what KingresDB does not do and what it does differently from 
 - No Patroni, no etcd and no bundled metrics store (by design: [ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md), [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)).
 - No automated backup, no point-in-time recovery archive configuration, and no backup of the certificate authority key.
 - The compose cluster is for development; its test does not exercise removing a server, failover, switchover or rebalance.
-- No NLS, GSSAPI, LDAP, PAM, JIT or procedural languages other than PL/pgSQL are built in.
+- No NLS, GSSAPI, LDAP, PAM, JIT or procedural languages other than PL/pgSQL are built in, in any release (0.1.0, 0.1.1 and the unreleased main branch). Phase 16 designs them (GSSAPI, LDAP, PAM, PL/Python, PL/Perl and JIT on, PL/Tcl and NLS only on request, decided 2026-11-29) and has built none of it; see [[Status and Roadmap]]. So `pg_hba.conf` has no `gss`, `ldap` or `pam` method.
 - The container image listens on `0.0.0.0:8091` over plain HTTP and accepts setup from other machines, guarded only by the setup token: publish it on `127.0.0.1` or put TLS in front. The database port 5432 also listens on `0.0.0.0` inside the container.
 
 ## Outside the code

@@ -6,7 +6,7 @@ This page summarises how KingresDB authenticates users and servers, what protect
 
 - A panel account is a PostgreSQL role, authenticated by PostgreSQL. There is no separate user store ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)). Cluster permissions are membership in four built-in roles with the hierarchy `kingres_admin` > `kingres_ops` > `kingres_readonly` > `kingres_stats`.
 - Roles are synchronised to every server with their SCRAM-SHA-256 verifiers, never with plain passwords. Passwords reach PostgreSQL as verifiers computed in `kingresd`.
-- LDAP and OIDC are not supported in the first release.
+- LDAP and OIDC are not supported in the first release. LDAP, GSSAPI and PAM authentication are designed by phase 16 and not built (see [[Status and Roadmap]]).
 - Every administrative action through the REST API is written to an audit log; the audit file and the `kingresd` log never contain statement text, passwords or tokens.
 
 ## The REST API

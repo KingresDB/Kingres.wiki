@@ -140,7 +140,7 @@ These rules apply to tables that a user makes distributed or reference tables, n
 
 ### 5.4 What is planned
 
-- **Phase 16, build options of the released packages and extension packages** ([architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phase 16"). Planned on 2026-11-29; not designed in detail, not built, and it decides nothing yet. It covers JIT, LDAP, GSSAPI, PAM, NLS and the procedural languages, each with the reason it is off, the cost, the package it would live in and the test that verifies it. Of what phase 15 leaves open, it covers extension packages for the RPM targets and a `kingres-dev` package. It lists six open decisions for the owner.
+- **Phase 16, build options of the released packages and extension packages** ([architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phase 16"). Planned on 2026-11-29, and now designed but not built: the owner decided D1 to D3 on 2026-11-29 (GSSAPI, LDAP, PAM, PL/Python, PL/Perl and JIT on; PL/Tcl and NLS only on request; authentication in the main package, languages and JIT as optional packages, `kingres-dev` separate). It covers JIT, LDAP, GSSAPI, PAM, NLS and the procedural languages, each with the reason it is off, the cost, the package it would live in and the test that verifies it. Of what phase 15 leaves open, it covers extension packages for the RPM targets and a `kingres-dev` package. ADRs 0041 to 0043 are Accepted and 0044 to 0046 Proposed.
 - **Phase 15, management of third-party extensions.** Designed; the first approved list is pgvector, pg_cron and pgaudit, and PostGIS ships in a package of its own. A new candidate needs the owner's approval. It comes after the first release.
 - Not planned: the rules of distributed tables (they stay as long as the data is sharded) and backup tooling.
 
@@ -149,7 +149,7 @@ These rules apply to tables that a user makes distributed or reference tables, n
 1. For a customer who needs neither sharding nor the ledger, PostgreSQL with Patroni is the more compatible choice today: more build options, any extension, any backup tool, no prefix on program names.
 2. For a customer who needs sharding or the ledger, the engine is unchanged PostgreSQL code. Drivers, SQL and the wire protocol work as before, and ordinary tables behave as before.
 3. Before a purchase the customer should list the extensions and tools it depends on and check each against 5.2. An extension that is not packaged cannot be installed from a package today, and a tool that is untested is untested, not known to fail.
-4. Authentication with LDAP, Kerberos or PAM, JIT, and Python or Perl functions are not available in the released packages. Phase 16 plans them; no date is promised.
+4. Authentication with LDAP, Kerberos or PAM, JIT, and Python or Perl functions are not available in the released packages. Phase 16 designs them (decided 2026-11-29) and has built none of it; no date is promised.
 
 ## 6. Sharding: what is answered, and the missing benchmark
 
