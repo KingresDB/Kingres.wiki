@@ -97,14 +97,68 @@ The objection becomes true on the day a patch changes a file under `src/`. Each 
 
 Three numbers show whether the risk is growing, and they should be read again at every rebase and every new major: the count of upstream files changed (4.1), the count of conflicts of a rebase (the work log), and the size of the `pg_compat.h` headers (4.2).
 
-## 5. Open questions
+## 5. Compatibility with the PostgreSQL ecosystem
+
+**The objection.** An enterprise customer asks whether every extension and every tool it runs on PostgreSQL works unchanged on KingresDB. The more of the core a fork changes, the larger the compatibility risk. Compared with PostgreSQL and Patroni, that is a serious disadvantage.
+
+**The answer in short.** The conclusion is partly true and the reasoning is not. The core is unchanged (section 4: no file under `src/`), so the compatibility gaps do not come from a changed engine. They come from four other places: the build options of the packages, third-party extensions that are not packaged, the rules of distributed tables, and tooling. The first two are packaging decisions and are planned as phase 16 and phase 15. The third is a property of sharding. The fourth is partly documented and partly not tested. For a customer who needs neither sharding nor the ledger, PostgreSQL with Patroni is the more compatible choice today.
+
+### 5.1 What works unchanged
+
+| Area | State | Source |
+|---|---|---|
+| Wire protocol and drivers | Unchanged. Every PostgreSQL version symbol (`PG_VERSION`, `PG_VERSION_NUM`, `PG_MAJORVERSION`, `server_version`, `pg_config --version`) is unchanged; core patch KP-0001 only appends `(KingresDB <version>)` to the long version string | [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md) |
+| Contrib modules | The package is built with meson, which builds the contrib modules whose dependencies are on. `pg_stat_statements` is preloaded and created in every database made by `kingresd`. `sepgsql` is not built (SELinux support is off) and `xml2` is built without XSLT; this was read from the build files, not from a package listing | [packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md), [build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh) |
+| Tables that are not distributed | Ordinary PostgreSQL tables on one server; nothing of sharding applies | [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+| Metrics | `/metrics` in Prometheus format, for an external Prometheus ([[Monitoring and Alerts]]) | [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md) |
+| Replication | Physical replication for standbys and logical replication for bucket moves, both unmodified | section 4.2 |
+
+### 5.2 Where KingresDB is behind PostgreSQL with Patroni
+
+| Gap | What is true | Planned | Source |
+|---|---|---|---|
+| JIT, LDAP, GSSAPI, PAM, NLS | Built off in every package, for the reason "a run-time dependency and an attack surface that is not needed yet" (JIT: "a large LLVM runtime dependency") | Phase 16 | [build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh), [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+| PL/Python, PL/Perl, PL/Tcl | Not built; only PL/pgSQL | Phase 16 | the same |
+| pgvector, pg_cron, pgaudit and other third-party extensions | Not packaged for any target. Phase 15 is written and built in local branches; none of it is merged to `kingres-18` and it is not part of 0.1.1. Extensions that duplicate a KingresDB function (Citus, TimescaleDB, postgres_fdw, dblink, pg_repack, pg_ivm) are refused by decision | Phase 15, then phase 16 for the RPM targets | [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+| Building an extension against KingresDB | The packages carry no headers and no PGXS kit, and there is no `kingres-dev` package; building means building KingresDB from source | Phase 16 | [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), [packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md) |
+| Client program names | The client programs carry the prefix `kingres-` (`kingres-pg_dump`, `kingres-pg_basebackup`), so a script that calls `pg_dump` by name needs a change or a link | Not planned | [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md) |
+| Automated backup and point-in-time recovery | No automated backup and no archive configuration. Per-node `pg_dump`, `pg_basebackup` and coordinated restore points exist | Not planned in a phase | [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md), section 7 |
+| pgBackRest, Barman, change data capture out of a cluster | Not tested and not documented. This page does not say that they fail | Not planned | none: the repository documents none of them |
+| Patroni | Not used and not bundled, by decision: `kingresd` does the failover. A tool that expects the REST interface of Patroni does not apply | Not planned | [ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md), [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+| Platforms | Debian package and image for Ubuntu 24.04, amd64; RPMs for the RHEL 9 and 10 families and Fedora 44 and 45 from the release after 0.1.1; no arm64 | Not planned | [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+| Following upstream | The duty to publish a build after each upstream release | Not planned | section 4.3 |
+
+### 5.3 What is different on distributed tables
+
+These rules apply to tables that a user makes distributed or reference tables, not to ordinary tables. They are properties of sharding and not of the fork: any system that spreads one table over several servers needs rules of this kind. The sources are the README of `kingres_shard` and limitations.md ([kingres_shard README](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md), [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)).
+
+- Row-level security, triggers, rules, inheritance and exclusion constraints are refused on a table that is made distributed or a reference table.
+- Every unique constraint and every unique index must include the distribution column.
+- A statement is shipped to the shard groups only when its functions, operators and aggregates are built in or belong to an extension on a list compiled into `kingres_shard` (today `kingres_sketch`). A function of a user is never shipped, and so are not the functions of a third-party extension. The statement is then answered by the distributed scan, which is correct and slower.
+- `UPDATE ... FROM` and `DELETE ... USING` that read a distributed table and write another table are refused, and `MERGE` runs only in the shapes the README lists.
+- There is no global snapshot: a statement that spans groups reads each group at its own snapshot. Phase 8 (in design) removes the fractured-read part of it when switched on.
+
+### 5.4 What is planned
+
+- **Phase 16, build options of the released packages and extension packages** ([architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phase 16"). Planned on 2026-11-29; not designed in detail, not built, and it decides nothing yet. It covers JIT, LDAP, GSSAPI, PAM, NLS and the procedural languages, each with the reason it is off, the cost, the package it would live in and the test that verifies it. Of what phase 15 leaves open, it covers extension packages for the RPM targets and a `kingres-dev` package. It lists six open decisions for the owner.
+- **Phase 15, management of third-party extensions.** Designed; the first approved list is pgvector, pg_cron and pgaudit, and PostGIS ships in a package of its own. A new candidate needs the owner's approval. It comes after the first release.
+- Not planned: the rules of distributed tables (they stay as long as the data is sharded) and backup tooling.
+
+### 5.5 What a customer should be told
+
+1. For a customer who needs neither sharding nor the ledger, PostgreSQL with Patroni is the more compatible choice today: more build options, any extension, any backup tool, no prefix on program names.
+2. For a customer who needs sharding or the ledger, the engine is unchanged PostgreSQL code. Drivers, SQL and the wire protocol work as before, and ordinary tables behave as before.
+3. Before a purchase the customer should list the extensions and tools it depends on and check each against 5.2. An extension that is not packaged cannot be installed from a package today, and a tool that is untested is untested, not known to fail.
+4. Authentication with LDAP, Kerberos or PAM, JIT, and Python or Perl functions are not available in the released packages. Phase 16 plans them; no date is promised.
+
+## 6. Open questions
 
 - **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
 - **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
 - **Phase 8** (atomic visibility of distributed transactions, and a multi-node ledger with witnesses and a BFT notary of checkpoints) is in design since 2026-11-28 and not built; no core patch of PostgreSQL is made (ADR 0032), it is off by default once built, and the limits above hold until it is released.
 - The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.
 
-## 6. Technical debt
+## 7. Technical debt
 
 - **Long documents**: the extension and control plane READMEs are very long; some sections of the control plane README keep the wording of the increment in which they were written (the README says so, and its table "What is implemented" is current). A reader needs the wiki pages to navigate them.
 - **No automated build service by decision**: checks depend on discipline and local runs.
@@ -122,3 +176,5 @@ Three numbers show whether the risk is growing, and they should be read again at
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md
