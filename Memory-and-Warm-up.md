@@ -1,6 +1,6 @@
 # Memory and Warm-up
 
-How KingresDB uses the memory of a server today, how a table can be kept in memory, and what phase 20 of the roadmap plans. **Phase 20 is planned and not built**: the Warm-up section of the console described below does not exist in release 0.2.0. The authorities are the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md) and [ADR 0047](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md).
+How KingresDB uses the memory of a server today, how a table can be kept in memory, and what phase 20 of the roadmap plans. **Phase 20 is planned for release 0.3.0 and not built**: the Warm-up section of the console described below does not exist in release 0.2.0. The authorities are the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md) , [ADR 0047](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md) and [ADR 0048](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md).
 
 ## What "a table in memory" can mean
 
@@ -30,7 +30,7 @@ KingresDB says "warm", never "pinned" or "in-memory table". It does not use unlo
 
 ## What phase 20 plans
 
-Decided by the project owner on 2026-11-29 (ADR 0047):
+Decided by the project owner on 2026-11-29 (ADRs 0047 and 0048):
 
 | Id | Decision |
 |---|---|
@@ -39,6 +39,10 @@ Decided by the project owner on 2026-11-29 (ADR 0047):
 | M3 | **Warm tables**: a table is marked in the console; a keeper warms it on every server after a start, after a promotion and after the arrival of a bucket, and warms again what fell out; a budget refuses a selection that does not fit; the console shows the share in memory per table and per server |
 | M4 | **The memory architecture**: a memory profile instead of the one fixed ratio (`balanced`, which is today's values and the default, `cache`, `analytic`, `custom`), huge pages as a checked step, the WAL on a separate device |
 | M5 | The feature must not disturb the use of the system: it is managed in the console, it is **off until an administrator switches it on**, and every part of it is a setting |
+| M6 | The whole phase ships with release 0.3.0, all four parts, not in stages |
+| M7 | The mark of a warm table is stored in the control plane (its system database), not in a catalog of the sharding extension. A table renamed or dropped by SQL is noticed at the next pass of the keeper, not at once |
+| M8 | Moving the WAL of an existing server is part of the phase, as its last task |
+| M9 | The design of the whole phase is written in one document before any code |
 
 ### The rules that follow from M5
 
@@ -60,7 +64,7 @@ Decided by the project owner on 2026-11-29 (ADR 0047):
 - Switching on the automatic prewarm, a changed quota or profile, and a WAL directory each need a restart of the servers.
 - No figure exists yet. The phase measures first (cold against warm reads, the cost of a warm-up on a write load, the profiles), and the default values of its settings are fixed after that. Phase 17 measures the cluster as a whole.
 
-Open: the release in which the phase ships, where the mark of a warm table is stored, whether moving the WAL of an existing server is part of the phase, and the ratios of the profiles.
+Open: the ratios of the memory profiles, which are fixed after the measurements.
 
 ## Related pages
 
