@@ -64,6 +64,7 @@ This page collects what KingresDB does not do and what it does differently from 
 - The Extensions tab of the Configuration page shows whether each extension is preloaded; the install state of an extension in a database is not shown in the console.
 - The SQL editor of the workbench is a plain textarea, the workbench has no read-only mode, and a statement cannot be cancelled after a reload because its id is not kept. See [[Web Console]].
 - A session belongs to the server that issued it.
+- There is no in-memory table, and a table cannot be pinned in memory. The shared buffers of a server are a fixed quarter of its memory quota; a table is warmed by hand with `pg_prewarm` on every node, the warmth is lost at a restart and on a promoted standby, and the automatic prewarm cannot be switched on. `huge_pages` cannot be set on the Configuration page and a separate WAL directory is refused at the setup. Phase 20 plans a Warm-up section of the console, off until an administrator switches it on. See [[Memory and Warm-up]].
 
 ## The ledger
 

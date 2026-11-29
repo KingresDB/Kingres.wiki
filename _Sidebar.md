@@ -35,6 +35,7 @@
 - [[Servers Databases and Roles]]
 - [[Rebalancing]]
 - [[Configuration]]
+- [[Memory and Warm-up]]
 - [[Control Plane and REST API]]
 - [[Upgrades]]
 
