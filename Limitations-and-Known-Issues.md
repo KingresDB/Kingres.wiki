@@ -9,7 +9,7 @@ This page collects what KingresDB does not do and what it does differently from 
 - Distributed transactions have **no global snapshot** (phase 8, in design and not built). See [[Sharding]].
 - **Failover is new in this release.** Test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
 - Anchoring to RFC 3161 authorities and to OpenTimestamps was **tested against local fakes only**. See [[Ledger Anchoring]].
-- There is **no automated backup and no point-in-time recovery** set-up. See [[Backup Restore and PITR]].
+- There is **no automated backup and no point-in-time recovery** set-up. See [[Backup Restore and PITR]]. Phase 22 plans both; see [[Status and Roadmap]].
 
 ## Consistency
 

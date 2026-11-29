@@ -1,6 +1,6 @@
 # Memory and Warm-up
 
-How KingresDB uses the memory of a server today, how a table can be kept in memory, and what phase 20 of the roadmap plans. **Phase 20 is planned for release 0.3.0 and not built**: the Warm-up section of the console described below does not exist in release 0.2.0. Its design is written, was reviewed and revised twice on 2026-11-29, and awaits the owner's review. The authorities are the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), the design [memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/memory-warmup-phase20.md) and the ADRs [0047](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md), [0048](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md), [0049](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0049-a-memory-calculator-bounds-the-shared-buffers-of-a-server-by-a-ceiling-of-its-physical-memory.md) and [0050](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0050-kingresd-prepares-the-wal-directory-itself-with-cap-chown-below-a-fixed-list-of-mount-roots.md).
+How KingresDB uses the memory of a server today, how a table can be kept in memory, and what phase 20 of the roadmap plans. **Phase 20 is planned for release 0.3.0 and not built**: the Warm-up section of the console described below does not exist in release 0.2.0. Its design is written, was reviewed and revised three times on 2026-11-29, and awaits the owner's review. The authorities are the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), the design [memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/memory-warmup-phase20.md) and the ADRs [0047](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md), [0048](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md), [0049](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0049-a-memory-calculator-bounds-the-shared-buffers-of-a-server-by-a-ceiling-of-its-physical-memory.md) , [0050](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0050-kingresd-prepares-the-wal-directory-itself-with-cap-chown-below-a-fixed-list-of-mount-roots.md) (superseded) and [0051](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0051-the-wal-of-a-server-lives-below-one-fixed-root-and-the-service-gets-no-new-access.md).
 
 ## What "a table in memory" can mean
 
@@ -47,8 +47,11 @@ Decided by the project owner on 2026-11-29:
 | M11 | All four profiles are offered (`balanced`, `cache`, `analytic`, `custom`); the three that are not `balanced` are labelled "provisional until measured". `balanced` is today's values and stays the default |
 | M12 | The extensions are installed automatically when an administrator switches Warm-up on for a database: `pg_prewarm` in its own schema with `EXECUTE` revoked from PUBLIC, `pg_buffercache` in one database per instance. The result is shown and audited; switching off does not remove them |
 | M13 | A manual warm-up run that loses its manager leader stays paused and is continued with one click; the task engine is not changed |
-| M14 | `kingresd` prepares the WAL directory by itself: the packaged unit stays `ProtectSystem=strict`, gains a fixed list of mount roots that it may write (`/mnt`, `/srv`, `/data`, besides `/var/lib/kingres`) and one capability, `CAP_CHOWN`, to take ownership of the directory an administrator names below one of them. No root script (ADR 0050) |
+| M14 | The WAL of the instances of a server lives below one fixed root, `/var/lib/kingres/wal`, and the service gets no new access: no capability, no helper, the sandbox of the unit unchanged. The operator only mounts the device there; the package puts its ownership right at boot and at each start of the service; `kingresd` does everything else. This replaces a first form of the same day (the capability `CAP_CHOWN` below a list of mount roots, ADR 0050), after a review showed the capability reaches further than first thought (ADR 0051) |
 | M15 | **A memory calculator with a ceiling per server**: the shared buffers of all instances of a server together take at most a set share of its physical memory, 50 percent by default and never above 60; every memory-changing path of the phase must pass it; a server that is already above the ceiling is shown, not refused and not changed (ADR 0049) |
+| M16 | The task engine stays unchanged; a resume that the engine takes too early is retried automatically (an occasional delay of some seconds) |
+| M17 | The WAL of the instance that holds the system database of the control plane is never moved in place: a cluster of one server, or one whose map group has no standby, gets a separate WAL for it only at the setup |
+| M18 | A switchover is required before the WAL of a primary that has a ready standby is moved |
 
 ### The rules that follow from M5
 
@@ -72,10 +75,10 @@ The first wordings of some rules promised more than PostgreSQL can deliver. Afte
 - The automatic prewarm, once switched on, loads at every start of an instance without the limits of the keeper, holds a lock on each relation while it loads it, behaves differently on PostgreSQL 18 and 19 when the buffers are full, and cannot be switched off without a restart.
 - Switching on the automatic prewarm, a changed quota or profile, and a WAL directory each need a restart of the servers.
 - Moving the WAL of an existing server stops that instance for the time of the copy and has no way back after its point of no return. It has its own switch, off by default.
-- The capability of M14 is a bounded privilege, not root: someone who controls the `kingresd` process could take ownership of files below the allowed mount roots, so other applications' data should not live below them on a KingresDB server.
+- Every instance of a server shares the one WAL device below `/var/lib/kingres/wal`; if a configured WAL device fails to mount after a reboot, the service of that server does not start until the mount is fixed.
 - No figure exists yet. The phase measures first (cold against warm reads, the cost of a warm-up on a write load, the profiles), and the default values of its settings are fixed after that. Phase 17 measures the cluster as a whole.
 
-Open for the owner (the design lists them with a recommendation and the alternative): a small addition to the task engine for a resume without a race; the WAL of the server that holds the system database in a cluster of one server; a switchover before the WAL of a primary is moved; the file system types accepted for a WAL device; warming the standbys of databases that wait for apply; the list of mount roots; the ratios of the profiles, after the measurements.
+Open for the owner: about a dozen choices of behaviour that the design lists with a recommendation and the alternative (among them refusing unlogged tables, warming part of a table, the file system types accepted for a WAL device, warming the standbys of databases that wait for apply), and the ratios of the profiles, after the measurements.
 
 ## Related pages
 
@@ -89,7 +92,7 @@ Open for the owner (the design lists them with a recommendation and the alternat
 
 - [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phase 20: memory warm-up of tables from the console"
 - [kingres/docs/design/memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/memory-warmup-phase20.md)
-- ADRs 0047 to 0050 (linked at the top)
+- ADRs 0047 to 0051 (linked at the top)
 - [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
 - [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
 - [kingres/extensions/extensions.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/extensions/extensions.yaml)
