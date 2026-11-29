@@ -459,7 +459,22 @@ This paragraph describes general PostgreSQL practice and not a statement of this
 
 ### 12.5 What is planned
 
-[Phase 19](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "upgrade of a cluster from the console", planned to ship with release 0.3.0 and built in parallel with other work (the content of 0.3.0 is not otherwise defined in the repository). It plans: an upload of the package in the console, by REST and by `kingres-cli`; a check of the checksum and of the release signature on every server; a preflight that the operator confirms; one durable task that upgrades the servers in a set order and then runs the extension updates and the ledger upgrade, with the routing settings off during the mixed window; a defined stop state; a console page and cluster tests with faults at every step. Installing a package needs root and `kingresd` does not run as root, so a privilege design is part of the phase and needs an ADR. A move between PostgreSQL majors, and a package downgrade, are not promised. Nothing of this is built, and its open decisions (how a package arrives, the privilege design, the pause of writes, the rollback) are the owner's.
+[Phase 19](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "upgrade of a cluster from the console", is planned to ship with release 0.3.0 and to be built in parallel with other work (the content of 0.3.0 is not otherwise defined in the repository). Nothing of it is built. The project owner decided the following on 2026-11-29, and the decisions are recorded in [ADR 0035](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0035-a-cluster-upgrade-takes-its-package-from-github-releases-or-an-upload-and-starts-only-at-an-administrators-request.md), [ADR 0036](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0036-a-root-owned-helper-installs-only-packages-signed-by-a-trusted-release-key.md) and [ADR 0037](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0037-the-cluster-trusts-a-set-of-release-keys-rotated-in-the-standard-way-and-added-by-an-administrator.md):
+
+| Decided | What |
+|---|---|
+| The source | The package is taken from the GitHub releases of the project. GitHub is a transport that is not trusted: the sums file is verified with a release key that the installed product already trusts, then the checksum of each file, on every server |
+| No automatic start | The console may check for a newer release, show it, and fetch and verify it. Nothing is installed until an administrator starts the upgrade |
+| No outbound access | A cluster that cannot reach GitHub is upgraded by upload of the same signed files, in the console, by REST or with `kingres-cli`; from there the path is the same |
+| The privilege | Installing a package needs root, and `kingresd` runs as the unprivileged user `kingres`. A small root-owned helper installs only a package whose checksum is in a sums file signed by a trusted release key, and accepts nothing else. An ADR was written first (0036); the detailed design and an independent review come before code |
+| The pause of writes | Measured and documented first; a planned switchover between two versions is decided only after a test shows it safe |
+| Rollback | The stop state (what works in a cluster that stopped in the middle) is defined and tested first. No rollback is promised in 0.3.0 |
+| The release key | The cluster trusts a set of release keys. An ordinary rotation needs no action, because a release ships the next key. An administrator can add a key, in the console, by REST and with `kingres-cli`, after checking its fingerprint against the one the project publishes; every change is in the audit log. A key that carries an endorsement signed by a trusted key is shown as endorsed. The helper reads its key set from a root-owned place, so that a compromised `kingresd` cannot add a key and become root |
+
+Open for the owner: whether an administrator may add a key that is **not** endorsed from the console alone. That makes an administrator session equivalent to root on every server; the recommendation is a local root step on each server. The release public key is today published in the verifier README and on [[The Verifier]] and is not shipped in the installed product; the package would ship it.
+
+Also planned: a check of the checksum and the signature on every server, a preflight that the administrator confirms, one durable task that upgrades the servers in a set order and then runs the extension updates and the ledger upgrade with the routing settings off during the mixed window, a console page, `kingres-cli` commands, and cluster tests with a fault at every step. A container deployment is not upgraded by the console: the image is on Docker Hub, and the console reports the installed version. A move between PostgreSQL majors and a package downgrade are not promised.
+
 
 ## 13. Open questions
 
@@ -489,6 +504,9 @@ This paragraph describes general PostgreSQL practice and not a statement of this
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0035-a-cluster-upgrade-takes-its-package-from-github-releases-or-an-upload-and-starts-only-at-an-administrators-request.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0036-a-root-owned-helper-installs-only-packages-signed-by-a-trusted-release-key.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0037-the-cluster-trusts-a-set-of-release-keys-rotated-in-the-standard-way-and-added-by-an-administrator.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
