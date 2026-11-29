@@ -1,6 +1,6 @@
 # REST API Reference
 
-A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0**, with 178 operations on 142 paths and 330 schemas; its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
+A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (the main branch has 0.35.0, unreleased, with 14 operations for [[Extensions]]), with 178 operations on 142 paths and 330 schemas; its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
 
 ## Rules for every operation
 

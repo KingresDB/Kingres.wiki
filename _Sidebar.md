@@ -13,6 +13,7 @@
 - [[REST API Reference]]
 - [[Web Console]]
 - [[Command Line Client]]
+- [[Extensions]]
 - [[Limitations and Known Issues]]
 - [[Release Notes]]
 

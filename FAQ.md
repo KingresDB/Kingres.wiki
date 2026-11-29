@@ -96,6 +96,10 @@ Yes: `docker pull kingres/kingres:0.1.1-pg18` (or `0.1.1-pg19`). The tags are `0
 
 From 0.2.0 there are RPMs for the RHEL 9 and 10 families (el9, el10) and Fedora 44 and 45, one file per system and PostgreSQL major, for amd64 ([[Installing and Packaging]]). They are tested on AlmaLinux 9, AlmaLinux 10 and Fedora 44 and 45; Rocky Linux and RHEL themselves are not tested (they are binary compatible with AlmaLinux of the same major), and SELinux in enforcing mode was analysed but not run. 0.1.0 and 0.1.1 have only the Debian package (Ubuntu 24.04) and the container image.
 
+## Can I install pgvector, PostGIS, Citus or TimescaleDB?
+
+Not in 0.1.0 or 0.1.1. On the main branch (unreleased, 0.2.0) an extension must be in a registry and is installed on every server in one transaction; any other extension is refused (`KE001`), and Citus, TimescaleDB, `pg_partman`, `postgres_fdw`, `dblink`, `pg_repack` and `pg_ivm` are refused for good (`KE002`). The first real extensions planned are pgvector, pg_cron and pgaudit, but none is packaged yet; PostGIS is planned as a separate package. See [[Extensions]].
+
 ## Which ports does it use?
 
 `8091` for the REST API and console (loopback by default), `8092` for the internal server-to-server API (by convention one above `listen`, off until set), `5432` for the database. Open the internal API port and the database port between the servers. See [[Installing and Packaging]].

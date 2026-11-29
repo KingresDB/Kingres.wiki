@@ -34,11 +34,15 @@ Chapter 9 of the arc42 structure ([[Architecture]]). An architecture decision re
 | [0026](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md) | The candidate of a map group failover receives the proof of the operator's session | Accepted | 2026-11-23 |
 | [0027](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0027-transfers-are-staged-encrypted-files-run-as-the-requesting-role.md) | Exports are staged encrypted files, and transfers run as the role that asked | Accepted | 2026-11-23 |
 | [0028](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md) | Ledger tables are carried as data, and the imported ledger starts a new chain | Accepted | 2026-11-22 |
+| [0029](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0029-third-party-extensions-come-from-a-registry-and-are-installed-cluster-wide.md) | Third-party extensions come from a registry and are installed cluster-wide, in one transaction | Accepted | 2026-11-23 |
 | [0030](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0030-atomic-visibility-by-validated-snapshots.md) | Atomic visibility by validated snapshots | Proposed | 2026-11-28 |
 | [0031](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0031-what-atomic-visibility-guarantees-and-what-it-does-not.md) | What atomic visibility guarantees and what it does not | Proposed | 2026-11-28 |
 | [0032](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0032-phase-8-makes-no-core-patch.md) | Phase 8 makes no core patch | Proposed | 2026-11-28 |
 | [0033](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0033-multi-node-ledger-witnesses-then-a-bft-notary-of-checkpoints.md) | Multi-node ledger: witnesses, then a BFT notary of checkpoints | Proposed | 2026-11-28 |
 | [0034](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0034-phase-8-is-off-by-default-staged-and-has-a-kill-switch.md) | Phase 8 is off by default, staged and has a kill switch | Proposed | 2026-11-28 |
+| [0035](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0035-a-cluster-upgrade-takes-its-package-from-github-releases-or-an-upload-and-starts-only-at-an-administrators-request.md) | A cluster upgrade takes its package from the GitHub releases of the project, or from an upload, and starts only at an administrator's request | Accepted | 2026-11-29 |
+| [0036](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0036-a-root-owned-helper-installs-only-packages-signed-by-a-trusted-release-key.md) | A small root-owned helper installs packages, and only packages signed by a trusted release key | Accepted | 2026-11-29 |
+| [0037](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0037-the-cluster-trusts-a-set-of-release-keys-rotated-in-the-standard-way-and-added-by-an-administrator.md) | The cluster trusts a set of release keys, rotated in the standard way and added by an administrator | Accepted | 2026-11-29 |
 
 ADR 0000 is the template. Each ADR cites an "open decision" number of the table in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md); the ADR index lists them.
 
@@ -47,6 +51,7 @@ ADR 0000 is the template. Each ADR cites an "open decision" number of the table 
 - Thin fork (0001, 0003) and one source for two majors (0023) keep the cost of following upstream small.
 - Sharding (0006 to 0011, 0022) chose fixed buckets, a catalog on the map group, two-phase commit without a global snapshot, and a complete scan that is never removed.
 - Control plane (0014 to 0021) is one program per server with a leader that follows the map group primary; failover and metrics were built in `kingresd` instead of bundling Patroni, etcd or a metrics store.
+- Extensions (0029): third-party extensions come from a registry and are installed on every server in one transaction; nothing that duplicates a KingresDB function is ever added (unreleased, 0.2.0). Cluster upgrade from the console (0035 to 0037): the package from the GitHub releases or an upload, a root-owned helper, a set of trusted release keys (planned for 0.3.0).
 - Ledger (0013) puts detection first and consensus last. Phase 8 (0030 to 0034, Proposed; nothing built): atomic visibility of covered read-only statements by validated snapshots, with no core patch of PostgreSQL, off by default with a kill switch; and a multi-node ledger of witnesses and a BFT notary of checkpoints.
 - Licence (0004, 0024) moved from the PostgreSQL License to AGPL-3.0-only for own code on 2026-11-15.
 - Data safety of the control plane (0025 to 0028): a restored system database is accepted by an operator as a signed event; a map group failover candidate receives the proof of the operator's session; exports are staged encrypted files and transfers run as the role that asked; ledger tables are carried as data and an imported ledger starts a new chain.
@@ -60,4 +65,4 @@ ADR 0000 is the template. Each ADR cites an "open decision" number of the table 
 
 - [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md)
 - [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- ADR files 0001 to 0028 and 0030 to 0034 (the last five are Proposed) in [kingres/docs/adr](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/adr), each linked in the table
+- ADR files 0001 to 0037 (0030 to 0034 are Proposed; 0029 and 0035 to 0037 are Accepted) in [kingres/docs/adr](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/adr), each linked in the table

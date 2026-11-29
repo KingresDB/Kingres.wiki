@@ -1,6 +1,6 @@
 # Control Plane and REST API
 
-`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** (178 operations on 142 paths and 330 schemas), OpenAPI 3.1, base path `/api/v1`.
+`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); the main branch has **0.35.0** (14 operations added for extension management, 192 in all, additive only; unreleased, 0.2.0, see [[Extensions]]), OpenAPI 3.1, base path `/api/v1`.
 
 ## Roles of kingresd
 
