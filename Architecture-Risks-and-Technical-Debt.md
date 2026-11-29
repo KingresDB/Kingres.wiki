@@ -1,6 +1,6 @@
 # Architecture Risks and Technical Debt
 
-This page is arc42 chapter 11. It collects the limits and risks that the repository states for the first release: [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), the "Known limitations" of the [changelog](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md) (section 0.1.0, published on 2026-11-28), and the risk table of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md). Those documents are the authority; when they change, they win. For the user-visible view see [[Limitations and Known Issues]]; for the phases see [[Status and Roadmap]]. The reviews of each part and what they found are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) and the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md).
+This page is arc42 chapter 11. It collects the limits and risks that the repository states for the first release: [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), the "Known limitations" of the [changelog](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md) (section 0.1.0, published on 2026-11-28), and the risk table of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md). Those documents are the authority; when they change, they win. For the user-visible view see [[Limitations and Known Issues]]; for the phases see [[Status and Roadmap]]. The reviews of each part and what they found are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) and the [work log](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md). Section 4 answers the objection that a fork of PostgreSQL has to maintain a database engine of its own, with what was measured in the tree.
 
 ## 1. Limits and risks of the first release
 
@@ -36,7 +36,7 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 | Map group as single point of failure and DDL bottleneck | architecture.md risks | Synchronous standby, map copied to every node, failover and switchover of the map group |
 | A server that takes over a failed neighbour runs two primaries and carries the load of both | architecture.md risks | Capacity headroom; "restore preferred primaries"; alerts |
 | The ledger detects but does not prevent | `kingres_ledger` README, architecture.md | External anchoring, publication; `ledger_status` lists roles that can drop a database |
-| Rebase cost on each new PostgreSQL major | architecture.md risks, [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) | Thin fork, a small register of core patches, one source with a compat header; the most exposed parts are the planner integration of `kingres_shard` and `kingres_columnar` |
+| Rebase cost on each new PostgreSQL major | architecture.md risks, [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) | Thin fork, a small register of core patches, one source with a compat header; the most exposed parts are the planner integration of `kingres_shard` and `kingres_columnar`. Measured in section 4 |
 | Maintenance burden of features on sharding | architecture.md risks | Tests of each feature on a cluster; one line of work at a time on `contrib/kingres_shard` because parallel changes have conflicted before |
 | Setup wizard of an uninitialised node claimed by someone on the network | architecture.md risks | One-time setup token, loopback only until used; the container image accepts remote setup, guarded by the token only, so publish its ports on `127.0.0.1` |
 | A compromised member of the cluster | control plane README | Stated trust model: every server of a cluster is fully trusted by every other |
@@ -45,14 +45,66 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 | Licence | [ADR 0004](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0004-postgresql-license-no-citus-code.md), [ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md) | No Citus code; own code AGPL-3.0-only |
 | Time between a committed ledger transaction and a published digest | `kingres_ledger` README | Block interval plus digest interval; anchoring shortens it |
 
-## 4. Open questions
+## 4. The fork risk: how far KingresDB is from PostgreSQL
+
+**The objection.** A database that forks PostgreSQL has to carry upstream's work itself for as long as it lives: security patches, bug fixes, changes to the planner and the executor, to the WAL and to replication, compatibility with extensions, and every major upgrade. It then maintains a database engine besides its product, and that cost grows every year.
+
+**The answer in short.** The objection is true of a deep fork, and the history in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md) shows it (Postgres-XL, Greenplum). It does not describe KingresDB as built: no file of PostgreSQL's engine is changed. A cost of following upstream remains, and it is of another kind: keeping the extensions working on every new major, and publishing a release after every upstream release. This section measures the first and lists the second, so that both can be checked again later.
+
+The numbers below were measured on 2026-11-29 on `kingres-18` at `783247e113` and `kingres-19` at `6c79fa27f5`.
+
+### 4.1 What is changed in PostgreSQL
+
+| | `kingres-18` against `REL_18_7` | `kingres-19` against `REL_19_0` |
+|---|---|---|
+| Upstream files changed, outside `kingres/` and `contrib/kingres_*` | 7 | 4 |
+| Of these, the core-patch register (KP-0001 to KP-0004) | `meson.build`, `contrib/meson.build`, `README.md`, `LICENSE` (a new file) | the same four |
+| Of these, other files | `.github/CODE_OF_CONDUCT.md`, `.github/CONTRIBUTING.md`, `.github/SECURITY.md` | none |
+| Files changed under `src/` (the server, the planner, the executor, the WAL, replication) | 0 | 0 |
+
+KingresDB's own code is in its own directories: about 74,000 lines of C in the five extensions under `contrib/kingres_*`, and the control plane, the console and the verifier under `kingres/`. The four registered patches are the product version string, the line that adds the extensions to the build, a section of the top-level README and the licence text ([[Branching and Synchronisation]]).
+
+The measurement can be repeated in a clone that has the PostgreSQL repository as the remote `upstream` with its tags (upstream tags are not pushed to the project repository):
+
+```
+git diff --stat REL_18_7 kingres-18 -- . ':(exclude)kingres' ':(exclude)contrib/kingres_*'
+git diff --stat REL_19_0 kingres-19 -- . ':(exclude)kingres' ':(exclude)contrib/kingres_*'
+```
+
+### 4.2 The objection, item by item
+
+| Item of the objection | Does it apply? | Why |
+|---|---|---|
+| Security patches and bug fixes | Not as merge work | They arrive with the rebase onto the next upstream minor tag. Only the four registered files can conflict. What remains is the duty to publish (4.3, point 5) |
+| Planner and executor changes | Not in the core; yes as extension compatibility | No planner or executor file is changed. The extensions attach through PostgreSQL's hooks (`planner_hook`, `set_rel_pathlist_hook`, `set_join_pathlist_hook`, `create_upper_paths_hook`, `ExecutorStart_hook`, `ExecutorCheckPerms_hook`, `ProcessUtility_hook`) and custom scans. A new major that changes a hook or a planner structure breaks the build or a test of the extension, not a merge |
+| WAL changes | Not in the core; yes for `kingres_columnar` | `kingres_columnar` is a table access method with its own WAL resource manager (the registered id 255). It depends on those two interfaces staying as they are |
+| Replication changes | Not in the core; yes as behaviour | Bucket moves use logical replication and standbys use physical replication, both unmodified. A change of upstream behaviour shows in the extension: PostgreSQL 19 renamed a column of `pg_stat_subscription_stats` that a `kingres_shard` script read, and the script had to follow |
+| Extension and driver compatibility | No | Every PostgreSQL version symbol is unchanged (`PG_VERSION`, `PG_VERSION_NUM`, `PG_MAJORVERSION`, `server_version`, `pg_config --version`); KP-0001 only appends `(KingresDB <version>)` to the long version string |
+| PostgreSQL version upgrades | Yes, bounded | Done once, from 18 to 19: the core patches applied unchanged to `REL_19_RC2` and to `REL_19_0`. The differences between the majors are in one header per extension, `src/pg_compat.h`: 351 lines with 16 version checks in `kingres_shard`, 110 with 2 in `kingres_columnar`, 102 with 3 in `kingres_ledger`, 28 with 1 in `kingres_sketch`. One source file outside these headers still has a version check |
+
+### 4.3 The cost that remains
+
+1. **Dependence on PostgreSQL internals.** The hooks, the custom scan interface, the table access method interface, custom WAL resource managers, transaction callbacks and background workers are public extension interfaces, but they are not frozen between majors. For phase 8 (in design, not built) [upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md) already lists fifteen internals to check first on every minor and every major upgrade, each with the test that fails if it changed. This cost comes from the size of the extensions, not from the fork: the same extensions on an unmodified PostgreSQL would carry it too.
+2. **A new major every year.** Each one costs a new section in each `pg_compat.h` and a full test run on every supported major. architecture.md names this the main risk of the project. How long KingresDB maintains each major is not decided.
+3. **The minor rebase has not been run yet.** `REL_18_7` and `REL_19_0` are the newest upstream tags of their majors on 2026-11-29, so the routine "rebasing onto a new minor release" of upstream-sync.md has never been needed. It is a recommendation until its first run; that run records its conflicts in the work log, and the count of conflicts is the measure of whether the thin fork holds.
+4. **No automated watch of upstream.** There is no build service, by decision ([[Branching and Synchronisation]]). Somebody has to notice an upstream release and run the routine by hand.
+5. **The duty to publish.** This is the one cost that comes from being a fork. `kingres_shard` does not compile against stock PostgreSQL, by design (it needs `KINGRES_VERSION`), so a user of KingresDB runs KingresDB's builds and cannot take a fixed server from the PostgreSQL project or a distribution. After every upstream security release the project owes a rebase, the test runs, and a new package and image for both majors. The documents state no target for how soon after an upstream release that happens.
+6. **A gap in the register.** The three files under `.github/` in the table of 4.1 exist upstream, are changed on `kingres-18` only, and have no row in [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md), whose rule 4 asks for one. They are documentation and cannot break a build, but they can conflict in a rebase and they make the two product branches differ.
+
+### 4.4 When the objection would become true
+
+The objection becomes true on the day a patch changes a file under `src/`. Each such patch is carried through every minor rebase and every major, on two branches. The defences are the rules of the register (an extension first, one small commit per patch, a test that fails without it, a row in the same commit) and decisions that keep new work out of the core: phase 8 makes no core patch ([ADR 0032](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0032-phase-8-makes-no-core-patch.md)), and [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md) is the decision for a thin fork with extensions.
+
+Three numbers show whether the risk is growing, and they should be read again at every rebase and every new major: the count of upstream files changed (4.1), the count of conflicts of a rebase (the work log), and the size of the `pg_compat.h` headers (4.2).
+
+## 5. Open questions
 
 - **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
 - **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
 - **Phase 8** (atomic visibility of distributed transactions, and a multi-node ledger with witnesses and a BFT notary of checkpoints) is in design since 2026-11-28 and not built; no core patch of PostgreSQL is made (ADR 0032), it is off by default once built, and the limits above hold until it is released.
 - The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.
 
-## 5. Technical debt
+## 6. Technical debt
 
 - **Long documents**: the extension and control plane READMEs are very long; some sections of the control plane README keep the wording of the increment in which they were written (the README says so, and its table "What is implemented" is current). A reader needs the wiki pages to navigate them.
 - **No automated build service by decision**: checks depend on discipline and local runs.
@@ -67,3 +119,6 @@ This page is arc42 chapter 11. It collects the limits and risks that the reposit
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md

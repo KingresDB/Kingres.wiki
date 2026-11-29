@@ -8,6 +8,10 @@ Yes. The first release, 0.1.0, was published on 2026-11-28, and so was its patch
 
 No. It is derived from PostgreSQL, keeps PostgreSQL's code under its own licence, and is not endorsed by the PostgreSQL project. Clients that speak the PostgreSQL protocol connect to it.
 
+## Does a fork of PostgreSQL mean you maintain a database engine of your own?
+
+No. No file of PostgreSQL's server is changed: the registered changes to upstream files are the product version string, one build line, a README section and the licence text, and everything else is in extensions and in the control plane. Security and bug fixes of PostgreSQL arrive by rebasing onto the next upstream tag. What does cost work is keeping the extensions compatible with each new major and publishing a release after each upstream release. The measurement and the open points are in [[Architecture Risks and Technical Debt]], section 4.
+
 ## Which PostgreSQL versions are supported?
 
 PostgreSQL 18.7 (branch `kingres-18`, the default, on `REL_18_7`) and PostgreSQL 19.0 (branch `kingres-19`, on `REL_19_0`). Every extension is one source that passes its tests on both. A cluster runs one major, and there is no move of a cluster between majors. See [[Building from Source]].
