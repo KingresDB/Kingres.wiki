@@ -65,7 +65,7 @@ Failover is part of `kingresd` and is fenced by leases. Built: standbys, manual 
 
 ### Analytics (phase 12)
 
-`kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, and in `kingres_shard` 0.9 the repartitioned join, `MERGE` on distributed tables, distributed columnar tables and approximate `count(DISTINCT)`. The control plane has approximate aggregates, conversion between row and columnar storage and time-partitioning policies with a scheduler. See [[Analytics Extensions]].
+`kingres_sketch` 1.0, `kingres_timepart` 0.3 and `kingres_columnar` 0.2, and in `kingres_shard` 0.9 the repartitioned join, `MERGE` on distributed tables, distributed columnar tables and approximate `count(DISTINCT)`. The control plane has approximate aggregates, conversion between row and columnar storage and time-partitioning policies with a scheduler. See [[Analytics Extensions]]. **Unreleased, for 0.2.0 (`kingres_shard` 0.10):** the repartitioned join ships up to three tables and a table that an outer join preserves, a join of tables of two colocation groups is a repartitioned join, and `UPDATE ... FROM` and `DELETE ... USING` run on the groups ([[Sharding Query Pushdown]], [[Limitations and Known Issues]]).
 
 ### Configuration and transfers (phases 13 and 14)
 

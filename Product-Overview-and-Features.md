@@ -49,7 +49,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 
 - A distributed table is split into a fixed number of hash buckets assigned to shard groups; a reference table is held in full by every node. A schema can be distributed as a unit.
 - Writes can be sent to any node, which routes them. A distributed transaction uses two-phase commit with Read Committed in each shard and no global snapshot.
-- The row-moving scan answers every query and stays as the fallback; pushdown paths (closed queries, partial aggregation, sort and limit, colocated joins, repartitioned joins) only add faster paths.
+- The row-moving scan answers every query and stays as the fallback; pushdown paths (closed queries, partial aggregation, sort and limit, colocated joins, repartitioned joins) only add faster paths. From 0.2.0 (unreleased) the repartitioned join ships up to three tables, also the preserved side of an outer join, and `UPDATE ... FROM` and `DELETE ... USING` run on the groups.
 - Buckets can be moved or split, and the control plane drives a rebalance (by bucket count or by disk size, with weights, an automatic mode and the draining of a server).
 
 **High availability** ([[High Availability]])
