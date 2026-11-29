@@ -428,14 +428,47 @@ Phase 12 added three extensions: `kingres_columnar`, `kingres_sketch` and `kingr
 - the same for `kingres_sketch` (accuracy and speed against exact aggregates, on one server and pushed to the groups) and `kingres_timepart` (the cost of a policy run);
 - a rule for the result: where the measurement shows no gain for a stated use, the documents say so, and a feature keeps its place by a measured use. What happens to a feature without a measured use is an open decision of the owner (B5).
 
-## 12. Open questions
+## 12. Upgrades: what is painful today, and what is planned
+
+**The objection.** Upgrading can be painful: KingresDB 1.x to 2.x, changes in upstream PostgreSQL, changes in the extensions, migration. If the fork is deep, an upgrade becomes a project of its own.
+
+**The answer in short.** The reason does not apply: the fork is not deep (section 4), so an upgrade does not carry a patched engine. The conclusion does apply, for other reasons that the upgrade guide states itself: there is no move between PostgreSQL majors, there is no rollback, the extensions are updated by hand, a cluster with servers of two versions has a window in which distributed statements fail, and the procedure for a whole cluster is a recommendation and not a tested procedure. Phase 19 plans an upgrade of the whole cluster from the console, to ship with release 0.3.0; it is not built.
+
+### 12.1 What is painful today
+
+| Pain | What is true | Source |
+|---|---|---|
+| A major version | No move between PostgreSQL majors (18 to 19 or back). The package `preinst` refuses the other major or a data directory of the other major. The way is a new cluster and a move of the data. That procedure is not designed | [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) |
+| No rollback | No downgrade and no rollback of a package upgrade or of `ALTER EXTENSION ... UPDATE`. The way back is a restore from a backup | [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md) |
+| The extensions by hand | `ALTER EXTENSION ... UPDATE` in each database, on every server, as a superuser. Only the ledger has a console task (`ledger.upgrade`, `POST /api/v1/databases/{db}/ledger/upgrade`) | [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md) |
+| The mixed-version window | From the restart of the first server with the new library until every server has run the update, distributed scans and fan-out writes fail; single-key reads and writes keep working. The settings `kingres_shard.enable_pushdown`, `enable_bulk_routing` and `enable_copy_routing` must be switched off by hand while the cluster is mixed. The block builder of the ledger does not run until its update | [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md) |
+| A pause of writes per group | A package upgrade restarts the service and the database of that server. No planned switchover and no restore of preferred primaries may run while servers of two versions run (the alert `versionMismatch`), so each group has a short pause of writes. How long is not measured | [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md) |
+| A package is installed by hand | Each server gets its package by an administrator, one at a time. There is no apt or dnf repository, and the packages are not signed (the checksums file is, since 0.1.1) | [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md) |
+
+### 12.2 What is good
+
+One `ALTER EXTENSION kingres_shard UPDATE` takes any earlier version to the current one, and a regression test compares the result with a fresh install. `kingresd` migrates the system database by itself, at every start. The REST contract is additive between revisions, so an older client keeps working. Tasks and the failover journal survive the restart of an upgrade ([upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md)). The core is not patched, so a new upstream minor is a rebase of four registered files (section 4).
+
+### 12.3 What is tested, and what is not
+
+A package upgrade is tested for a revision bump of the same version (`+pg18-1` to `+pg18-2`). Upgrades between different KingresDB versions are exercised by the extension tests and the cluster tests, not by the package tests. The order for a whole cluster, servers that hold only standbys first and the manager leader last, is "a recommendation and not a tested procedure" ([upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md), [[Upgrades]]). The first release, 0.1.0, was published on 2026-11-28, so no earlier release existed to upgrade from.
+
+### 12.4 The comparison with PostgreSQL and Patroni
+
+This paragraph describes general PostgreSQL practice and not a statement of this repository. With PostgreSQL and Patroni a minor upgrade is a rolling restart with a switchover of the primary, and a major upgrade is `pg_upgrade`, a known procedure with years of use. KingresDB has no procedure for a major upgrade, a pause of writes per group at each restart, and extension updates that are manual. For a customer who needs neither sharding nor the ledger, that makes PostgreSQL with Patroni the lower-effort choice for upgrades today.
+
+### 12.5 What is planned
+
+[Phase 19](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "upgrade of a cluster from the console", planned to ship with release 0.3.0 and built in parallel with other work (the content of 0.3.0 is not otherwise defined in the repository). It plans: an upload of the package in the console, by REST and by `kingres-cli`; a check of the checksum and of the release signature on every server; a preflight that the operator confirms; one durable task that upgrades the servers in a set order and then runs the extension updates and the ledger upgrade, with the routing settings off during the mixed window; a defined stop state; a console page and cluster tests with faults at every step. Installing a package needs root and `kingresd` does not run as root, so a privilege design is part of the phase and needs an ADR. A move between PostgreSQL majors, and a package downgrade, are not promised. Nothing of this is built, and its open decisions (how a package arrives, the privilege design, the pause of writes, the rollback) are the owner's.
+
+## 13. Open questions
 
 - **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
 - **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
 - **Phase 8** (atomic visibility of distributed transactions, and a multi-node ledger with witnesses and a BFT notary of checkpoints) is in design since 2026-11-28 and not built; no core patch of PostgreSQL is made (ADR 0032), it is off by default once built, and the limits above hold until it is released.
 - The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.
 
-## 13. Technical debt
+## 14. Technical debt
 
 - **Long documents**: the extension and control plane READMEs are very long; some sections of the control plane README keep the wording of the increment in which they were written (the README says so, and its table "What is implemented" is current). A reader needs the wiki pages to navigate them.
 - **No automated build service by decision**: checks depend on discipline and local runs.
@@ -455,6 +488,7 @@ Phase 12 added three extensions: `kingres_columnar`, `kingres_sketch` and `kingr
 - https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md
 - https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md

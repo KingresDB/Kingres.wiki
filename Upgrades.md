@@ -2,6 +2,8 @@
 
 How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28, so no earlier release exists to upgrade from; what follows is what the packaging, the extensions and the control plane support at this commit. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
 
+Phase 19 plans an upgrade of the whole cluster from the console, to ship with release 0.3.0; it is not built, and this page describes the manual procedure that applies until it is. See [[Architecture Risks and Technical Debt]], section 12.
+
 ## What cannot be done
 
 - **Between PostgreSQL majors.** There is no procedure to move a cluster from 18 to 19 or back. The package refuses it: its `preinst` script stops before anything is unpacked when the package of the other major is installed (or removed without purge), or when a data directory of the other major exists. The sharding extension refuses a node of another major (a connection between nodes of different majors is refused, and `add_node`, `move_bucket` and `check_cluster` report it). To go from 18 to 19, build a new cluster of 19 servers and move the data. A rolling in-place upgrade and a standby of another major (impossible with physical replication) are not supported ([release rules](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)).
