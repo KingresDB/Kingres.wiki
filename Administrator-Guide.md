@@ -53,7 +53,7 @@ A table is exported and imported as CSV, and a whole database is exported as one
 - Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]).
 - Every server of a cluster is fully trusted by every other server; see [[Security Model]].
 - There is no automated backup and no point-in-time-recovery set-up in the package; see [[Backup Restore and PITR]].
-- Packages in 0.1.0 and 0.1.1 are Debian (`.deb`) and a container image, for amd64; the release after 0.1.1 adds an RPM for the RHEL 9 family. See [[Installing and Packaging]] and [[Limitations and Known Issues]].
+- Packages in 0.1.0 and 0.1.1 are Debian (`.deb`) and a container image, for amd64; 0.2.0 adds RPM packages for the RHEL 9 and 10 families and Fedora. See [[Installing and Packaging]] and [[Limitations and Known Issues]].
 
 ## Sources
 

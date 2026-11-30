@@ -62,9 +62,9 @@ Still refused: an `UPDATE` that changes the distribution column, `UPDATE ... FRO
 
 A join of distributed tables on columns other than their distribution column cannot run on the groups as it stands, because the rows that meet are on different groups. The scan answers it by bringing every row to the node. The repartitioned join moves less: one table is read by the node and its rows are sent to the groups that can join them with their own rows of the other tables, either routed (each row to the group that owns the bucket of the joined column) or broadcast (every row to every asked group). `EXPLAIN` shows a line such as `Repartition: o by cust -> placement of colocation 1` or `Repartition: o broadcast (to 3 groups)`; `EXPLAIN (VERBOSE)` of a candidate that was not repartitioned says `Repartition: not used: <reason>`. Switches: `kingres_shard.enable_repartition_join` (`off`, `on` by cost, `force` for tests) and `repartition_max_bytes` (default 64 MB, at most 512 MB; a statement that would hold more fails). The scan stays the fallback. In 0.1.0 and 0.1.1 not built, and answered by the scan: a preserved side of a `LEFT JOIN` that would move, two moved tables, a closed whole-statement fragment above the repartitioned join, and extension objects in the text of a repartitioned join.
 
-### Joins and writes in 0.2.0 (unreleased)
+### Joins and writes in 0.2.0
 
-`kingres_shard` 0.10 (on the main branch, shipping with 0.2.0) extends this:
+`kingres_shard` 0.10 (released in 0.2.0, 2026-11-30) extends this:
 
 - **More shipped tables.** A repartitioned join ships up to three tables in one statement, each routed by its join column or sent whole. A table that an outer join preserves can be the one shipped (`LEFT`, `RIGHT` and `FULL JOIN`): the rows go to the group of their key, a NULL key (which joins nothing) goes to exactly one group, so the null-extended row is emitted once. When either side could be shipped, the candidate that ships a nullable table, then the one that moves fewer rows, is tried first. `EXPLAIN` names every shipped table.
 - **Two colocation groups.** A join of tables of two colocation groups on their distribution keys, which the scan answered in 0.9, is a repartitioned join: the table of the other group is routed to the placement of the first.

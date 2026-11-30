@@ -1,6 +1,6 @@
 # Control Plane and REST API
 
-`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); the main branch has **0.35.0** (14 operations added for extension management, 192 in all, additive only; unreleased, 0.2.0, see [[Extensions]]), OpenAPI 3.1, base path `/api/v1`.
+`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); 0.2.0 has **0.35.0** (14 operations added for extension management, 192 in all, additive only; released in 0.2.0, see [[Extensions]]), OpenAPI 3.1, base path `/api/v1`.
 
 ## Roles of kingresd
 
@@ -8,7 +8,7 @@
 - **Manager (leader).** One server is the manager leader: the server that runs the primary of the map group ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)). It runs tasks and the recurring jobs. A mutating cluster operation that reaches another server is forwarded to the leader, and the response is the leader's.
 - **Client router.** An optional TCP entry point that forwards client connections to the current primary, or to a local standby for lag-tolerant reads (see [[High Availability]]).
 
-`kingres-cli`, the command-line client of the API, is built on the main branch and ships with 0.2.0 (`kingres/control-plane/cmd/kingres-cli`); 0.1.0 and 0.1.1 have only `kingresd` and `kingres-watchdog`, so with them use the REST API or the console. See [[Command Line Client]].
+`kingres-cli`, the command-line client of the API, is part of release 0.2.0 (2026-11-30) (`kingres/control-plane/cmd/kingres-cli`); 0.1.0 and 0.1.1 have only `kingresd` and `kingres-watchdog`, so with them use the REST API or the console. See [[Command Line Client]].
 
 State that belongs to the control plane (tasks, cluster settings, server groups, alerts, managed network rules) lives in a system database, `kingres_system`, schema `kingres_cp`, with embedded migrations ([ADR 0019](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)). There is no bundled metrics store: `kingresd` samples and exports metrics itself ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)). Panel accounts are PostgreSQL roles ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)).
 

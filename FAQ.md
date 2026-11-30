@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-Yes. The first release, 0.1.0, was published on 2026-11-28, and so was its patch release 0.1.1, which is the current one and which you should install: it fixes a wrong answer of the pushdown of some outer joins. There is one release per PostgreSQL major: [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19). The releases of 0.1.0 are superseded. Both contain every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (designed, after the first release). See [[Status and Roadmap]] and [[Release Notes]].
+Yes. The current release is 0.2.0, published on 2026-11-30; it supersedes the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.2.0: 0.1.0 has a wrong answer of the pushdown of some outer joins. There is one release per PostgreSQL major: [kingres-0.2.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg18) and [kingres-0.2.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 16 to 24. See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -90,7 +90,7 @@ Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows 
 
 ## Is there a container image on Docker Hub?
 
-Yes: `docker pull kingres/kingres:0.1.1-pg18` (or `0.1.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.1.1; there is no tag without the major. Use 0.1.1, not 0.1.0. See [[Installing and Packaging]].
+Yes: `docker pull kingres/kingres:0.2.0-pg18` (or `0.2.0-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.2.0; there is no tag without the major. Use 0.2.0, not 0.1.0. See [[Installing and Packaging]].
 
 ## Does it run on Fedora, RHEL, AlmaLinux or Rocky Linux?
 
@@ -98,7 +98,7 @@ From 0.2.0 there are RPMs for the RHEL 9 and 10 families (el9, el10) and Fedora 
 
 ## Can I install pgvector, PostGIS, Citus or TimescaleDB?
 
-Not in 0.1.0 or 0.1.1. On the main branch (unreleased, 0.2.0) an extension must be in a registry and is installed on every server in one transaction; any other extension is refused (`KE001`), and Citus, TimescaleDB, `pg_partman`, `postgres_fdw`, `dblink`, `pg_repack` and `pg_ivm` are refused for good (`KE002`). The first real extensions planned are pgvector, pg_cron and pgaudit, but none is packaged yet; PostGIS is planned as a separate package. See [[Extensions]].
+Not in 0.1.0 or 0.1.1. Since 0.2.0 an extension must be in a registry and is installed on every server in one transaction; any other extension is refused (`KE001`), and Citus, TimescaleDB, `pg_partman`, `postgres_fdw`, `dblink`, `pg_repack` and `pg_ivm` are refused for good (`KE002`). 0.2.0 bundles pgvector and pgaudit; pg_cron was built and then withheld from 0.2.0 (it cannot be switched on through the control plane yet) and is planned for 0.2.1. PostGIS is planned as a separate package. See [[Extensions]].
 
 ## Which ports does it use?
 

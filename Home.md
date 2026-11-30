@@ -13,16 +13,16 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 ## Status
 
-**The current release is 0.1.1, published on 2026-11-28**, a patch release of the first release, 0.1.0 (also 2026-11-28), that fixes a wrong answer of the pushdown of some outer joins; install 0.1.1, not 0.1.0. There is one release per PostgreSQL major: [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19). The releases of 0.1.0 ([kingres-0.1.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg18), [kingres-0.1.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.0-pg19)) are marked as superseded by 0.1.1. Its notes are on [[Release Notes]], and the download and the check of the files are on [[Installing and Packaging]]. Both contain every phase of the roadmap except phase 8 (atomic visibility of distributed transactions and a multi-node ledger; in design since 2026-11-28, nothing built) and phase 15 (management of third-party extensions, designed, after the first release). Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, and the export and import of tables and databases. The REST contract is 0.34.0 (178 operations).
+**The current release is 0.2.0, published on 2026-11-30.** It supersedes the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which 0.1.1 and 0.2.0 fix, so install 0.2.0. There is one release per PostgreSQL major: [kingres-0.2.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg18) and [kingres-0.2.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg19), each with the Debian package, the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the image archive and the signed checksums. The pages of 0.1.1 and 0.1.0 are marked as superseded. 0.2.0 adds the management of third-party extensions (pgvector and pgaudit bundled; pg_cron withheld), more repartitioned joins and `UPDATE ... FROM` / `DELETE ... USING` on the groups, `kingres-cli`, RPM packages, images on Docker Hub and signed checksums. Its notes are on [[Release Notes]], and the download and the check of the files are on [[Installing and Packaging]]. It contains every phase of the roadmap except phase 8 (atomic visibility of distributed transactions and a multi-node ledger; in design since 2026-11-28, nothing built) and the later phases 16 to 24, which are planned or designed. Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, the export and import of tables and databases, and extension management. The REST contract is 0.35.0 (192 operations).
 
-The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.1.1-pg18` (or `0.1.1-pg19`; there is no tag without the major). See [[Installing and Packaging]].
+The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.2.0-pg18` (or `0.2.0-pg19`; there is no tag without the major). See [[Installing and Packaging]].
 
 Some boundaries stay and are stated plainly:
 
 - There is no global snapshot across shard groups. See [[Sharding]] and [[Limitations and Known Issues]].
 - Failover is new in this release: test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
 - The anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only. See [[Ledger Anchoring]].
-- There is no automated backup and no point-in-time recovery set-up. Packages in 0.1.0 and 0.1.1 are Debian (`.deb`) and a container image, for amd64 only (an RPM for the RHEL 9 family comes with the release after 0.1.1). See [[Backup Restore and PITR]] and [[Installing and Packaging]].
+- There is no automated backup and no point-in-time recovery set-up. Packages are Debian (`.deb`), RPM (RHEL 9 and 10 families and Fedora 44 and 45, since 0.2.0) and a container image, for amd64 only. See [[Backup Restore and PITR]] and [[Installing and Packaging]].
 
 The state of every phase, with links to the design documents, is on [[Status and Roadmap]].
 
@@ -40,8 +40,8 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]] |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
-| [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; ships with 0.2.0 |
-| [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; unreleased, ships with 0.2.0 |
+| [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
+| [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
 | [[Release Notes]] | The first release, 0.1.0 (2026-11-28): what it contains and its known limitations |
 

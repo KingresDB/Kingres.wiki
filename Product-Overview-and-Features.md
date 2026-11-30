@@ -2,7 +2,7 @@
 
 KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding, a tamper-evident ledger, analytics extensions, a cluster control plane with a REST API, a web console, export and import of tables and databases, and a standalone verifier. It is built for PostgreSQL 18.7 (branch `kingres-18`) and PostgreSQL 19.0 (branch `kingres-19`) from one source of each extension. KingresDB is derived from PostgreSQL; it is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
-**The first release, 0.1.0, was published on 2026-11-28.** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (management of third-party extensions: merged on the main branch and unreleased, ships with 0.2.0; see [[Extensions]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
+**The first release, 0.1.0, was published on 2026-11-28.** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (management of third-party extensions: released in 0.2.0; see [[Extensions]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
 
 ## What exists, by component
 
@@ -17,7 +17,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | REST contract | `kingres/api/openapi.yaml`: 178 operations on 142 paths | 0.34.0 |
 | Web console | A Vue 3 single-page application served by `kingresd` on every node | follows contract 0.34.0 |
 | `kingres-verify` | Standalone verifier for ledger digests, proofs, publications, signatures and anchors; does not trust the database. Its release files are signed with the project's release key | built from the Go standard library only |
-| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (an RPM for the RHEL 9 family from the release after 0.1.1); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
+| Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (RPM packages since 0.2.0); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
 
 `kingresd` starts each instance with `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'`; `kingres_columnar` and `pg_stat_statements` are left out when their library is absent. `pg_stat_statements` and `plpgsql` are installed in every database that `kingresd` creates.
 
@@ -41,7 +41,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | 13 | Configuration from the console | Done |
 | 14a, 14b, 14c | Export and import of a table (CSV) and of a database (one archive) | Done |
 | 8 | Atomic visibility of distributed transactions and a multi-node ledger | In design since 2026-11-28; not built, not in 0.1.0 |
-| 15 | Management of third-party extensions | Merged on the main branch, unreleased (0.2.0); no real extension packaged yet ([[Extensions]]) |
+| 15 | Management of third-party extensions | Released in 0.2.0 with pgvector and pgaudit bundled; pg_cron withheld ([[Extensions]]) |
 
 ## Features in more detail
 
@@ -49,7 +49,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 
 - A distributed table is split into a fixed number of hash buckets assigned to shard groups; a reference table is held in full by every node. A schema can be distributed as a unit.
 - Writes can be sent to any node, which routes them. A distributed transaction uses two-phase commit with Read Committed in each shard and no global snapshot.
-- The row-moving scan answers every query and stays as the fallback; pushdown paths (closed queries, partial aggregation, sort and limit, colocated joins, repartitioned joins) only add faster paths. From 0.2.0 (unreleased) the repartitioned join ships up to three tables, also the preserved side of an outer join, and `UPDATE ... FROM` and `DELETE ... USING` run on the groups.
+- The row-moving scan answers every query and stays as the fallback; pushdown paths (closed queries, partial aggregation, sort and limit, colocated joins, repartitioned joins) only add faster paths. From 0.2.0 the repartitioned join ships up to three tables, also the preserved side of an outer join, and `UPDATE ... FROM` and `DELETE ... USING` run on the groups.
 - Buckets can be moved or split, and the control plane drives a rebalance (by bucket count or by disk size, with weights, an automatic mode and the draining of a server).
 
 **High availability** ([[High Availability]])
@@ -76,8 +76,8 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 ## What is not built
 
 - Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
-- Phase 15 (management of third-party extensions): merged on the main branch and unreleased (ships with 0.2.0); pgvector, pg_cron and pgaudit are bundled in the Debian package and the image (not yet in the RPM packages); the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
-- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and the check `anchors` of a ledger verification. `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]).
+- Phase 15 (management of third-party extensions): released in 0.2.0; pgvector and pgaudit are bundled in the Debian package, the image and the RPM packages; pg_cron is withheld from 0.2.0; the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
+- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and the check `anchors` of a ledger verification. `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]).
 - Automated backup and point-in-time recovery set-up; packages for arm64; an RPM in 0.1.0 (it comes with the release after it); signatures of the packages themselves and an apt or dnf repository. See [[Limitations and Known Issues]].
 
 ## Sources

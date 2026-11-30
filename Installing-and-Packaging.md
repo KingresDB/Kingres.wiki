@@ -1,13 +1,13 @@
 # Installing and Packaging
 
-The current release is 0.1.1 (2026-11-28), a patch release of the first release, 0.1.0 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are two kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.** From 0.2.0 there are also RPMs per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45.
+The current release is 0.2.0 (2026-11-30), which supersedes the first release, 0.1.0, and its patch release 0.1.1 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are three kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04, and, since 0.2.0, RPM packages per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.**
 
 ## What the package contains
 
 - The server of the built major (PostgreSQL 18.7 or 19.0), its client programs (with a `kingres-` prefix, for example `kingres-psql`), all contrib modules, and the five KingresDB extensions: `kingres_columnar`, `kingres_ledger`, `kingres_shard`, `kingres_sketch` and `kingres_timepart`.
 - `kingresd`, one static Go binary with the web panel embedded, and `kingres-watchdog`, the lease watchdog next to it.
 - `kingres-verify`, the standalone ledger verifier ([[The Verifier]]).
-- From 0.2.0 (unreleased; 0.1.0 and 0.1.1 have none): the three bundled third-party extensions pgvector (`vector`), pg_cron and pgaudit, in `/opt/kingres/extensions/<project>/` with links where PostgreSQL looks, in the Debian package and the image; the RPM packages do not carry them yet ([[Extensions]]).
+- Since 0.2.0 (0.1.0 and 0.1.1 have none): the two bundled third-party extensions pgvector (`vector`) and pgaudit, in `/opt/kingres/extensions/<project>/` with links where PostgreSQL looks, in the Debian package, the image and the RPM packages (pg_cron is not part of 0.2.0; [[Extensions]]).
 - The systemd unit `kingres.service` and a default configuration (package only).
 
 `kingresd` writes `shared_preload_libraries = 'kingres_shard,kingres_ledger,kingres_columnar,pg_stat_statements'` for every instance it manages. A library whose file the installation does not have is left out (`kingres_columnar` and `pg_stat_statements` are the optional ones). The parameter is managed: the settings API refuses a change of it (`config_parameter_managed`). The list takes effect at a restart of the instance; an instance made by an earlier package gets the new list when `kingresd` starts and runs without the library until it is restarted. Until then `CREATE EXTENSION kingres_columnar` works and a columnar table can be read, but creating one, writing, and converting a partition to columnar storage are refused with a message that names `shared_preload_libraries`, and the control plane refuses a conversion until every instance of every server has loaded the library. See [[Analytics Extensions]].
@@ -18,25 +18,35 @@ There is one package name, `kingres`, and the major is in the version: `kingres_
 
 ## Download a release
 
-**The current release is 0.1.1** (2026-11-28), a patch release of 0.1.0 that fixes a wrong answer of the pushdown of some outer joins ([[Release Notes]]). Install 0.1.1, not 0.1.0. The release pages of 0.1.0 say "Superseded by 0.1.1".
+**The current release is 0.2.0** (2026-11-30). It supersedes 0.1.1 and 0.1.0; the release pages of both say "Superseded". 0.1.0 has a known wrong answer of the pushdown of some outer joins ([[Release Notes]]). Install 0.2.0.
 
 | Major | Release | Files |
 |---|---|---|
-| PostgreSQL 18 | [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) (tag `kingres-0.1.1-pg18`, commit `b70e7d0c90` on the maintenance branch `kingres-18-0.1`) | `kingres_0.1.1+pg18-1_amd64.deb`, `kingres-0.1.1-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
-| PostgreSQL 19 | [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19) (tag `kingres-0.1.1-pg19`, commit `c796d5f43f` on `kingres-19-0.1`) | `kingres_0.1.1+pg19-1_amd64.deb`, `kingres-0.1.1-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+| PostgreSQL 18 | [kingres-0.2.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg18) (tag `kingres-0.2.0-pg18`, commit `3e5c5da47deb2ebd98323f23939ec615f1b3093d`) | `kingres_0.2.0+pg18-1_amd64.deb`, four RPMs `kingres-pg18-0.2.0-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.0-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+| PostgreSQL 19 | [kingres-0.2.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg19) (tag `kingres-0.2.0-pg19`, commit `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`) | `kingres_0.2.0+pg19-1_amd64.deb`, four RPMs `kingres-pg19-0.2.0-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.0-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
 
-The sums of 0.1.1 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
+The sums of 0.2.0 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
 
 ```
 sha256sum -c --ignore-missing kingres-SHA256SUMS
 kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note \
-    --key <key string> --binary kingres_0.1.1+pg18-1_amd64.deb
+    --key kingres-verify-release+dc5771ec+AW28IvL0KLUPGpksjDjO9JpNUPiUkg9oJmwQ8Z2Ik5mt \
+    --binary kingres_0.2.0+pg18-1_amd64.deb
 ```
 
-Every line that is checked must read `OK`, and the second command must print `VERIFIED`. Use a `kingres-verify` built from `kingres-18` after 2026-11-28 and the key string of [[The Verifier]], not one from the download place: the verifier of 0.1.0 refuses file names with a `+` and files over 256 MiB. The verifier itself was not released again; its files stay on the page of `kingres-0.1.0-pg18`. The packages and images themselves are not signed, and there is no apt repository. Load the image with `docker load -i <archive>` (or `gunzip -c <archive> | docker load`).
+Every line that is checked must read `OK`, and the second command must print `VERIFIED`. Take the key from the documentation ([[The Verifier]]), not from the download place, and use a `kingres-verify` built from this tag: the verifier of 0.1.0 refuses file names with a `+` and files over 256 MiB. The packages and images themselves are not signed, and there is no apt or dnf repository.
 
+Install on the system you have:
 
-**The release 0.1.0 (superseded by 0.1.1).** Each major has its own release on GitHub, made on 2026-11-28:
+```
+sudo apt install ./kingres_0.2.0+pg18-1_amd64.deb                  # Ubuntu 24.04
+sudo dnf install ./kingres-pg18-0.2.0-1.el9.x86_64.rpm             # or .el10, .fc44, .fc45 (the file of your system)
+docker pull kingres/kingres:0.2.0-pg18                              # Docker Hub; or: docker load -i kingres-0.2.0-pg18-image.tar.gz
+```
+
+**The release 0.1.1 (2026-11-28, superseded by 0.2.0).** [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19), with `kingres-SHA256SUMS` (signed) and no RPM; its images are `kingres/kingres:0.2.0-pg18` and `0.1.1-pg19` (commits `b70e7d0c90` and `c796d5f43f`).
+
+**The release 0.1.0 (superseded by 0.1.1 and 0.2.0).** Each major has its own release on GitHub, made on 2026-11-28:
 
 | Major | Release | Files |
 |---|---|---|
@@ -81,17 +91,17 @@ The product is installed under `/opt/kingres`, the state is under `/var/lib/king
 
 ### Container image
 
-**On Docker Hub** (https://hub.docker.com/r/kingres/kingres)**.** The images of the releases are public as `kingres/kingres:0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, and `latest-pg18` and `latest-pg19` (both point to 0.1.1). There is no tag without the major. **Use 0.1.1:** 0.1.0 has a known wrong answer of the pushdown of some outer joins ([[Release Notes]]). Every release pushes its images there too. Pull and run (Linux shell; the Windows form is below):
+**On Docker Hub** (https://hub.docker.com/r/kingres/kingres)**.** The images of the releases are public as `kingres/kingres:0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, and `latest-pg18` and `latest-pg19` (both point to 0.2.0), with `0.2.0-pg18` and `0.2.0-pg19`. There is no tag without the major. **Use 0.2.0:** 0.1.0 has a known wrong answer of the pushdown of some outer joins ([[Release Notes]]). Every release pushes its images there too. Pull and run (Linux shell; the Windows form is below):
 
 ```
-docker pull kingres/kingres:0.1.1-pg18
+docker pull kingres/kingres:0.2.0-pg18
 docker run -d --name kingres --stop-timeout 120 \
   -p 127.0.0.1:8091:8091 -p 127.0.0.1:5432:5432 \
-  -v kingres-data:/var/lib/kingres kingres/kingres:0.1.1-pg18
+  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.0-pg18
 docker exec kingres cat /var/lib/kingres/setup-token
 ```
 
-Each pushed image is the image of the release archive, and its label `org.opencontainers.image.revision` is the commit of the tag: `docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' kingres/kingres:0.1.1-pg18` gives `b70e7d0c90ac8bb31585ac248a848b55a93ae4f2` (pg19: `c796d5f43f1b6151e97fbcd4223fda8e7ef96b4f`). That shows the source, not a signature; the images are not signed, and the bytes are checked with the archive on the release page and the signed `kingres-SHA256SUMS`. The archive and `docker load` remain the offline way. The commands below build or load a local image `kingres:<version>-pgNN`.
+Each pushed image is the image of the release archive, and its label `org.opencontainers.image.revision` is the commit of the tag: `docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' kingres/kingres:0.2.0-pg18` gives the commit of the tag `kingres-0.2.0-pg18` (`3e5c5da47deb2ebd98323f23939ec615f1b3093d`; pg19: `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`); for 0.1.1 it gives `b70e7d0c90ac8bb31585ac248a848b55a93ae4f2` (pg19: `c796d5f43f1b6151e97fbcd4223fda8e7ef96b4f`). That shows the source, not a signature; the images are not signed, and the bytes are checked with the archive on the release page and the signed `kingres-SHA256SUMS`. The archive and `docker load` remain the offline way. The commands below build or load a local image `kingres:<version>-pgNN`.
 
 ```
 kingres/packaging/docker/build-image.sh --rev kingres-18        # kingres:0.1.0-pg18
@@ -104,13 +114,13 @@ docker exec kingres cat /var/lib/kingres/setup-token
 **On Windows** (Docker Desktop) the commands differ in three ways:
 
 - In **Git Bash** the path in `docker exec kingres cat /var/lib/kingres/setup-token` is rewritten into a Windows path and the command fails with `cat: 'C:/Users/.../Git/var/lib/kingres/setup-token': No such file or directory`. Use `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token` or `docker exec kingres cat //var/lib/kingres/setup-token`. PowerShell and CMD need no change.
-- In PowerShell or CMD, load the image with `docker load -i kingres-0.1.1-pg18-image.tar.gz`; no `gunzip` is needed.
+- In PowerShell or CMD, load the image with `docker load -i kingres-0.2.0-pg18-image.tar.gz`; no `gunzip` is needed.
 - The backslash line continuation is bash only. In PowerShell put `docker run` on one line, or end each line with a backtick; keep the ports on `127.0.0.1`:
 
 ```
 docker run -d --name kingres --stop-timeout 120 `
   -p 127.0.0.1:8091:8091 -p 127.0.0.1:5432:5432 `
-  -v kingres-data:/var/lib/kingres kingres/kingres:0.1.1-pg18
+  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.0-pg18
 ```
 
 Use a volume with one major only. The image is multi-stage, runs as a non-root user and starts `kingresd` as the entry point. No secret is baked in. It has no config file; its settings are environment variables. It runs as the non-root user `kingres` (uid and gid 10001). A plain `docker run` does not make the root file system read-only or drop capabilities; the compose file does, and the compose tests run it that way. To run it so with `docker run`, add `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true`. Give `docker stop` time to shut the database down (`--stop-timeout 120`).
@@ -169,7 +179,7 @@ Between the servers of a cluster open the internal API port and the PostgreSQL p
 
 ### RPM package (RHEL 9 and 10 families, Fedora; from 0.2.0)
 
-**0.1.0 and 0.1.1 have no RPM.** From 0.2.0 (the release after 0.1.1) there is one RPM per PostgreSQL major and per system, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin` (`kingres-cli` and its man page included), the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. Each file is built in Docker in a container of its own system from a clean snapshot of a commit (the base images are pinned by digest), so take the file whose dist tag is yours (`cat /etc/os-release`); the file of another system is neither built nor tested for yours:
+**0.1.0 and 0.1.1 have no RPM.** Since 0.2.0 there is one RPM per PostgreSQL major and per system, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin` (`kingres-cli` and its man page included), the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. Each file is built in Docker in a container of its own system from a clean snapshot of a commit (the base images are pinned by digest), so take the file whose dist tag is yours (`cat /etc/os-release`); the file of another system is neither built nor tested for yours:
 
 | Your system | File (PostgreSQL 18; `kingres-pg19-...` for 19) |
 |---|---|
@@ -185,7 +195,7 @@ sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm      # or .e
 ```
 
 - **One major per machine.** The package name carries the major and the two conflict, so `dnf` refuses one over the other before it changes anything; the package also refuses a data directory of the other major that stays after a removal.
-- **Upgrade**: `sudo dnf install ./kingres-pg18-<new>.rpm`; after an upgrade of the operating system to the next release (for example Fedora 44 to 45), install the file of the new system. A settings file you changed is kept; a changed default is written next to it as `*.rpmnew`. An upgrade restarts a running service but does not start one that was stopped on purpose (the same holds for the Debian package from the release after 0.1.1).
+- **Upgrade**: `sudo dnf install ./kingres-pg18-<new>.rpm`; after an upgrade of the operating system to the next release (for example Fedora 44 to 45), install the file of the new system. A settings file you changed is kept; a changed default is written next to it as `*.rpmnew`. An upgrade restarts a running service but does not start one that was stopped on purpose (the same holds for the Debian package since 0.1.1).
 - **Remove**: `sudo dnf remove kingres-pg18` stops the node and removes the programs; data, user and group stay, and a settings file you changed stays as `*.rpmsave`. RPM has no purge: to delete everything, remove `/var/lib/kingres`, `/etc/kingres` and the user by hand, after a backup.
 - **Firewall**: the package opens no port; open 8091 (console), 8092 (server-to-server API) and 5432 (database) where other machines must reach them.
 - **Checking**: the RPM is listed in the signed `kingres-SHA256SUMS` (see "Download a release"). There is no RPM signature, no source RPM and no dnf repository. For one state of the builder the build is reproducible (`check-reproducible.sh`).
@@ -194,7 +204,7 @@ The details are in [kingres/packaging/rpm/README.md](https://github.com/KingresD
 
 ## Upgrade, remove, purge
 
-- **Upgrade**: `apt install ./kingres_<new>.deb` (from the release after 0.1.1 an upgrade does not start a service that was stopped on purpose). Settings you changed are kept; the service restarts, which restarts the database; data in `/var/lib/kingres` is untouched. Update the extensions yourself ([[Upgrades]]). On a rolling upgrade of a cluster with standbys, upgrade the standbys first (a primary that begins to write columnar WAL under a new preload list would otherwise be ahead of a standby that cannot replay it).
+- **Upgrade**: `apt install ./kingres_<new>.deb` (since 0.1.1 an upgrade does not start a service that was stopped on purpose). Settings you changed are kept; the service restarts, which restarts the database; data in `/var/lib/kingres` is untouched. Update the extensions yourself ([[Upgrades]]). On a rolling upgrade of a cluster with standbys, upgrade the standbys first (a primary that begins to write columnar WAL under a new preload list would otherwise be ahead of a standby that cannot replay it).
 - **Remove** (`apt remove kingres`): the service and the database are stopped cleanly, the program files go; data, settings and the `kingres` user stay.
 - **Purge** (`apt purge kingres`): also deletes `/var/lib/kingres` (every database of this node, the certificates, the audit log), `/etc/kingres`, the user and the group. Take a backup first ([[Backup Restore and PITR]]).
 - The package of the other major is refused by `preinst`; the way to the other major is a purge (after a logical backup) or another machine.
@@ -214,7 +224,7 @@ A package upgrade restarts everything. After an upgrade, update the extensions o
 
 ## Not included yet
 
-No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is built on the main branch and ships with 0.2.0 ([[Command Line Client]]), not in 0.1.0 or 0.1.1; no RPM in 0.1.0 and 0.1.1 (RPMs for el9, el10, Fedora 44 and 45 from 0.2.0, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
+No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]), not in 0.1.0 or 0.1.1; no RPM in 0.1.0 and 0.1.1 (RPMs for el9, el10, Fedora 44 and 45 from 0.2.0, see above), no arm64 or Windows; no signature on the packages themselves (RPM signature, SRPM) and no apt or dnf repository; no SBOM; no `-dbgsym` or `kingres-dev` package; no major-version upgrade path and no rollback; no automated backup and no point-in-time-recovery configuration. The compose test does not exercise removing a server, failover, switchover or rebalance (the cluster tests of the control plane do; see [[High Availability]]). The README of the packaging lists the rest.
 
 ## Sources
 

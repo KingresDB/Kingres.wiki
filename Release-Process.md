@@ -89,10 +89,14 @@ The release images are public on Docker Hub as `kingres/kingres:<version>-pg18` 
 3. Check that the label `org.opencontainers.image.revision` is the commit of the tag.
 4. Log in only with `--password-stdin`, and log out right after the pushes. The archive stays on the release page.
 
+
+## The release 0.2.0 (2026-11-30)
+
+0.2.0 is the second release, made for both majors from the commits of `kingres-18` and `kingres-19`: `kingres-0.2.0-pg18` is commit `3e5c5da47deb2ebd98323f23939ec615f1b3093d` and `kingres-0.2.0-pg19` is commit `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`. It is the first release with RPM packages (one per target and major, four targets); its product checksums (`kingres-SHA256SUMS` and the signed note) are signed with the release key, and its images are on Docker Hub. What it contains is on [[Release Notes]].
 The images of 0.1.0 and 0.1.1 were pushed this way on 2026-11-28. See [[Installing and Packaging]] for how to pull and check one.
 ## What the release 0.1.0 consists of
 
-Each of the two GitHub releases carries the Debian package of its major (`kingres_0.1.0+pg18-1_amd64.deb`, `kingres_0.1.0+pg19-1_amd64.deb`), the container image of its major as a `docker save` archive (`kingres:0.1.0-pg18`, `kingres:0.1.0-pg19`), `SHA256SUMS` and the release notes (0.1.0 has no RPM and its `SHA256SUMS` is not signed; 0.1.1 has no RPM either, and the release after it adds one per major; the release 0.1.1 signs the product checksums as `kingres-SHA256SUMS` with the note `kingres-SHA256SUMS.note`, next to the sums of the verifier). The signed release of the verifier (the binaries for linux-amd64, linux-arm64, darwin-arm64 and windows-amd64, `RELEASE`, `SHA256SUMS` and `SHA256SUMS.note`, signed with the key `kingres-verify-release`) is attached to the release of `kingres-0.1.0-pg18`. How to check the files is on [[Installing and Packaging]] and [[The Verifier]].
+Each of the two GitHub releases carries the Debian package of its major (`kingres_0.1.0+pg18-1_amd64.deb`, `kingres_0.1.0+pg19-1_amd64.deb`), the container image of its major as a `docker save` archive (`kingres:0.1.0-pg18`, `kingres:0.1.0-pg19`), `SHA256SUMS` and the release notes (0.1.0 has no RPM and its `SHA256SUMS` is not signed; 0.1.1 has no RPM either, and 0.2.0 adds one per target and major; 0.1.1 and 0.2.0 sign the product checksums as `kingres-SHA256SUMS` with the note `kingres-SHA256SUMS.note`, next to the sums of the verifier). The signed release of the verifier (the binaries for linux-amd64, linux-arm64, darwin-arm64 and windows-amd64, `RELEASE`, `SHA256SUMS` and `SHA256SUMS.note`, signed with the key `kingres-verify-release`) is attached to the release of `kingres-0.1.0-pg18`. How to check the files is on [[Installing and Packaging]] and [[The Verifier]].
 
 ## State of the two branches
 

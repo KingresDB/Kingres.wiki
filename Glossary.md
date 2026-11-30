@@ -74,9 +74,9 @@
 
 **Origin prefix.** The name prefix under which a cluster's logs and signed notes are published; part of the trust file. It cannot change once a checkpoint exists.
 
-**Extension registry.** The list, compiled into `kingres_shard` and generated into `kingresd`, of the PostgreSQL extensions that may be created in a KingresDB cluster, with the ones that are refused; an extension outside it is refused with `KE001` and a refused one with `KE002`. Unreleased (0.2.0). See [[Extensions]].
+**Extension registry.** The list, compiled into `kingres_shard` and generated into `kingresd`, of the PostgreSQL extensions that may be created in a KingresDB cluster, with the ones that are refused; an extension outside it is refused with `KE001` and a refused one with `KE002`. Released in 0.2.0. See [[Extensions]].
 
-**Phase.** A unit of the roadmap, numbered 0 to 19 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built); phase 15 (extensions) is merged on the main branch and unreleased (0.2.0); phases 16 to 19 are planned. See [[Status and Roadmap]].
+**Phase.** A unit of the roadmap, numbered 0 to 19 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built); phase 15 (extensions) is released in 0.2.0; phases 16 to 24 are planned or in design. See [[Status and Roadmap]].
 
 **Problem code.** The stable machine-readable `code` of an error of the REST API (RFC 9457 `application/problem+json`). See [[Troubleshooting]].
 
