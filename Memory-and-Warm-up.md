@@ -52,6 +52,7 @@ Decided by the project owner on 2026-11-29:
 | M16 | The task engine stays unchanged; a resume that the engine takes too early is retried automatically (an occasional delay of some seconds) |
 | M17 | The WAL of the instance that holds the system database of the control plane is never moved in place: a cluster of one server, or one whose map group has no standby, gets a separate WAL for it only at the setup |
 | M18 | A switchover is required before the WAL of a primary that has a ready standby is moved |
+| M19 to M29 | Decided on 2026-11-30: a preload change is refused for lack of worker slots only for `pg_prewarm`; a recreated table is adopted by one click; unlogged tables are refused; the quota of a server is divided among its instances when an advice is applied; a simple WAL move in 0.3.0; whole tables only; a console button that stops the automatic prewarm; the warm-up runs as the service user with safeguards; an allowlist of file system types for a WAL device; the standbys of groups that wait for apply are not warmed by default; a WAL move is refused when it risks a standby rebuild |
 
 ### The rules that follow from M5
 

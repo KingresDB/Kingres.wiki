@@ -2,7 +2,7 @@
 
 The first release, 0.1.0, ships **no automated backup and no point-in-time-recovery (PITR) archive configuration** ([limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md), "Packaging and distribution"). There is no schedule, no backup catalog and no WAL archiving set up by the product. What exists is the set of PostgreSQL tools under a `kingres-` prefix that you run by hand, one restore-point function in `kingres_shard`, the export and import of a database and of a table, and documented procedures and limits. This page collects them without promising more. The operator steps are in [[Runbooks]] and [[Operations]]; the guide text is section 7 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md).
 
-**Planned:** phase 22 of the roadmap plans backups made by the product (incremental physical backups, a WAL archive, repositories on S3-compatible storage and directories, a cluster restored to a coordinated restore point, one database or one table restored through a scratch restore), and phase 23 plans clones and snapshots. Neither is built; this page describes what can be done today. See [[Status and Roadmap]].
+**Planned:** phase 22 of the roadmap plans backups made by the product with PostgreSQL native incremental backup, decided on 2026-11-30 (incremental physical backups, a WAL archive, repositories on S3-compatible storage and directories, a cluster restored to a coordinated restore point, one database or one table restored through a scratch restore), and phase 23 plans clones and snapshots. Neither is built; this page describes what can be done today. See [[Status and Roadmap]].
 
 ## What must be backed up
 
