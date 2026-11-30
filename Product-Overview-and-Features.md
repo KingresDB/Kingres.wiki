@@ -77,7 +77,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 
 - Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
 - Phase 15 (management of third-party extensions): released in 0.2.0; pgvector and pgaudit are bundled in the Debian package, the image and the RPM packages; pg_cron is withheld from 0.2.0; the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
-- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and the check `anchors` of a ledger verification. `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]).
+- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and, in release 0.2.0, the check `anchors` of a ledger verification (built on the main branch, in the next release 0.2.1, not yet released, with a scheduled audit of the publication). `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]).
 - Automated backup and point-in-time recovery set-up; packages for arm64; an RPM in 0.1.0 (it comes with the release after it); signatures of the packages themselves and an apt or dnf repository. See [[Limitations and Known Issues]].
 
 ## Sources

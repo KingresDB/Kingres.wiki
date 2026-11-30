@@ -1,6 +1,6 @@
 # Control Plane and REST API
 
-`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); 0.2.0 has **0.35.0** (14 operations added for extension management, 192 in all, additive only; released in 0.2.0, see [[Extensions]]), OpenAPI 3.1, base path `/api/v1`.
+`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); 0.2.0 has **0.35.0** (14 operations added for extension management, 192 in all, additive only; released in 0.2.0, see [[Extensions]]); on the main branch, in the next release 0.2.1, not yet released, the contract is **0.36.0** (198 operations, six added for the ledger checks and the audit of the publication, additive only), OpenAPI 3.1, base path `/api/v1`.
 
 ## Roles of kingresd
 
@@ -72,11 +72,11 @@ All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full l
 | Tasks | `/tasks`, `/tasks/{taskId}`, `/tasks/{taskId}/cancel` |
 | Roles, Grants, Network access, Audit, Settings | `/roles`, `/roles/{roleName}`, `/cluster-roles`, `/grants`, `/settings/network-access`, `/audit`, `/settings/cluster` |
 | Configuration | `/config/parameters`, `/config/changes/preview`, `/config/changes`, `/config/servers`, `/config/summary`, `/config/time`, `/config/time-zones`, `/config/restarts` |
-| Ledger | `/ledger/status`, `/databases/{databaseName}/ledger/blocks`, `.../digests`, `.../verifications`, `.../inclusion-proofs`, `/ledger/signing/keys`, `/ledger/publication`, `/ledger/anchor-targets`, `.../ledger/anchors`, `.../ledger/bundles`, `.../ledger/client-keys` |
+| Ledger | `/ledger/status`, `/databases/{databaseName}/ledger/blocks`, `.../digests`, `.../verifications`, `.../inclusion-proofs`, `/ledger/signing/keys`, `/ledger/publication`, `/ledger/anchor-targets`, `.../ledger/anchors`, `.../ledger/bundles`, `.../ledger/client-keys`; `/ledger/publication/audit`, `.../ledger/check-reports` and `.../ledger/publication/audit/acknowledge` (0.36.0, unreleased) |
 | Query | `/query`, `/query/statements/{statementId}/cancel` |
 | Alerts, Logs, Metrics | `/alerts`, `/logs`, `/metrics/query` |
 
-Every operation is built (178 of 178); `unsupported_operation` (422) is left for a request that a server cannot run, and for the anchors check of `startLedgerVerification`. The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
+Every operation is built (178 of 178 at 0.34.0, 192 of 192 in 0.2.0, 198 of 198 on the main branch); `unsupported_operation` (422) is left for a request that a server cannot run, and, in release 0.2.0 and earlier, for the anchors check of `startLedgerVerification` (built on the main branch, in the next release 0.2.1, not yet released). The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
 
 ```
 POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueToken":true}

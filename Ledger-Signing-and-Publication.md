@@ -63,7 +63,7 @@ The Ledger page of the web console has pages for signing keys, anchoring and cli
 
 - **Bundles.** `createLedgerBundle` starts the task `ledger.bundle.create`; the bundle is the layout of the publication restricted to the logs and sizes asked for, the events, the key ring, and, if asked, evidence files and proofs. It is kept for 24 hours on the manager leader that built it.
 - **Client keys and signature policy.** Every shard group has its own registry; registering or revoking a client key and setting a table's signature policy run on every server. `upgradeLedgerExtension` runs `ALTER EXTENSION kingres_ledger UPDATE` on every server (the extension must be 0.3 in every group).
-- **Audit of the publication.** `startLedgerVerification` takes `checks`: `chain` (always) and `publication` (every tile and entry bundle of the database's stored logs against the root of the latest checkpoint, and the stored note against its size and root; on demand). The check `anchors` is **not built** and answers 422 `unsupported_operation`; a **scheduled** audit of the publication is **not built** either.
+- **Audit of the publication.** `startLedgerVerification` takes `checks`: `chain` (always) and `publication` (every tile and entry bundle of the database's stored logs against the root of the latest checkpoint, and the stored note against its size and root; on demand). In release 0.2.0 the check `anchors` is **not built** and answers 422 `unsupported_operation`, and a **scheduled** audit of the publication is **not built** either. **Both are built on the main branch, in the next release 0.2.1, not yet released** (phase 18, task 1, contract 0.36.0): the check `anchors` verifies every anchor record on the server and stores a report (`ok`, `failed` or `incomplete`, never "ok" for something not checked), and the scheduled audit (every 24 hours by default) re-reads every log, compares every block of the database with the published leaf and keeps a high-water mark per log. It raises `ledgerPublicationAltered` (critical, sticky until an administrator acknowledges it with `acknowledgeLedgerPublicationAlteration`), `ledgerPublicationBehind` and `ledgerPublicationUnreadable`. Details: [[Ledger Anchoring]]. It is the server checking itself; the independent check is [[The Verifier]].
 
 ## Status
 
@@ -71,7 +71,7 @@ Phase 7 is built (signing keys, the collector and the publication, anchoring, bu
 
 What is not built or not proven, matching the changelog and the limitations of the first release:
 
-- The check `anchors` of a ledger verification and a scheduled audit of the publication are not built.
+- In release 0.2.0 the check `anchors` of a ledger verification and a scheduled audit of the publication are not built; they are built on the main branch, in the next release 0.2.1, not yet released (see above). What they do not prove is in [[Limitations and Known Issues]].
 - RFC 3161 and OpenTimestamps anchoring were tested against local fakes only ([[Ledger Anchoring]]).
 - No multi-node ledger with consensus and no global snapshot (phase 8, in design, not built): there is one chain per shard group, and the aggregate digest commits to the head of every chain.
 - When every copy of the record of what was published is lost, only a mirror or an auditor shows a restore of the system database.
