@@ -111,6 +111,8 @@ docker run -d --name kingres --stop-timeout 120 \
 docker exec kingres cat /var/lib/kingres/setup-token
 ```
 
+On the main branch, for the next release 0.2.1 (not yet released): the image build compiles with every CPU of the machine, and `KINGRES_IMAGE_JOBS=8 kingres/packaging/docker/build-image.sh --rev kingres-18` holds it to 8 jobs (the build argument `JOBS` of the Dockerfile, like `KINGRES_RPM_JOBS` for the RPM build).
+
 **On Windows** (Docker Desktop) the commands differ in three ways:
 
 - In **Git Bash** the path in `docker exec kingres cat /var/lib/kingres/setup-token` is rewritten into a Windows path and the command fails with `cat: 'C:/Users/.../Git/var/lib/kingres/setup-token': No such file or directory`. Use `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token` or `docker exec kingres cat //var/lib/kingres/setup-token`. PowerShell and CMD need no change.
