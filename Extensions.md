@@ -68,6 +68,8 @@ The first third-party extensions are **pgvector 0.8.7** (the extension is named 
 
 A bundled extension has one version per major; `ALTER EXTENSION ... UPDATE` of pgvector and pgaudit has nothing to update to until a release raises the version. `bloom` is in the contrib set with its access method, so a table that already has a bloom index can be distributed.
 
+**The build of the bundled extensions on the main branch, in the next release 0.2.1 (not yet released; 0.2.0 does not have it).** The source archives are fetched into a cache before the build and checked again inside it (`KINGRES_EXT_CACHE`, `KINGRES_EXT_FETCH=0`, `--offline`; see [[Building from Source]]), and the dnf packages of every RPM builder are pinned, so that a builder rebuilt on another day is meant to give the same bytes of the extension files as the digests in the registry (see [[Release Process]] for the pins, when they are renewed and what the AlmaLinux vault fallback does not cover). The registry itself changes in one way: a `withheld` entry is refused by the validator when it carries required settings, worker slots, a preload library, versions or files; no entry changes. The REST contract text of `refused` now says that a refused entry either duplicates a component of KingresDB or is withheld from the release (as pg_cron is in 0.2.0); this is description text only.
+
 **The RPM packages carry both extensions.** The registry keeps one set of digests per platform and major (the Debian package and the image are `ubuntu2404-amd64`; each RPM target has its own set), because an extension compiled in the container of an RPM target is another binary.
 
 ## The escape hatch

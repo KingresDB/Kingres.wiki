@@ -48,6 +48,16 @@ kingres/dev/ext.sh kingres_shard all
 
 Commands: `sync`, `clean`, `build`, `install`, `regress` (a throwaway server with the extension preloaded and the pg_regress tests), `tap` (the TAP tests in `t/`), and `all` (`sync build install regress tap`). `PROVE_TESTS` selects TAP files. `EXT_WERROR=1` turns compiler warnings into errors.
 
+### The extension sources are fetched before the build (main branch, next release 0.2.1, not yet released)
+
+The bundled extensions (pgvector and pgaudit, see [[Extensions]]) are built from upstream source archives whose URL and SHA-256 are recorded in `kingres/extensions/<project>/source.yaml`. On the main branch, in the next release 0.2.1 (not yet released; 0.2.0 does not have it), `kingres/packaging/extensions/fetch-sources.sh` fetches each archive once, with retries, into a cache outside the repository and checks its SHA-256 before it keeps the file:
+
+- The cache is `KINGRES_EXT_CACHE` (default `${XDG_CACHE_HOME:-$HOME/.cache}/kingres/ext-sources`); a path below `/tmp`, `/var/tmp`, `/dev/shm` or `/run` is refused. It holds `<sha256>.tar.gz`.
+- `--offline` (or `KINGRES_EXT_FETCH_OFFLINE=1`) never touches the network: it checks the cache only and fails when an archive is missing. When the network is down and a file is missing, the error says which file, from which URL, and under which name to put it by hand. To prepare an offline machine, run the script on a machine with a network and copy the cache over; every file is checked again, so the copy needs no trust.
+- `build-image.sh` and `build-rpm.sh` give the checked archives to the Docker build through the build context. The build downloads no extension source and checks each archive again (SHA-256, git commit, every entry) before it extracts anything. `KINGRES_EXT_FETCH=0` gives the old behaviour (the Docker build downloads the archives itself); a release refuses it.
+
+The Docker build still downloads other things (the apt snapshot or the dnf packages, Go and Node.js, the npm and Go modules). See [[Installing and Packaging]] and [[Release Process]].
+
 ## Both PostgreSQL majors
 
 Every extension must pass on 18 and 19 from one source ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)). A second major is a second installation. `ext.sh` accepts `KINGRES_PG` (a `pg_config` or an installation directory) to pick the server, and `ext-majors.sh` runs one extension against every major in turn:

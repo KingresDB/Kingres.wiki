@@ -113,6 +113,8 @@ docker exec kingres cat /var/lib/kingres/setup-token
 
 On the main branch, for the next release 0.2.1 (not yet released): the image build compiles with every CPU of the machine, and `KINGRES_IMAGE_JOBS=8 kingres/packaging/docker/build-image.sh --rev kingres-18` holds it to 8 jobs (the build argument `JOBS` of the Dockerfile, like `KINGRES_RPM_JOBS` for the RPM build).
 
+On the main branch, for the next release 0.2.1 (not yet released): `build-image.sh` and `build-rpm.sh` first fetch the source archives of the bundled extensions into a cache on the host (`KINGRES_EXT_CACHE`, default `~/.cache/kingres/ext-sources`; `KINGRES_EXT_FETCH_OFFLINE=1` or `--offline` of `fetch-sources.sh` uses the cache only; `KINGRES_EXT_FETCH=0` gives the old behaviour, a download inside the build, and a release refuses it). The Docker build gets the checked archives through the build context and downloads none, so a dropped connection during the build can no longer fail it for that reason. Each archive is checked again inside the build. See [[Building from Source]].
+
 **On Windows** (Docker Desktop) the commands differ in three ways:
 
 - In **Git Bash** the path in `docker exec kingres cat /var/lib/kingres/setup-token` is rewritten into a Windows path and the command fails with `cat: 'C:/Users/.../Git/var/lib/kingres/setup-token': No such file or directory`. Use `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token` or `docker exec kingres cat //var/lib/kingres/setup-token`. PowerShell and CMD need no change.
@@ -189,6 +191,8 @@ Between the servers of a cluster open the internal API port and the PostgreSQL p
 | RHEL 10, AlmaLinux 10, Rocky Linux 10 | `kingres-pg18-<version>-<revision>.el10.x86_64.rpm` |
 | Fedora 44 | `kingres-pg18-<version>-<revision>.fc44.x86_64.rpm` |
 | Fedora 45 | `kingres-pg18-<version>-<revision>.fc45.x86_64.rpm` |
+
+**The builder packages are pinned (main branch, next release 0.2.1, not yet released; 0.2.0 does not have it).** `kingres/packaging/rpm/pins/<target>.txt` lists the exact version of every package of the el9, el10, fc44 and fc45 builders. `builder-packages.sh` installs exactly those in one transaction, checks that the installed set equals the list, and fails before any compile when a pinned version has left the mirrors; `build-rpm.sh` refuses a target that has no pin file. Before the pins, the builder packages were the updates of the day the builder layer was made, so a builder rebuilt on another day could give an extension library other bytes. When a pinned AlmaLinux package has left the mirrors the build tries the AlmaLinux vault of the minor release recorded in the pin file; Fedora has no such fallback. See [[Release Process]] for the limits and for when the pins are renewed.
 
 The packages are tested on AlmaLinux 9, AlmaLinux 10.3, Fedora 44 and Fedora 45. Rocky Linux and RHEL themselves were not run (AlmaLinux of the same major is binary compatible); Fedora 43 and earlier, RHEL 8 and CentOS Stream are not built. SELinux was analysed with `sesearch` against the policy of each system and no policy module is needed by that analysis; the service was **not** run with SELinux enforcing (the test kernel has none). A release does not drop a target silently: the release script reads the targets from `packaging/rpm/targets.txt` and refuses a release in which a target of the list is missing on either product branch.
 

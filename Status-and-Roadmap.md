@@ -48,7 +48,7 @@ The project owner decided on 2026-11-30 (ADR 0057, and ADR 0058 for the plan aft
 | Release | Content |
 |---|---|
 | 0.2.0 | **Released on 2026-11-30**: phase 15 (extension management, with pgvector and pgaudit), `kingres-cli`, RPM packages, `kingres_shard` 0.10, Docker Hub images, signed checksums |
-| 0.2.1 | Phase 18 task 1 (the `anchors` check and the scheduled publication audit; **done on the main branch**, release not yet made), pg_cron, and fixes (the known issues of 0.2.0) |
+| 0.2.1 | Phase 18 task 1 (the `anchors` check and the scheduled publication audit; **done on the main branch**, release not yet made), pg_cron, and fixes (the known issues of 0.2.0); on the main branch, also the source cache for the extension build, pinned RPM builder packages (renewed with every release, Fedora and EPEL), the release script check of the executable bit and the signed-checksums text of the release notes, see [[Release Process]] |
 | 0.3.0 | Phases 16 (build options and extension packages), 19 (upgrade from the console), 20 (memory warm-up) and 21 (a Helm chart and an operator, together) |
 | 0.4.0 | Phase 22 (backup and restore, with PostgreSQL native incremental backup) first; then phase 23 (clone and snapshot) and phase 24 (live transfer, both directions together, the outgoing direction pushed first); phase 17 (benchmarking and chaos testing) last, run when the others are finished and before 0.4.0 is released |
 | No fixed release | Phase 8 (atomic visibility and the multi-node ledger): it ships in the next release once all its increments are finished; parts are built on unmerged branches |
