@@ -48,9 +48,9 @@ kingres/dev/ext.sh kingres_shard all
 
 Commands: `sync`, `clean`, `build`, `install`, `regress` (a throwaway server with the extension preloaded and the pg_regress tests), `tap` (the TAP tests in `t/`), and `all` (`sync build install regress tap`). `PROVE_TESTS` selects TAP files. `EXT_WERROR=1` turns compiler warnings into errors.
 
-### The extension sources are fetched before the build (main branch, next release 0.2.1, not yet released)
+### The extension sources are fetched before the build (since release 0.2.1)
 
-The bundled extensions (pgvector and pgaudit, see [[Extensions]]) are built from upstream source archives whose URL and SHA-256 are recorded in `kingres/extensions/<project>/source.yaml`. On the main branch, in the next release 0.2.1 (not yet released; 0.2.0 does not have it), `kingres/packaging/extensions/fetch-sources.sh` fetches each archive once, with retries, into a cache outside the repository and checks its SHA-256 before it keeps the file:
+The bundled extensions (pgvector, pgaudit and, since 0.2.1, pg_cron; see [[Extensions]]) are built from upstream source archives whose URL and SHA-256 are recorded in `kingres/extensions/<project>/source.yaml`. Since release 0.2.1 (0.2.0 does not have it), `kingres/packaging/extensions/fetch-sources.sh` fetches each archive once, with retries, into a cache outside the repository and checks its SHA-256 before it keeps the file:
 
 - The cache is `KINGRES_EXT_CACHE` (default `${XDG_CACHE_HOME:-$HOME/.cache}/kingres/ext-sources`); a path below `/tmp`, `/var/tmp`, `/dev/shm` or `/run` is refused. It holds `<sha256>.tar.gz`.
 - `--offline` (or `KINGRES_EXT_FETCH_OFFLINE=1`) never touches the network: it checks the cache only and fails when an archive is missing. When the network is down and a file is missing, the error says which file, from which URL, and under which name to put it by hand. To prepare an offline machine, run the script on a machine with a network and copy the cache over; every file is checked again, so the copy needs no trust.

@@ -1,6 +1,6 @@
 # Ledger Anchoring
 
-**What is built, and what is not.** Anchoring is built: a WORM object store, an RFC 3161 time-stamp authority and OpenTimestamps, with write-only credentials, alerts and evidence download. **The RFC 3161 and OpenTimestamps paths were tested against local fakes only**, never against a real authority, calendar or Bitcoin node. In release 0.2.0 the check `anchors` of a ledger verification (`startLedgerVerification`, which answers 422 `unsupported_operation`) and a scheduled audit of the publication are **not built**. **They are built on the main branch, in the next release 0.2.1, not yet released** (phase 18, task 1); see "The check `anchors` and the scheduled audit" below.
+**What is built, and what is not.** Anchoring is built: a WORM object store, an RFC 3161 time-stamp authority and OpenTimestamps, with write-only credentials, alerts and evidence download. **The RFC 3161 and OpenTimestamps paths were tested against local fakes only**, never against a real authority, calendar or Bitcoin node. In release 0.2.0 the check `anchors` of a ledger verification (`startLedgerVerification`, which answers 422 `unsupported_operation`) and a scheduled audit of the publication are **not built**. **They are built in release 0.2.1** (phase 18, task 1); see "The check `anchors` and the scheduled audit" below.
 
 ## What anchoring is
 
@@ -32,15 +32,15 @@ None says that the checkpoint is the latest or that no other history was anchore
 
 ## Alerts
 
-`ledgerNotAnchored` (info, or warning when `anchor.required`), `ledgerAnchorBehind`, `ledgerAnchorFailed` and `ledgerAnchorConflict`. The scheduled audit of the publication (below, not yet released) adds `ledgerPublicationAltered`, `ledgerPublicationBehind` and `ledgerPublicationUnreadable`. An operator should keep at least one anchor in a different administrative domain, and run a monitor (`kingres-verify monitor`) so that a rollback is seen even if every target is silent.
+`ledgerNotAnchored` (info, or warning when `anchor.required`), `ledgerAnchorBehind`, `ledgerAnchorFailed` and `ledgerAnchorConflict`. The scheduled audit of the publication (below, since 0.2.1) adds `ledgerPublicationAltered`, `ledgerPublicationBehind` and `ledgerPublicationUnreadable`. An operator should keep at least one anchor in a different administrative domain, and run a monitor (`kingres-verify monitor`) so that a rollback is seen even if every target is silent.
 
 ## Verification by an auditor
 
 The standalone verifier re-checks anchors from the auditor's own inputs (`kingres-verify anchors`): a time-stamp token against the certificates the auditor pinned, an OpenTimestamps proof against a Bitcoin header the auditor supplies, and a WORM object that the auditor fetches again. Without those inputs the result is status 3 (could not check), never success. See [[The Verifier]].
 
-## The check `anchors` and the scheduled audit (on the main branch, in the next release 0.2.1, not yet released)
+## The check `anchors` and the scheduled audit (since 0.2.1)
 
-**This section describes work that is on the main branch and is not in release 0.2.0.** It is phase 18, task 1 ([ADR 0059](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0059-the-server-checks-its-own-anchors-and-audits-its-own-publication-and-says-what-that-does-not-prove.md), REST contract 0.36.0). In 0.2.0 the check answers 422 `unsupported_operation` and there is no scheduled audit.
+**This section describes work that is in release 0.2.1 and is not in release 0.2.0.** It is phase 18, task 1 ([ADR 0059](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0059-the-server-checks-its-own-anchors-and-audits-its-own-publication-and-says-what-that-does-not-prove.md), REST contract 0.36.0). In 0.2.0 the check answers 422 `unsupported_operation` and there is no scheduled audit.
 
 - **The check `anchors`.** `startLedgerVerification` with `"checks": ["anchors"]` (`kingres-cli ledger verify --checks anchors`) verifies on the server every anchor record of the database (the newest 200 per run): it recomputes the digest from the stored checkpoint and compares it with the record and with the publication; reads a WORM version back from the store; verifies an RFC 3161 token against the roots of its target; and recomputes an OpenTimestamps proof from the digest and checks it against a Bitcoin block header that the evidence carries. The result is stored as a report with its evidence (`listLedgerCheckReports`, `getLedgerCheckReport`; `kingres-cli ledger check-reports` and `check-report`; the console shows the reports).
 - **Three results.** `ok`, `failed` or `incomplete`. **Incomplete is never shown as ok**: a store that cannot be reached, no CA bundle, no Bitcoin header, an anchor that is not final, a checkpoint thinned out of the publication, or no anchor target at all. `failed` means that evidence and publication differ (a changed object, a token that does not verify, a checkpoint that an anchor names and the publication no longer holds).
@@ -51,7 +51,7 @@ The standalone verifier re-checks anchors from the auditor's own inputs (`kingre
 
 ## Not built, and not proven
 
-- In release 0.2.0 the check `anchors` of a ledger verification and a scheduled audit of the publication are not built; on the main branch, in the next release 0.2.1, not yet released, they are, as the server's own look at its evidence and not as the independent check. The verifier's own `anchors` command is built and checks evidence from the auditor's inputs.
+- In release 0.2.0 the check `anchors` of a ledger verification and a scheduled audit of the publication are not built; in release 0.2.1, they are, as the server's own look at its evidence and not as the independent check. The verifier's own `anchors` command is built and checks evidence from the auditor's inputs.
 - RFC 3161 and OpenTimestamps were tested against local fakes only (the runs against real authorities are phase 18, task 2: not done). The "anchored" outcome of OpenTimestamps through the Bitcoin header source could not be shown through the wiring without a library change; the claim path is tested up to `claimed`, and a calendar's answer without a header source stays `submitted`.
 - Not in the first release: the anchor probe from another server (phase 7 step 24).
 - After a restore of the system database the way back to signing is an operator's decision and forks the logs against a mirror ([[Ledger Signing and Publication]]).

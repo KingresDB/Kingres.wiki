@@ -41,7 +41,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | 13 | Configuration from the console | Done |
 | 14a, 14b, 14c | Export and import of a table (CSV) and of a database (one archive) | Done |
 | 8 | Atomic visibility of distributed transactions and a multi-node ledger | In design since 2026-11-28; not built, not in 0.1.0 |
-| 15 | Management of third-party extensions | Released in 0.2.0 with pgvector and pgaudit bundled; pg_cron withheld ([[Extensions]]) |
+| 15 | Management of third-party extensions | Released in 0.2.0 with pgvector and pgaudit bundled; pg_cron bundled in 0.2.1 ([[Extensions]]) |
 
 ## Features in more detail
 
@@ -59,7 +59,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 **Ledger** ([[Ledger]], [[Ledger Signing and Publication]], [[Ledger Anchoring]], [[The Verifier]])
 
 - Tamper evidence for tables: entries are chained and gathered in Merkle blocks; `ledger_verify` checks the database against itself.
-- The control plane keeps a transparency log per chain, signs checkpoints, serves a publication, and can anchor checkpoints in WORM object stores, RFC 3161 time-stamp authorities and OpenTimestamps (the last two tested against local fakes only). The verifier checks all of it without trusting the database.
+- The control plane keeps a transparency log per chain, signs checkpoints, serves a publication, and can anchor checkpoints in WORM object stores, RFC 3161 time-stamp authorities and OpenTimestamps (the last two tested against local fakes only). The verifier checks all of it without trusting the database. Since 0.2.1 the server also checks its own anchors (the check `anchors` of a ledger verification, with a stored report that says `ok`, `failed` or `incomplete`) and audits its own publication on a schedule (every 24 hours by default; the alerts `ledgerPublicationAltered`, `ledgerPublicationBehind` and `ledgerPublicationUnreadable`); this is not the independent check, which `kingres-verify anchors` with an auditor's trust file remains.
 
 **Control plane and console** ([[Control Plane and REST API]], [[Web Console]], [[Configuration]])
 
@@ -76,8 +76,8 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 ## What is not built
 
 - Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
-- Phase 15 (management of third-party extensions): released in 0.2.0; pgvector and pgaudit are bundled in the Debian package, the image and the RPM packages; pg_cron is withheld from 0.2.0; the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
-- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and, in release 0.2.0, the check `anchors` of a ledger verification (built on the main branch, in the next release 0.2.1, not yet released, with a scheduled audit of the publication). `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]).
+- Phase 15 (management of third-party extensions): released in 0.2.0; pgvector and pgaudit are bundled in the Debian package, the image and the RPM packages; pg_cron was withheld from 0.2.0 and is bundled in 0.2.1 (off until it is switched on); the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
+- An external signer command for the ledger, publication mirrors, the anchor probe from another server, and the runs of the anchors against real time-stamp authorities (phase 18, task 2). The check `anchors` of a ledger verification and the scheduled audit of the publication are built in release 0.2.1. `kingres-cli` is part of release 0.2.0 (2026-11-30) and later ([[Command Line Client]]).
 - Automated backup and point-in-time recovery set-up; packages for arm64; an RPM in 0.1.0 (it comes with the release after it); signatures of the packages themselves and an apt or dnf repository. See [[Limitations and Known Issues]].
 
 ## Sources
