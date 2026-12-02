@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The current release is 0.2.1 (2026-12-02), which supersedes 0.2.0, the first release, 0.1.0, and its patch release 0.1.1 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are three kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04, and, since 0.2.0, RPM packages per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.**
+The current release is 0.2.2 (2026-12-02), which supersedes 0.2.1, 0.2.0, the first release, 0.1.0, and its patch release 0.1.1 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are three kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04, and, since 0.2.0, RPM packages per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.**
 
 ## What the package contains
 
@@ -18,12 +18,12 @@ There is one package name, `kingres`, and the major is in the version: `kingres_
 
 ## Download a release
 
-**The current release is 0.2.1** (2026-12-02). It supersedes 0.2.0, 0.1.1 and 0.1.0; the release pages of the three say "Superseded". 0.1.0 has a known wrong answer of the pushdown of some outer joins, and 0.2.0 has the faults that 0.2.1 fixes ([[Release Notes]]). Install 0.2.1.
+**The current release is 0.2.2** (2026-12-02). It supersedes 0.2.1, 0.2.0, 0.1.1 and 0.1.0; the release pages of the older ones say "Superseded". 0.1.0 has a known wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, and 0.2.1 has the slow failover of a vanished server that 0.2.2 fixes ([[Release Notes]]). Install 0.2.2.
 
 | Major | Release | Files |
 |---|---|---|
-| PostgreSQL 18 | [kingres-0.2.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg18) (tag `kingres-0.2.1-pg18`, commit `f709a17d5a8279f931bf15e6087dea213fc20658`) | `kingres_0.2.1+pg18-1_amd64.deb`, four RPMs `kingres-pg18-0.2.1-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.1-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
-| PostgreSQL 19 | [kingres-0.2.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg19) (tag `kingres-0.2.1-pg19`, commit `7139e0939fc09eef6406a5dcea09a483841f6a07`; marked as the latest release) | `kingres_0.2.1+pg19-1_amd64.deb`, four RPMs `kingres-pg19-0.2.1-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.1-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+| PostgreSQL 18 | [kingres-0.2.2-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.2-pg18) (tag `kingres-0.2.2-pg18`, commit `4c7f8dc9c82ad450038ebfd31a5c6ef6f1e68e78`) | `kingres_0.2.2+pg18-1_amd64.deb`, four RPMs `kingres-pg18-0.2.2-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.2-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
+| PostgreSQL 19 | [kingres-0.2.2-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.2-pg19) (tag `kingres-0.2.2-pg19`, commit `10ff44579a89a0bc01bd6137bac3db4761f3c2c1`; marked as the latest release) | `kingres_0.2.2+pg19-1_amd64.deb`, four RPMs `kingres-pg19-0.2.2-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.2.2-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note` |
 
 The sums of 0.2.0 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
 
@@ -31,7 +31,7 @@ The sums of 0.2.0 name the files of both majors by their plain names, without a 
 sha256sum -c --ignore-missing kingres-SHA256SUMS
 kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note \
     --key kingres-verify-release+dc5771ec+AW28IvL0KLUPGpksjDjO9JpNUPiUkg9oJmwQ8Z2Ik5mt \
-    --binary kingres_0.2.1+pg18-1_amd64.deb
+    --binary kingres_0.2.2+pg18-1_amd64.deb
 ```
 
 Every line that is checked must read `OK`, and the second command must print `VERIFIED`. Take the key from the documentation ([[The Verifier]]), not from the download place, and use a `kingres-verify` built from this tag: the verifier of 0.1.0 refuses file names with a `+` and files over 256 MiB. The packages and images themselves are not signed, and there is no apt or dnf repository.
@@ -39,16 +39,18 @@ Every line that is checked must read `OK`, and the second command must print `VE
 Install on the system you have:
 
 ```
-sudo apt install ./kingres_0.2.1+pg18-1_amd64.deb                  # Ubuntu 24.04
-sudo dnf install ./kingres-pg18-0.2.1-1.el9.x86_64.rpm             # or .el10, .fc44, .fc45 (the file of your system)
-docker pull kingres/kingres:0.2.1-pg18                              # Docker Hub; or: docker load -i kingres-0.2.1-pg18-image.tar.gz
+sudo apt install ./kingres_0.2.2+pg18-1_amd64.deb                  # Ubuntu 24.04
+sudo dnf install ./kingres-pg18-0.2.2-1.el9.x86_64.rpm             # or .el10, .fc44, .fc45 (the file of your system)
+docker pull kingres/kingres:0.2.2-pg18                              # Docker Hub; or: docker load -i kingres-0.2.2-pg18-image.tar.gz
 ```
 
-**The release 0.2.0 (2026-11-30, superseded by 0.2.1).** [kingres-0.2.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg18) (commit `3e5c5da47deb2ebd98323f23939ec615f1b3093d`) and [kingres-0.2.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg19) (commit `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`), with the same kinds of file as 0.2.1 (`kingres_0.2.0+pg<N>-1_amd64.deb`, `kingres-pg<N>-0.2.0-1.<dist>.x86_64.rpm`, `kingres-0.2.0-pg<N>-image.tar.gz`, signed `kingres-SHA256SUMS`); its images are `kingres/kingres:0.2.0-pg18` and `0.2.0-pg19`.
+**The release 0.2.1 (2026-12-02, superseded by 0.2.2).** [kingres-0.2.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg18) (commit `f709a17d5a8279f931bf15e6087dea213fc20658`) and [kingres-0.2.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg19) (commit `7139e0939fc09eef6406a5dcea09a483841f6a07`), with the same kinds of file as 0.2.2 (`kingres_0.2.1+pg<N>-1_amd64.deb`, `kingres-pg<N>-0.2.1-1.<dist>.x86_64.rpm`, `kingres-0.2.1-pg<N>-image.tar.gz`, signed `kingres-SHA256SUMS`); its images are `kingres/kingres:0.2.1-pg18` and `0.2.1-pg19`.
 
-**The release 0.1.1 (2026-11-28, superseded by 0.2.0 and 0.2.1).** [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19), with `kingres-SHA256SUMS` (signed) and no RPM; its images are `kingres/kingres:0.1.1-pg18` and `0.1.1-pg19` (commits `b70e7d0c90` and `c796d5f43f`).
+**The release 0.2.0 (2026-11-30, superseded by 0.2.1 and 0.2.2).** [kingres-0.2.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg18) (commit `3e5c5da47deb2ebd98323f23939ec615f1b3093d`) and [kingres-0.2.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.0-pg19) (commit `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`), with the same kinds of file as 0.2.2 (`kingres_0.2.0+pg<N>-1_amd64.deb`, `kingres-pg<N>-0.2.0-1.<dist>.x86_64.rpm`, `kingres-0.2.0-pg<N>-image.tar.gz`, signed `kingres-SHA256SUMS`); its images are `kingres/kingres:0.2.0-pg18` and `0.2.0-pg19`.
 
-**The release 0.1.0 (superseded by 0.1.1, 0.2.0 and 0.2.1).** Each major has its own release on GitHub, made on 2026-11-28:
+**The release 0.1.1 (2026-11-28, superseded by 0.2.0, 0.2.1 and 0.2.2).** [kingres-0.1.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg18) and [kingres-0.1.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.1.1-pg19), with `kingres-SHA256SUMS` (signed) and no RPM; its images are `kingres/kingres:0.1.1-pg18` and `0.1.1-pg19` (commits `b70e7d0c90` and `c796d5f43f`).
+
+**The release 0.1.0 (superseded by 0.1.1, 0.2.0, 0.2.1 and 0.2.2).** Each major has its own release on GitHub, made on 2026-11-28:
 
 | Major | Release | Files |
 |---|---|---|
@@ -93,17 +95,17 @@ The product is installed under `/opt/kingres`, the state is under `/var/lib/king
 
 ### Container image
 
-**On Docker Hub** (https://hub.docker.com/r/kingres/kingres)**.** The images of the releases are public as `kingres/kingres:0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, and `latest-pg18` and `latest-pg19` (both point to 0.2.1). There is no tag without the major. **Use 0.2.1:** 0.1.0 has a known wrong answer of the pushdown of some outer joins, and 0.2.0 has the faults that 0.2.1 fixes ([[Release Notes]]). Every release pushes its images there too. Pull and run (Linux shell; the Windows form is below):
+**On Docker Hub** (https://hub.docker.com/r/kingres/kingres)**.** The images of the releases are public as `kingres/kingres:0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, and `latest-pg18` and `latest-pg19` (both point to 0.2.2). There is no tag without the major. **Use 0.2.2:** 0.1.0 has a known wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, and 0.2.1 fails over a vanished server slowly, which 0.2.2 fixes ([[Release Notes]]). Every release pushes its images there too. Pull and run (Linux shell; the Windows form is below):
 
 ```
-docker pull kingres/kingres:0.2.1-pg18
+docker pull kingres/kingres:0.2.2-pg18
 docker run -d --name kingres --stop-timeout 120 \
   -p 127.0.0.1:8091:8091 -p 127.0.0.1:5432:5432 \
-  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.1-pg18
+  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.2-pg18
 docker exec kingres cat /var/lib/kingres/setup-token
 ```
 
-Each pushed image is the image of the release archive, and its label `org.opencontainers.image.revision` is the commit of the tag: `docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' kingres/kingres:0.2.1-pg18` gives the commit of the tag `kingres-0.2.1-pg18` (`f709a17d5a8279f931bf15e6087dea213fc20658`; pg19: `7139e0939fc09eef6406a5dcea09a483841f6a07`); for 0.2.0 it gives `3e5c5da47deb2ebd98323f23939ec615f1b3093d` (pg19: `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`); for 0.1.1 it gives `b70e7d0c90ac8bb31585ac248a848b55a93ae4f2` (pg19: `c796d5f43f1b6151e97fbcd4223fda8e7ef96b4f`). That shows the source, not a signature; the images are not signed, and the bytes are checked with the archive on the release page and the signed `kingres-SHA256SUMS`. The archive and `docker load` remain the offline way. The commands below build or load a local image `kingres:<version>-pgNN`.
+Each pushed image is the image of the release archive, and its label `org.opencontainers.image.revision` is the commit of the tag: `docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' kingres/kingres:0.2.2-pg18` gives the commit of the tag `kingres-0.2.2-pg18` (`4c7f8dc9c82ad450038ebfd31a5c6ef6f1e68e78`; pg19: `10ff44579a89a0bc01bd6137bac3db4761f3c2c1`); for 0.2.1 it gives `f709a17d5a8279f931bf15e6087dea213fc20658` (pg19: `7139e0939fc09eef6406a5dcea09a483841f6a07`); for 0.2.0 it gives `3e5c5da47deb2ebd98323f23939ec615f1b3093d` (pg19: `fd07b560bfac3b7b608d2c5ed55bcee5bb314c0f`); for 0.1.1 it gives `b70e7d0c90ac8bb31585ac248a848b55a93ae4f2` (pg19: `c796d5f43f1b6151e97fbcd4223fda8e7ef96b4f`). That shows the source, not a signature; the images are not signed, and the bytes are checked with the archive on the release page and the signed `kingres-SHA256SUMS`. The archive and `docker load` remain the offline way. The commands below build or load a local image `kingres:<version>-pgNN`.
 
 ```
 kingres/packaging/docker/build-image.sh --rev kingres-18        # kingres:0.1.0-pg18
@@ -120,13 +122,13 @@ Since 0.2.1, `build-image.sh` and `build-rpm.sh` first fetch the source archives
 **On Windows** (Docker Desktop) the commands differ in three ways:
 
 - In **Git Bash** the path in `docker exec kingres cat /var/lib/kingres/setup-token` is rewritten into a Windows path and the command fails with `cat: 'C:/Users/.../Git/var/lib/kingres/setup-token': No such file or directory`. Use `MSYS_NO_PATHCONV=1 docker exec kingres cat /var/lib/kingres/setup-token` or `docker exec kingres cat //var/lib/kingres/setup-token`. PowerShell and CMD need no change.
-- In PowerShell or CMD, load the image with `docker load -i kingres-0.2.1-pg18-image.tar.gz`; no `gunzip` is needed.
+- In PowerShell or CMD, load the image with `docker load -i kingres-0.2.2-pg18-image.tar.gz`; no `gunzip` is needed.
 - The backslash line continuation is bash only. In PowerShell put `docker run` on one line, or end each line with a backtick; keep the ports on `127.0.0.1`:
 
 ```
 docker run -d --name kingres --stop-timeout 120 `
   -p 127.0.0.1:8091:8091 -p 127.0.0.1:5432:5432 `
-  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.1-pg18
+  -v kingres-data:/var/lib/kingres kingres/kingres:0.2.2-pg18
 ```
 
 Use a volume with one major only. The image is multi-stage, runs as a non-root user and starts `kingresd` as the entry point. No secret is baked in. It has no config file; its settings are environment variables. It runs as the non-root user `kingres` (uid and gid 10001). A plain `docker run` does not make the root file system read-only or drop capabilities; the compose file does, and the compose tests run it that way. To run it so with `docker run`, add `--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true`. Give `docker stop` time to shut the database down (`--stop-timeout 120`).

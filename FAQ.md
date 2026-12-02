@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-Yes. The current release is 0.2.1, published on 2026-12-02; it supersedes 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.2.1: 0.1.0 has a wrong answer of the pushdown of some outer joins, and 0.2.0 has the faults that 0.2.1 fixes. There is one release per PostgreSQL major: [kingres-0.2.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg18) and [kingres-0.2.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 16 to 24. See [[Status and Roadmap]] and [[Release Notes]].
+Yes. The current release is 0.2.2, published on 2026-12-02; it supersedes 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.2.2: 0.1.0 has a wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, and 0.2.1 fails over a vanished server slowly, which 0.2.2 fixes. There is one release per PostgreSQL major: [kingres-0.2.2-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.2-pg18) and [kingres-0.2.2-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.2-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 16 to 24. See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -90,7 +90,7 @@ Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows 
 
 ## Is there a container image on Docker Hub?
 
-Yes: `docker pull kingres/kingres:0.2.1-pg18` (or `0.2.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.2.1; there is no tag without the major. Use 0.2.1, not 0.1.0. See [[Installing and Packaging]].
+Yes: `docker pull kingres/kingres:0.2.2-pg18` (or `0.2.2-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.2.2; there is no tag without the major. Use 0.2.2, not 0.1.0. See [[Installing and Packaging]].
 
 ## Does it run on Fedora, RHEL, AlmaLinux or Rocky Linux?
 

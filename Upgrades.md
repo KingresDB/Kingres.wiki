@@ -1,6 +1,6 @@
 # Upgrades
 
-How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28; the releases since are 0.1.1 (2026-11-28), 0.2.0 (2026-11-30) and 0.2.1 (2026-12-02). What follows is what the packaging, the extensions and the control plane support at this commit, and the section "From 0.2.0 to 0.2.1" below gives the notes of the latest step. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
+How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28; the releases since are 0.1.1 (2026-11-28), 0.2.0 (2026-11-30), 0.2.1 (2026-12-02) and 0.2.2 (2026-12-02). What follows is what the packaging, the extensions and the control plane support at this commit, and the section "From 0.2.1 to 0.2.2" below gives the notes of the latest step. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
 
 Phase 19 plans an upgrade of the whole cluster from the console (the package from the GitHub releases, or by upload for a cluster without outbound access), to ship with release 0.3.0; it is not built, and this page describes the manual procedure that applies until it is. See [[Architecture Risks and Technical Debt]], section 12.
 
@@ -67,6 +67,14 @@ A ledger database cannot simply be dropped and recreated: `DROP EXTENSION kingre
 - A server refuses a peer on another internal API version, and `versionMismatch` alerts when servers differ in version. Upgrade all servers to the same package.
 - A new version may add settings; unknown keys in `kingresd.json` stop the server at start, so remove a key that a newer or older version does not know ([[Configuration]]).
 - The failover journal and the tasks survive the restart of an upgrade; a task that was running is resumed by the leader after it restarts.
+
+## From 0.2.1 to 0.2.2
+
+0.2.2 is a patch release: no extension has a new version, the REST contract is the same as in 0.2.1 (0.37.0), there is no new migration, and nothing has to be done by hand in a database. The notes of the release are in the section `[0.2.2]` of the changelog and on [[Release Notes]].
+
+- **Upgrade by package or by image, one server at a time** (the steps above): replace the package or the image of the same major on each server and wait for it to come back before the next one. A rolling upgrade is allowed; servers of 0.2.1 and of 0.2.2 work together while it lasts, and the alert `versionMismatch` shows the progress.
+- **The failover of a vanished server is fixed on the leader.** The tasks of a failover run on the leader of the cluster, so the fix is in force once the leader runs 0.2.2; during the upgrade a server that is still on 0.2.1 gives up a connection that is not made only after the connect timeout of the system, so upgrade the servers one at a time without delay. Nothing is to be configured. In a cluster of two servers a vanished server still pauses the failover for an operator.
+- **There is no rollback.** Back up first ([[Backup Restore and PITR]]). When the last server runs 0.2.2, check that the alert `versionMismatch` is gone. The known issues that remain are on [[Limitations and Known Issues]].
 
 ## From 0.2.0 to 0.2.1
 

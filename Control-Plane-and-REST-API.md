@@ -76,7 +76,7 @@ All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full l
 | Query | `/query`, `/query/statements/{statementId}/cancel` |
 | Alerts, Logs, Metrics | `/alerts`, `/logs`, `/metrics/query` |
 
-Every operation is built (178 of 178 at 0.34.0, 192 of 192 in 0.2.0, 199 of 199 in 0.2.1); `unsupported_operation` (422) is left for a request that a server cannot run, and, in release 0.2.0 and earlier, for the anchors check of `startLedgerVerification` (built in release 0.2.1). The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
+Every operation is built (178 of 178 at 0.34.0, 192 of 192 in 0.2.0, 199 of 199 in 0.2.1 and 0.2.2); `unsupported_operation` (422) is left for a request that a server cannot run, and, in release 0.2.0 and earlier, for the anchors check of `startLedgerVerification` (built in release 0.2.1). The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
 
 ```
 POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueToken":true}
