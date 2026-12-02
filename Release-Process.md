@@ -80,6 +80,10 @@ A patch release of a minor line is made on a **maintenance branch of that line**
 
 What 0.1.1 fixes is on [[Release Notes]].
 
+**The maintenance branches are never merged into the main branches.** Fixes flow one way, from the main branch to the maintenance branch, commit by commit; the version commits and release notes of a patch release stay on the maintenance branch only.
+
+**How long a maintenance branch lives.** GitHub keeps the maintenance branches of the current minor line and of the line before it, so a fix for either can still be released. When a new minor line is published (its first release, for example 0.3.0), the maintenance branches of the line two back are deleted from GitHub: `kingres-18-0.1` and `kingres-19-0.1` go when 0.3.0 is published, `kingres-18-0.2` and `kingres-19-0.2` when 0.4.0 is. The release tags are never deleted: they keep the code, and a deleted maintenance branch can be made again from its last tag.
+
 ## Images on Docker Hub
 
 The release images are public on Docker Hub as `kingres/kingres:<version>-pg18` and `kingres/kingres:<version>-pg19`, and `latest-pg18` and `latest-pg19` point to the newest release; there is no tag without the major. Every release pushes its images there too, by hand after the release pages exist (the script prints the steps and never logs in or pushes):
@@ -88,6 +92,7 @@ The release images are public on Docker Hub as `kingres/kingres:<version>-pg18` 
 2. Tag it `kingres/kingres:<version>-pgNN` and push it; then move `latest-pgNN` to it.
 3. Check that the label `org.opencontainers.image.revision` is the commit of the tag.
 4. Log in only with `--password-stdin`, and log out right after the pushes. The archive stays on the release page.
+5. Update the overview of the repository on Docker Hub (its front page) in the same sitting: the new rows of the tags table, `latest-pgNN` on the new rows, which version to use, the quick start, and every open known issue; then read it back without logging in. (The overview of 0.2.1 was updated on 2026-12-02.)
 
 
 ## What release 0.2.1 added to the release process
