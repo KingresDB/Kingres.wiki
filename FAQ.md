@@ -22,7 +22,7 @@ KingresDB's own code is AGPL-3.0-only. PostgreSQL's code keeps the PostgreSQL Li
 
 ## Can I use it in production?
 
-The first release, 0.1.0, has just been published and has no history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
+The first release, 0.1.0, was published on 2026-11-28 and the current release, 0.2.2 (2026-12-02), is only days old; neither has a long history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
 
 ## Can I export and import data?
 

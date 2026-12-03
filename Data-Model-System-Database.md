@@ -1,6 +1,6 @@
 # Data Model System Database
 
-`kingresd` keeps the state of the cluster in a system database. This page lists its entities from the 31 migrations (numbers 0001 to 0045, with gaps) in `kingres/control-plane/internal/sysdb/migrations`.
+`kingresd` keeps the state of the cluster in a system database. This page lists its entities from the 33 migrations (numbers 0001 to 0047, with gaps) in `kingres/control-plane/internal/sysdb/migrations`.
 
 ## Name of the database
 

@@ -103,7 +103,7 @@ Releases 0.2.0, 0.2.1 and 0.2.2 carry `kingres_shard` 0.10, `kingres_ledger` 0.3
 
 - [[Product Overview and Features]]: what exists, by component and by phase.
 - [[Limitations and Known Issues]]: the stated limits, grouped by area.
-- [[Release Notes]]: the first release, 0.1.0 (2026-11-28).
+- [[Release Notes]]: the releases 0.1.0 (2026-11-28) to 0.2.2 (2026-12-02).
 - [[Architecture]] and [[Enterprise Architecture]]: the design and the roadmap as a capability map.
 
 ## Where the history is

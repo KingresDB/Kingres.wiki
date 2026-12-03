@@ -478,7 +478,7 @@ Also planned: a check of the checksum and the signature on every server, a prefl
 
 ## 13. Open questions
 
-- **Phase 15** (management of third-party extensions) is designed and comes after the first release; extensions that duplicate a function of KingresDB are refused.
+- **Phase 15** (management of third-party extensions) was released in 0.2.0 (2026-11-30); extensions that duplicate a function of KingresDB are refused.
 - **Moving a cluster between PostgreSQL majors** is not designed ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)).
 - **Phase 8** (atomic visibility of distributed transactions, and a multi-node ledger with witnesses and a BFT notary of checkpoints) is in design since 2026-11-28 and not built; no core patch of PostgreSQL is made (ADR 0032), it is off by default once built, and the limits above hold until it is released.
 - The "Open questions" sections of the design documents ([kingres/docs/design](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/design)) list the rest per phase.

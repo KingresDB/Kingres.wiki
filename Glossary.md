@@ -30,7 +30,7 @@
 
 **Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
 
-**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.34.0 at the time of writing), against which the backend and the console are checked. See [[REST API Reference]].
+**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in release 0.2.2), against which the backend and the console are checked. See [[REST API Reference]].
 
 **Control plane.** `kingresd` on every server: agent, manager, client router and REST API. See [[Control Plane and REST API]].
 

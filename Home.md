@@ -44,7 +44,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
 | [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
-| [[Release Notes]] | The first release, 0.1.0 (2026-11-28): what it contains and its known limitations |
+| [[Release Notes]] | Every release, 0.1.0 to 0.2.2 (2026-11-28 to 2026-12-02): what each contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 
