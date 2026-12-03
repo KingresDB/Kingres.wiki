@@ -30,6 +30,10 @@ kingres-cli table distribute sales/public.orders --column customer_id --wait
 - **The rolling upgrade of a cluster** (phase 19; on the main branch for release 0.3.0, **not in 0.2.x**, contract 0.39.0): `upgrade status`, `upgrade check`, `upgrade settings show` and `set`, `upgrade release list` and `fetch VERSION`, `upgrade upload add`, `show` and `delete` (the chunked upload of release files for a cluster with no way to GitHub), `upgrade preflight VERSION`, `upgrade start VERSION --confirm VERSION --confirm-backup [--accept-outage GROUPS]`, `upgrade show`, `pause`, `resume` and `cancel` for a run, `upgrade state clear` and `restore-primaries`, and `upgrade key list`, `add` and `retire`. The local commands of the helper, which root runs on a server, are not part of this tool. See [[Upgrades]].
 - **`api call` for the rest.** `kingres-cli api list [FILTER]` lists every operation of the contract the binary was built from, with the command that calls it. `kingres-cli api call OPERATION --path NAME=VALUE --query NAME=VALUE --data JSON|@file` calls any of them, including the first-run setup of a node and the operations that have no command of their own.
 
+## Authentication and packages (0.3.0)
+
+`network set` replaces the complete rule list (with the new methods and options); `server packages` shows the build options and optional packages of every server; `role create --external-auth` makes a role without a password verifier; `ldap-secret` stores, activates, shows, lists and deletes the bind password of LDAP search and bind (the password is read from a file of mode 0600, from `-` or from the environment, never from an argument); `extension install` has flags for an untrusted language (`--acknowledge-untrusted-language`, `--reason`).
+
 ## Exit codes
 
 | Code | Meaning |

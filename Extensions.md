@@ -82,6 +82,10 @@ A bundled extension has one version per major; `ALTER EXTENSION ... UPDATE` of p
 
 **The RPM packages carry both extensions.** The registry keeps one set of digests per platform and major (the Debian package and the image are `ubuntu2404-amd64`; each RPM target has its own set), because an extension compiled in the container of an RPM target is another binary.
 
+## Languages and packages (a later release)
+
+The packages and images of 0.3.0 have no PL/Python, PL/Perl or JIT and are not split. The control plane already knows the mechanics: an entry of the registry can name the optional **package** that carries its files (for example PL/Python); the install is refused with `KE004` before any SQL while a server lacks the package, and `packageSetDiffers` shows a difference. An untrusted language needs a confirmation and a reason (audited), and `USAGE` on a language such as `plperl` is revoked from `PUBLIC` after the install. The registry holds no language entry until the project owner approves the list.
+
 ## The escape hatch
 
 `kingres_shard.allow_unlisted_extensions` is off by default. It is set only in the configuration file of `kingresd` (a restart is needed), every use is audited, and the console shows a red "unsupported configuration" banner. It lets an untested extension that is not bundled past `KE001` (a warning), when an administrator has put its files on every server by hand. It never overrides a refusal (`KE002`) or a lock of the ledger.

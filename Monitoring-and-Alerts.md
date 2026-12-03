@@ -58,6 +58,21 @@ Raised by the failover task and the standby code. See [[High Availability]]. Fai
 | `extensionSchemaUntrusted` | `critical`. The schema of a KingresDB extension in a database is not owned by a superuser, holds an object that is not a member of the extension, or lets a role that is not a superuser create objects in it; the readings of that database that depend on the extension are not available until the owner and privileges are restored |
 | `extensionSkipped` | `warning`, one alert for each skipped extension (subject: server and database, aspect `extension:<name>`). An extension of a database was not installed on a server because a role of the tenant made the schema of the extension its own. Adding the server again re-applies it; see [operator guide, section 10](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md) |
 
+## Alerts of packages and external authentication
+
+Release 0.3.0 (phase 16). Raised by the manager leader (checks about every 5 times the scheduler interval) and cleared when the cause is gone.
+
+| Kind | Meaning |
+|---|---|
+| `packageSetDiffers` | `critical` when a server lacks a package that an installed extension needs; `warning` when the optional packages or their versions differ between servers; `info` when only the JIT package differs |
+| `authMethodUnavailable` | `critical`. A rule uses `gss`, `ldap` or `pam` and a server was built without it: the rule is `reject` there |
+| `kerberosKeytabMissing` | `critical`. A `gss` rule exists and a server has no usable keytab at `/etc/kingres/krb5.keytab` |
+| `ldapTlsUnverified` | `critical`. An `ldap` rule exists and the LDAP library of a server does not verify the certificate (or its state cannot be established): the rule is `reject` there |
+| `serverFactsUnreadable` | `warning`, subject `server:<id>`. The facts of a server (build options, packages, keytab file, LDAP TLS state) could not be read for ten minutes of checks in a row; cleared at the first check that reads it. While it lasts the other alerts of that server are neither raised nor cleared, and a rule set with an `ldap` rule is refused (422) |
+| `ldapBindSecretStale` | `critical`. A server does not hold the active generation of a stored bind password (missing, behind, another tuple, unreadable): the rules that use it are `reject` there |
+| `ldapBindPasswordChangeDue` | `warning`. After a delete, `removeServer` or `leaveCluster`: change the password of the service account in the directory, then confirm |
+| `ldapRoleNameUnsafe` | `critical` for a simple bind, `warning` otherwise. A login role has a name outside `[A-Za-z0-9._@-]` under an `ldap` rule |
+
 ## Alerts of the ledger
 
 The alert kinds were added to the contract in 0.11.0; the subjects are in the `AlertSubject` schema. See [[Ledger Signing and Publication]] and [[Ledger Anchoring]] for these parts.

@@ -6,7 +6,7 @@ This page summarises how KingresDB authenticates users and servers, what protect
 
 - A panel account is a PostgreSQL role, authenticated by PostgreSQL. There is no separate user store ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)). Cluster permissions are membership in four built-in roles with the hierarchy `kingres_admin` > `kingres_ops` > `kingres_readonly` > `kingres_stats`.
 - Roles are synchronised to every server with their SCRAM-SHA-256 verifiers, never with plain passwords. Passwords reach PostgreSQL as verifiers computed in `kingresd`.
-- LDAP and OIDC are not supported in the first release. LDAP, GSSAPI and PAM authentication are designed by phase 16 and not built (see [[Status and Roadmap]]).
+- OIDC is not supported. LDAP, GSSAPI (Kerberos) and PAM authentication of PostgreSQL logins are managed by the control plane from release 0.3.0 (phase 16, see the section on external authentication below); the packages and images of release 0.3.0 are built with the three methods (owner decision of 2026-12-03, see [[Status and Roadmap]]); a server of an earlier build writes such a rule as reject. The sign-in of the console stays by password.
 - Every administrative action through the REST API is written to an audit log; the audit file and the `kingresd` log never contain statement text, passwords or tokens.
 
 ## The REST API
@@ -91,6 +91,16 @@ The sharding extension forces fixed session settings on the connections it opens
 ## Reporting
 
 Report a vulnerability privately through the Security tab of the repository (see SECURITY.md). Do not open a public issue for it. A vulnerability in PostgreSQL itself goes to the PostgreSQL security team.
+
+## External authentication and the stored LDAP bind password
+
+Release 0.3.0 (phase 16). The control plane writes the methods `gss`, `ldap` and `pam` into the network access rules (type `hostssl`, or `hostgssenc` for `gss`); a role that signs in this way is made with `externalAuth` (no password verifier; it cannot sign in to the console).
+
+- **A server whose build lacks a method** writes the rule as `reject` (never lets a later rule admit the user), raises `authMethodUnavailable`, and a rule set that brings the method into use is refused while any server lacks it. A server that is to join, or to host a new standby, is checked first.
+- **LDAP only over TLS.** `ldaps`, or `ldap` with STARTTLS; the TLS settings of the LDAP library are read on every server (the system `ldap.conf`, `.ldaprc`, `ldaprc` in the data directory, the `LDAP*` variables) and a setting that does not verify the certificate (`TLS_REQCERT never`, `allow`, `try`) turns every `ldap` rule into `reject` and raises `ldapTlsUnverified`. A state that cannot be established fails closed. A role name outside `[A-Za-z0-9._@-]` cannot be made `externalAuth`, and `ldapRoleNameUnsafe` is raised for a role made by SQL.
+- **Kerberos** needs the keytab at the fixed path `/etc/kingres/krb5.keytab` (owner root, group of the service user, mode 0640, a regular file, not a symlink), placed by the administrator as root; `kingresd` checks the file and never reads or stores it (`kerberosKeytabMissing`).
+- **The stored bind password of LDAP search and bind.** PostgreSQL needs the password in clear text in `pg_hba.conf`; this is accepted (decision R-P16-1) and told to the administrator before the first use: the password is also in every base backup and standby copy of that instance and visible to a superuser in `pg_hba_file_rules`. The password is **write-only**: `PUT /settings/ldap-bind-secrets/{id}` stores it sealed on every server (a key file of its own, two slots per secret, bound to the reference and the tuple of servers, scheme, port, STARTTLS, bind DN and base DN); no answer, task, audit event or log carries it. A rotation is two steps: **stage** a new generation (nothing is rendered; the old password stays in force on every server, also across restarts), then **activate** it with the generation number (refused while any server lacks it; every server promotes, then the rule files are rendered). A server whose copy is missing, stale or has another tuple renders `reject` and raises `ldapBindSecretStale`. A delete leaves a tombstone, and `ldapBindPasswordChangeDue` reminds the administrator to change the password in the directory.
+- **What was tested:** unit tests of the sealed store, the tuple, the reject rendering and the refusals on both PostgreSQL majors; the alert for an unreadable peer on a three-server cluster on both majors. **Not yet run:** the stored-password tests on a cluster, and the real directory and KDC tests, which need a build with the methods and Docker containers.
 
 ## Sources
 
