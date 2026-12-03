@@ -39,6 +39,7 @@
 - [[Memory and Warm-up]]
 - [[Control Plane and REST API]]
 - [[Upgrades]]
+- [[Kubernetes]]
 
 **2. Architecture (arc42)**
 

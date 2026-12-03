@@ -37,7 +37,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Product Overview and Features]] | What exists, by component and phase |
 | [[Status and Roadmap]] | The phase table and the roadmap after the first release |
 | [[User Guide]] | SQL usage of every extension, with worked examples; details in [[Sharding]], [[Sharding Query Pushdown]], [[Sharding Table Lifecycle]], [[Ledger]], [[The Verifier]] and [[Analytics Extensions]] |
-| [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]] |
+| [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]], [[Kubernetes]] (not released; planned for 0.3.0) |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
 | [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.2.2 image |
@@ -60,7 +60,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 ### 5. Operations
 
-[[Operations]] is the entry. [[Installing and Packaging]], [[Upgrades]], [[Backup Restore and PITR]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
+[[Operations]] is the entry. [[Installing and Packaging]], [[Kubernetes]] (not released; planned for 0.3.0), [[Upgrades]], [[Backup Restore and PITR]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
 
 ### 6. Glossary and FAQ
 
@@ -76,6 +76,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | Build it | [[Building from Source]] |
 | Install a package or run a container | [[Installing and Packaging]] |
 | Run and configure a cluster | [[Administrator Guide]] and [[Operations]] |
+| Run a cluster on Kubernetes (not released; planned for 0.3.0) | [[Kubernetes]] |
 | Fix a problem | [[Troubleshooting]] and [[Runbooks]] |
 | Work on the code | [[Development and Testing]] and [[Contributing]] |
 | Find a quick answer | [[FAQ]] |

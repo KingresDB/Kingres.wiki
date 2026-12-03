@@ -14,7 +14,7 @@ Phase 19, an upgrade of the whole cluster from the console and `kingres-cli`, is
 - `apt install ./kingres_<new>.deb` upgrades the package (the same major, the new version or revision). Configuration you changed is kept (conffiles). `postinst` restarts the service, and **a package upgrade restarts the database too**, because new server binaries must not run under old processes. Data in `/var/lib/kingres` is untouched (tested with data present). Since 0.1.1 the upgrade does not start a service that was stopped on purpose. The RPM of that release (RHEL 9 family) upgrades with `dnf install ./kingres-pg18-<new>.rpm` and keeps the settings you changed (a changed default goes to `*.rpmnew`).
 - One package name, `kingres`; the major is in the version (`+pg18`, `+pg19`). The package **refuses** to install the other major over an installed (or removed but not purged) one, or over a data directory of the other major.
 - `apt remove` stops the service and keeps data, settings and the `kingres` user; `apt purge` also deletes `/var/lib/kingres` and `/etc/kingres`.
-- A container image is replaced the same way; use a volume that has only ever held one major.
+- A container image is replaced the same way; use a volume that has only ever held one major. A cluster of pods on Kubernetes (phase 21, not released, planned for 0.3.0) has no console or operator upgrade in 0.3.0; see [[Kubernetes]] for the manual procedure.
 - The package does not update the extensions of existing databases for you (below).
 - A package upgrade was tested for a revision bump of the same version (`+pg18-1` to `+pg18-2`). Upgrades between different KingresDB versions are exercised by the extension tests and the cluster tests, not by the package tests.
 

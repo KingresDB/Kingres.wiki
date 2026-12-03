@@ -8,6 +8,7 @@ The entry page for running KingresDB: installing a node, upgrading, backing up, 
 |---|---|
 | Install a node from a package or a container image, first run, files and ports | [[Installing and Packaging]] |
 | Create a cluster, add servers | [[Cluster Setup]] |
+| Run a cluster on Kubernetes (not released; planned for 0.3.0) | [[Kubernetes]] |
 | Databases, roles, servers | [[Servers Databases and Roles]] |
 | Settings of the control plane and of PostgreSQL | [[Configuration]] |
 | Move buckets between servers | [[Rebalancing]] |
