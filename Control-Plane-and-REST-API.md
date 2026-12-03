@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.2.2 (2026-12-02, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.2.3 (2026-12-04, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -76,7 +76,7 @@ All paths are below `/api/v1`. The list is taken from `openapi.yaml`; the full l
 | Query | `/query`, `/query/statements/{statementId}/cancel` |
 | Alerts, Logs, Metrics | `/alerts`, `/logs`, `/metrics/query` |
 
-Every operation is built (178 of 178 at 0.34.0, 192 of 192 in 0.2.0, 199 of 199 in 0.2.1 and 0.2.2); `unsupported_operation` (422) is left for a request that a server cannot run, and, in release 0.2.0 and earlier, for the anchors check of `startLedgerVerification` (built in release 0.2.1). The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
+Every operation is built (178 of 178 at 0.34.0, 192 of 192 in 0.2.0, 199 of 199 in 0.2.1, 0.2.2 and 0.2.3; the main branch for 0.3.0 has 219 with the 20 operations of the upgrade of a cluster); `unsupported_operation` (422) is left for a request that a server cannot run, and, in release 0.2.0 and earlier, for the anchors check of `startLedgerVerification` (built in release 0.2.1). The reference is `openapi.yaml` itself; conventions are in `kingres/api/README.md`. Example calls:
 
 ```
 POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueToken":true}

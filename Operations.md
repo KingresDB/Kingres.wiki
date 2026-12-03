@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.2.2 (2026-12-02); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.2.3 (2026-12-04); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 

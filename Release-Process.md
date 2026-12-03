@@ -106,6 +106,13 @@ Everything in this section is part of release 0.2.1 (2026-12-02, tagged on `king
 - **What the AlmaLinux vault fallback covers.** On el9 and el10 a pinned package that left the mirrors is looked for in the AlmaLinux vault of the minor release in the pin file. It does not help when that minor is still the current one and the vault has no tree for it yet (not shown either way; the fallback was shown only for a package of an earlier minor), when errata inside a minor replaced the build there too, or for EPEL (the vault has none, so a vanished EPEL pin on el10 has no fallback). Fedora keeps only the newest build of a package, so a Fedora pin can vanish within weeks and has no fallback. Every one of these stops the build before any compile and ships nothing unpinned.
 - **Smaller changes.** The release notes template now gives the check of the signed checksums with `kingres-verify release verify`; the package tests (`test-compose.sh`, `test-deb.sh`, `test-rpm.sh`, `test-image.sh`) always end with their summary even when a diagnostic read fails; `KINGRES_IMAGE_JOBS=8` holds the compile jobs of the image build to 8 (see [[Installing and Packaging]]).
 
+## The patch release 0.2.3 (2026-12-04)
+
+Published on 2026-12-04 for PostgreSQL 18.7 and 19.0 as `kingres-0.2.3-pg18` (commit `349694a0dfc7d4920bdc41a20ef0f01b1e425793`) and `kingres-0.2.3-pg19` (commit `e3ad499e98cab2b0e61e7a1be0dfdfb1ceecb0f4`); the images are on Docker Hub as `kingres/kingres:0.2.3-pg18`, `0.2.3-pg19`, `latest-pg18` and `latest-pg19`.
+
+- **Why.** Two defects of the 0.2 line: adding a server to a cluster that has had a failover failed with `KS001` (releases 0.1.1 to 0.2.2), and an orphaned failover could wait behind a long task (up to 0.2.2). See [[Release Notes]] and [[Limitations and Known Issues]].
+- **From maintenance branches.** As 0.2.2, it was made from `kingres-18-0.2` and `kingres-19-0.2` at 0.2.2, so nothing of 0.3.0 is in it. The REST contract (0.37.0) and the extension versions are those of 0.2.2; there is no SQL change and no migration.
+
 ## The patch release 0.2.2 (2026-12-02)
 
 Decided by the project owner on 2026-12-02 ([ADR 0060](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0060-a-vanished-server-is-failed-over-like-a-crashed-one-and-the-fix-ships-in-0-2-2.md)) and published the same day for PostgreSQL 18.7 and 19.0: `kingres-0.2.2-pg18` is commit `4c7f8dc9c82ad450038ebfd31a5c6ef6f1e68e78` and `kingres-0.2.2-pg19` is commit `10ff44579a89a0bc01bd6137bac3db4761f3c2c1` (marked latest). What it contains is on [[Release Notes]].

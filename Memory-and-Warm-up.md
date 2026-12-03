@@ -17,7 +17,7 @@ PostgreSQL has no in-memory table, and it cannot pin a table in memory: any page
 
 KingresDB says "warm", never "pinned" or "in-memory table". It does not use unlogged tables for this (they are refused as distributed and reference tables, are not replicated to a standby and cannot move with a bucket), nor a tablespace on a memory file system (the PostgreSQL documentation warns that losing a tablespace risks the whole cluster), nor an in-memory table access method.
 
-## Today (release 0.2.2)
+## Today (release 0.2.3)
 
 - **The memory quota** sets `shared_buffers` to a quarter of the quota, `effective_cache_size` to half and `maintenance_work_mem` to a sixteenth (at most 2 GiB). The ratios are fixed. The quota is in effect **per instance**: a server that runs several instances (its own primary and standbys of other groups) has that many pools. The quota is changed on the page This server and applies when the instance is restarted.
 - **`pg_prewarm` and `pg_buffercache`** are supported entries of the extension registry ([[Extensions]]). They act on the node they run on, so warming a table today is manual work on every node:

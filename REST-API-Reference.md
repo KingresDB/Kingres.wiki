@@ -1,6 +1,6 @@
 # REST API Reference
 
-A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
+A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; **0.39.0 on the main branch, for the next release 0.3.0 and not in 0.2.x** (including 0.2.3, which keeps 0.37.0), has 219 operations on 175 paths, 20 of them new for the upgrade of a cluster (phase 19); its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
 
 ## Rules for every operation
 
@@ -47,7 +47,7 @@ The full closed list is the enum `ProblemCode` (99 values at 0.34.0). Others in 
 
 ## Versioning of the contract
 
-The contract has a revision number, **0.34.0** in 0.1.0 and 0.1.1, **0.35.0** in release 0.2.0 and **0.37.0** in releases 0.2.1 and 0.2.2 (0.36.0 added the ledger checks of phase 18, 0.37.0 adds `resumeTask` and the instances of a preload change), and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. The revision is part of the first release (0.1.0, published on 2026-11-28). 0.34.0 added no operation and one audit action (`releaseMapGroupHold`, written by the local command `kingresd -release-map-hold`, which is not a REST operation). Rules that clients should follow: tolerate unknown enum values (for example alert kinds and audit actions), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from. The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
+The contract has a revision number, **0.34.0** in 0.1.0 and 0.1.1, **0.35.0** in release 0.2.0 and **0.37.0** in releases 0.2.1 and 0.2.2 (0.36.0 added the ledger checks of phase 18, 0.37.0 adds `resumeTask` and the instances of a preload change; release 0.2.3 keeps 0.37.0). On the main branch, for release 0.3.0 and not released, 0.38.0 adds the descriptions of the extensions (no operation) and **0.39.0** adds the 20 operations of the upgrade of a cluster (phase 19; 219 operations on 175 paths), two task kinds (`cluster.upgrade`, `upgrade.fetch`), ten problem codes, five alert kinds and fourteen audit actions in the README of the contract, all additive, and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. The revision is part of the first release (0.1.0, published on 2026-11-28). 0.34.0 added no operation and one audit action (`releaseMapGroupHold`, written by the local command `kingresd -release-map-hold`, which is not a REST operation). Rules that clients should follow: tolerate unknown enum values (for example alert kinds and audit actions), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from. The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
 
 ### Checking and regenerating
 
@@ -319,6 +319,35 @@ The roles below are the minimum role (`none` means no authentication). The table
 | `POST /databases/{databaseName}/ledger/upgrade` | admin | Upgrade the kingres_ledger extension of a database |
 | `POST /databases/{databaseName}/ledger/chains/{shardGroupId}/acknowledge` | admin | Acknowledge a diverged chain and start a new epoch |
 
+### Upgrade (contract 0.39.0, release 0.3.0; not in 0.2.x)
+
+The rolling upgrade of a cluster from the console and `kingres-cli` (phase 19; [[Upgrades]]). Tag `Upgrade` in the contract; every path is under `/api/v1/upgrade`. The roles are those of the contract (`x-required-role`).
+
+| Operation | Role | Purpose |
+|---|---|---|
+| `GET /upgrade` | readonly | The state of the cluster (`none` or `mixed`), the version of every server, the newest release and the run (`getUpgradeStatus`) |
+| `GET /upgrade/settings` | readonly | Settings of the check for a newer release |
+| `PUT /upgrade/settings` | admin | Change them (`updateUpgradeSettings`) |
+| `POST /upgrade/check` | admin | Ask GitHub for a newer release now (`checkUpgrade`) |
+| `GET /upgrade/releases` | readonly | Releases that are fetched or uploaded |
+| `POST /upgrade/releases/{version}/fetch` | admin | Fetch a release and have every server verify its files; installs nothing (task `upgrade.fetch`) |
+| `POST /upgrade/preflight` | admin | The checks P1 to P14 for a target version (`getUpgradePreflight`) |
+| `POST /upgrade/runs` | admin | Start the upgrade (task `cluster.upgrade`; `startUpgrade`) |
+| `POST /upgrade/runs/{taskId}/pause` | admin | Pause a run |
+| `POST /upgrade/runs/{taskId}/resume` | admin | Resume a paused run |
+| `POST /upgrade/runs/{taskId}/cancel` | admin | End a run before its first install (`cancelUpgrade`; `cancelTask` refuses this kind with 422 `use_cancel_upgrade`) |
+| `POST /upgrade/state/clear` | admin | Declare the cluster consistent after a stop (`declareUpgradeConsistent`; a forced form names servers) |
+| `POST /upgrade/state/restore-primaries` | admin | Restore the preferred primaries after a stop |
+| `GET /upgrade/keys` | readonly | The release keys the cluster trusts |
+| `POST /upgrade/keys` | admin | Add a release key, with an endorsement or without |
+| `POST /upgrade/keys/{fingerprint}/retire` | admin | Retire a key with a signed statement |
+| `POST /upgrade/uploads` | admin | Start an upload of release files (for a cluster that cannot reach GitHub) |
+| `GET /upgrade/uploads/{uploadId}` | admin | Show an upload |
+| `PATCH /upgrade/uploads/{uploadId}` | admin | Send a chunk (`x-streams: upload`; the sums and the note go first, else 409 `upgrade_upload_order`) |
+| `DELETE /upgrade/uploads/{uploadId}` | admin | Delete an upload |
+
+While the cluster state is `mixed`, rebalance, table operations, bucket moves, export and import, `config.restart`, `preload.*` and `extension.*` answer 409 `cluster_upgrade_in_progress`; a start while a run is unfinished answers 409 `upgrade_in_progress`. New alert kinds: `upgradeAvailable`, `upgradeStopped`, `releaseKeyPending`, `upgradeHelperMissing` and `clusterMixed`.
+
 ### Query
 
 | Operation | Role | Purpose |
@@ -395,7 +424,7 @@ The roles below are the minimum role (`none` means no authentication). The table
 
 ## Task kinds
 
-Each task kind has one subject type. The kinds in the contract: `cluster.init`, `cluster.join`, `server.add`, `server.remove`, `server.failover`, `server.leave`, `instance.start`, `instance.stop`, `instance.restart`, `database.create`, `database.update`, `database.drop`, `database.approximateAggregates`, `database.export`, `database.import`, `archive.validate`, `table.distribute`, `table.undistribute`, `table.alter`, `table.partition`, `table.setStorage`, `table.export`, `table.import`, `partition.maintain`, `schema.distribute`, `schema.move`, `schema.undistribute`, `bucket.split`, `rebalance`, `replication.restorePreferredPrimaries`, `ledger.verify`, the `ledger.key.*` tasks, `ledger.bundle.create`, `ledger.epoch.start`, `ledger.upgrade`, `certificate.renew`, `certificate.revoke`, `replicate.apply`, `networkAccess.apply`, `config.apply`, `config.restart` and `standby.reconcile`. System tasks such as automatic failover use `server.failover` with `createdBy: system`; a scheduled run of a time-partitioning policy is a `partition.maintain` task with `createdBy: system`. `Task.id` 0 stands for the bootstrap of a map-group failover and never names a stored task.
+Each task kind has one subject type. The kinds in the contract: `cluster.init`, `cluster.join`, `server.add`, `server.remove`, `server.failover`, `server.leave`, `instance.start`, `instance.stop`, `instance.restart`, `database.create`, `database.update`, `database.drop`, `database.approximateAggregates`, `database.export`, `database.import`, `archive.validate`, `table.distribute`, `table.undistribute`, `table.alter`, `table.partition`, `table.setStorage`, `table.export`, `table.import`, `partition.maintain`, `schema.distribute`, `schema.move`, `schema.undistribute`, `bucket.split`, `rebalance`, `replication.restorePreferredPrimaries`, `ledger.verify`, the `ledger.key.*` tasks, `ledger.bundle.create`, `ledger.epoch.start`, `ledger.upgrade`, `certificate.renew`, `certificate.revoke`, `replicate.apply`, `networkAccess.apply`, `config.apply`, `config.restart` and `standby.reconcile`. System tasks such as automatic failover use `server.failover` with `createdBy: system`; a scheduled run of a time-partitioning policy is a `partition.maintain` task with `createdBy: system`. `Task.id` 0 stands for the bootstrap of a map-group failover and never names a stored task. On the main branch, for release 0.3.0 and not in 0.2.x, the contract also has `cluster.upgrade` and `upgrade.fetch` (subject type `cluster`).
 
 ## Example calls
 

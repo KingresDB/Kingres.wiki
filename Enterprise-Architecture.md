@@ -63,7 +63,7 @@ flowchart TB
 |---|---|---|---|
 | Fork, branches, rebrand, licence | 0 | Repository | Done |
 | Hash-distributed and reference tables, routing, correct statements on several groups | 1, 2 | `kingres_shard` | Done |
-| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 |
+| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 and 0.2.3; 0.39.0 on the main branch for 0.3.0 |
 | Moving buckets and rebalancing | 4 | `kingres_shard`, `kingresd` | Done |
 | High availability: standbys, leases, failover, automatic failover, switchover and hard failover of the map group, restore of preferred primaries, client entry point, CA key escrow (off until switched on) | 5 | `kingres_shard`, `kingresd`, `kingres-watchdog` | Done; failover is new, test your recovery procedure |
 | Ledger tables, digests, proofs, verifier | 6 | `kingres_ledger` 0.3, `kingres-verify` | Done |

@@ -1,8 +1,8 @@
 # Upgrades
 
-How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28; the releases since are 0.1.1 (2026-11-28), 0.2.0 (2026-11-30), 0.2.1 (2026-12-02) and 0.2.2 (2026-12-02). What follows is what the packaging, the extensions and the control plane support at this commit, and the section "From 0.2.1 to 0.2.2" below gives the notes of the latest step. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
+How to upgrade a KingresDB installation: the package (or image), and the extensions in each database. The first release, 0.1.0, was published on 2026-11-28; the releases since are 0.1.1 (2026-11-28), 0.2.0 (2026-11-30), 0.2.1 (2026-12-02), 0.2.2 (2026-12-02) and 0.2.3 (2026-12-04). What follows is what the packaging, the extensions and the control plane support at this commit, and the section "From 0.2.2 to 0.2.3" below gives the notes of the latest step. Upgrades are tested for a revision bump of the package and for the extension update scripts named below. There is no rollback and no path between PostgreSQL majors. The guide is [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/upgrade.md). Before you begin, back up ([[Backup Restore and PITR]]) and read the release notes.
 
-Phase 19 plans an upgrade of the whole cluster from the console (the package from the GitHub releases, or by upload for a cluster without outbound access), to ship with release 0.3.0; it is not built, and this page describes the manual procedure that applies until it is. See [[Architecture Risks and Technical Debt]], section 12.
+Phase 19, an upgrade of the whole cluster from the console and `kingres-cli`, is on the main branch and ships in the **next release, 0.3.0; it is not in 0.2.x** (including 0.2.3). It is described in the section "The rolling upgrade from the console and kingres-cli (0.3.0)" below. Until then, and for the step from 0.2.x to 0.3.0 itself, this page describes the manual procedure. See also [[Architecture Risks and Technical Debt]], section 12.
 
 ## What cannot be done
 
@@ -68,6 +68,14 @@ A ledger database cannot simply be dropped and recreated: `DROP EXTENSION kingre
 - A new version may add settings; unknown keys in `kingresd.json` stop the server at start, so remove a key that a newer or older version does not know ([[Configuration]]).
 - The failover journal and the tasks survive the restart of an upgrade; a task that was running is resumed by the leader after it restarts.
 
+## From 0.2.2 to 0.2.3
+
+0.2.3 is a patch release: no extension has a new version (`kingres_shard` stays at 0.10; the fix is in its C library only), the REST contract is the same as in 0.2.2 (0.37.0), there is no new migration, and nothing has to be done by hand in a database. The notes of the release are in the section `[0.2.3]` of the changelog and on [[Release Notes]].
+
+- **Upgrade by package or by image, one server at a time** (the steps above): replace the package or the image of the same major on each server and wait for it to come back before the next one. A rolling upgrade is allowed; servers of 0.2.2 and of 0.2.3 work together while it lasts, and the alert `versionMismatch` shows the progress.
+- **Add a server, and rely on the failover fix, only after the leader runs 0.2.3.** The fix of the failure of adding a server after a failover (`KS001`) is in the session that the leader opens to the new server, and the shared library of `kingres_shard` is loaded by a server when it is restarted, which the package upgrade does. The separate polling loop for failover tasks (an orphaned failover no longer waits behind a long task) also runs on the leader of the manager. Both take effect when the leader runs 0.2.3.
+- **There is no rollback.** Back up first ([[Backup Restore and PITR]]). When the last server runs 0.2.3, check that the alert `versionMismatch` is gone. The known issues that remain are on [[Limitations and Known Issues]].
+
 ## From 0.2.1 to 0.2.2
 
 0.2.2 is a patch release: no extension has a new version, the REST contract is the same as in 0.2.1 (0.37.0), there is no new migration, and nothing has to be done by hand in a database. The notes of the release are in the section `[0.2.2]` of the changelog and on [[Release Notes]].
@@ -94,6 +102,33 @@ The upgrade is a rolling package or image upgrade of the same major on every ser
 3. When every server runs the new package, update the extensions in every database on every server (the order above), and check the alert list: `versionMismatch` must be gone.
 4. Run `SELECT * FROM kingres.check_cluster()` on the map group primary and look at the Dashboard.
 5. Only then resume rebalance, planned switchovers and table changes.
+
+## The rolling upgrade from the console and kingres-cli (0.3.0)
+
+**This is on the main branch and ships in the next release, 0.3.0 (REST contract 0.39.0); it is not in 0.2.x and not released yet.** It is phase 19 of the roadmap ([[Status and Roadmap]]). The steps above are what it does for you, one server at a time, with the checks that the list asks you to remember. It needs a helper on every server (`kingres-upgrade-helper`, a root service that the package installs) and a release that the cluster trusts. It does **not** replace a backup: the run asks you to confirm that one exists and can be restored, and does not check it. A release that changes the internal API, the preload list or a key of `kingresd.json` that a server has is refused by the preflight; use the manual procedure for it. Every command below is also a REST operation under `/api/v1/upgrade` ([[REST API Reference]]) and a page of the console, Upgrade at `/settings/upgrade` ([[Web Console]]).
+
+| Step | Command of [[Command Line Client]] |
+|---|---|
+| See the state, the version of every server and the newest release | `kingres-cli upgrade status` |
+| Ask GitHub for a newer release now (shows the address of the cluster to GitHub) | `kingres-cli upgrade check` |
+| Settings of the check | `kingres-cli upgrade settings show`, `upgrade settings set --check-enabled --check-interval 24h --fetch-enabled=false` |
+| Fetch a release and have every server verify its files (installs nothing) | `kingres-cli upgrade release fetch VERSION`; `upgrade release list` |
+| Or upload the files (a cluster with no way to GitHub) | `upgrade upload add FILE...` (also `upgrade upload show`, `upgrade upload delete`) |
+| The checks, P1 to P14, with the expected pause of every group | `kingres-cli upgrade preflight VERSION` |
+| Start | `kingres-cli upgrade start VERSION --confirm VERSION --confirm-backup [--accept-outage GROUPS]` |
+| Follow, pause, resume, cancel | `upgrade show TASK`, `upgrade pause TASK`, `upgrade resume TASK`, `upgrade cancel TASK --confirm VERSION` |
+| Keys | `upgrade key list`, `upgrade key add --key-string KEY [--endorsement-file FILE]`, `upgrade key retire FINGERPRINT --statement-file FILE` |
+| After a stop | `upgrade state clear [--force ...]`, `upgrade state restore-primaries` |
+
+**What the run does, in order.** The preflight again; every server receives and verifies its files; a restore point (a WAL marker, not a backup); the routing settings that refuse bulk writes are switched off; then, one server at a time with the manager leader last, the install and a wait until the server is back (instances running, standbys in sync, leases held, its kingresd at the new version); the migration of the system database; the extensions in every database; the routing settings back; the preferred primaries; the final check; the clean-up. The state of the cluster is `mixed` from the first install until the final check clears it. While it is `mixed`, rebalance, table operations, export and import, adding or removing servers, preload and extension changes and a configuration change that needs a restart are refused with `cluster_upgrade_in_progress`; an automatic or manual failover is not.
+
+**The groups that restart.** A group with no synchronous standby is unavailable while its server restarts. The preflight lists them; `--accept-outage` names the groups whose outage you accept. Bulk `INSERT ... SELECT`, `COPY` and rows whose key is not a constant into distributed tables are refused for the length of the run.
+
+**Pauses.** A run never goes on silently. It pauses, with the reason in the detail of its task, when a server is stopped on purpose or does not answer before its install; a helper is busy, refuses the files (`E_HASH`, `E_DEPENDENCIES`, `E_SPACE`, `E_NOT_NEWER`) or an install was interrupted (run `kingres-upgrade-helper recover` as root on that server, then resume); a server does not come back within the wait timeout; the server of the leader is next while another server leads; the final check finds a problem (a version below the target, an instance that does not run, a `check_cluster()` line, an extension at the wrong version); or an extension update fails in a database. A final check that finds only standbys that the leader is still rebuilding waits for them first. After the migration the run is past the point of no return: a failure there pauses the task and never ends or undoes it, and a cancel only records a note. Before the first install a cancel ends the run and puts the routing settings back. A run that stopped with some servers installed is finished by starting a new run to the same target: the servers that already run it are left out. A server that never returns is removed with `server remove` (allowed while the state is `mixed`), and the forced form of `upgrade state clear` then clears the state when every other server is at the target.
+
+**Keys.** The run installs only files whose signed sums a trusted key signed. The project key is shipped in the package. A new key is added with an endorsement signed by a trusted key, or without one, and then it stays pending until root adds it on each server. A key is not retired while a run goes on. The design is in [ADR 0035](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0035-a-cluster-upgrade-takes-its-package-from-github-releases-or-an-upload-and-starts-only-at-an-administrators-request.md) to [ADR 0039](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0039-the-key-set-is-files-owned-by-root-and-a-key-is-endorsed-by-a-signed-statement.md); see [[Architecture Decisions]].
+
+**What is and is not proven.** The step list, the backend and the console page are built and have passed the cluster tests of the run on PostgreSQL 18 and 19; the guide still lists a manual run against the real GitHub releases (on a cluster of two or more servers) as the owner's own test. There is no atomic visibility mode in the code, so that step has nothing to restore. The container variant of the upgrade is not built in 0.3.0.
 
 ## Sources
 
