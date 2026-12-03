@@ -12,6 +12,7 @@
 - [[Administrator Guide]]
 - [[REST API Reference]]
 - [[Web Console]]
+- [[Console Tour]]
 - [[Command Line Client]]
 - [[Extensions]]
 - [[Limitations and Known Issues]]
