@@ -36,7 +36,7 @@ If setup is interrupted, the task resumes at its first step not done, except the
 | `pg-bin-dir` | `/opt/kingres/bin` | Programs of the managed PostgreSQL |
 | `allow-remote-setup` | `false` | Adding a server does not need remote setup |
 
-Ports to open between the servers: the internal API port (8092 in the example) and the PostgreSQL port (5432). The REST port is for the console and clients. Every server runs one major of PostgreSQL, the same on all.
+Ports to open between the servers: the internal API port (8092 in the example) and the PostgreSQL port (5432). The REST port is for the console and clients. Keep these ports and the standby ports outside `net.ipv4.ip_local_port_range` or in `net.ipv4.ip_local_reserved_ports` (see [[Installing and Packaging]]). Every server runs one major of PostgreSQL, the same on all.
 
 ## Add a server
 

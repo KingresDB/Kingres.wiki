@@ -187,6 +187,8 @@ Use TCP. Logins from other addresses need access rules, set in the panel's netwo
 
 Between the servers of a cluster open the internal API port and the PostgreSQL port. See [[Configuration]] and [[Cluster Setup]].
 
+Keep every port you choose (the instance, the standby ports, the console, the internal API) outside the kernel's range of source ports (`cat /proc/sys/net/ipv4/ip_local_port_range`, usually 32768-60999), or add it to `net.ipv4.ip_local_reserved_ports`: an outgoing connection can hold a port of that range when the instance binds it, and the instance then starts without that address. The defaults are outside the range. From 0.3.0 `kingresd` logs a warning at start for a port inside the range; see [[Limitations and Known Issues]].
+
 ### RPM package (RHEL 9 and 10 families, Fedora; from 0.2.0)
 
 **0.1.0 and 0.1.1 have no RPM.** Since 0.2.0 there is one RPM per PostgreSQL major and per system, for amd64. It is the Debian package in RPM form: the same layout under `/opt/kingres`, the same commands in `/usr/bin` (`kingres-cli` and its man page included), the service `kingres.service`, the settings in `/etc/kingres` and the state in `/var/lib/kingres`. Each file is built in Docker in a container of its own system from a clean snapshot of a commit (the base images are pinned by digest), so take the file whose dist tag is yours (`cat /etc/os-release`); the file of another system is neither built nor tested for yours:
