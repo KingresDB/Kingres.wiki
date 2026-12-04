@@ -14,7 +14,7 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | `kingres_timepart` | Time partitions created ahead and retention by policy; conversion of old partitions to columnar storage and back; policies on user-partitioned distributed tables | 0.3 |
 | `kingres_columnar` | A table access method that stores a table column by column with compression; append-only; parallel scan, B-tree indexes, logical decoding of inserts, reuse of free space | 0.2 |
 | `kingresd` | The control plane: agent, manager, client router, REST API; servers, databases, roles, grants, rebalance, failover, certificates, configuration, ledger signing, publication and anchoring, export and import | REST contract 0.37.0 in release 0.2.2 |
-| REST contract | `kingres/api/openapi.yaml`: 199 operations in releases 0.2.2 and 0.2.3 (178 operations on 142 paths in 0.1.0; 219 operations in 0.39.0 on the main branch, for release 0.3.0) | 0.37.0 |
+| REST contract | `kingres/api/openapi.yaml`: 199 operations in releases 0.2.2 and 0.2.3 (178 operations on 142 paths in 0.1.0; 257 operations on 205 paths in 0.41.0 on the main branch, for release 0.3.0) | 0.37.0 |
 | Web console | A Vue 3 single-page application served by `kingresd` on every node | follows the contract of its release (0.37.0 in 0.2.2 and 0.2.3) |
 | `kingres-verify` | Standalone verifier for ledger digests, proofs, publications, signatures and anchors; does not trust the database. Its release files are signed with the project's release key | built from the Go standard library only |
 | Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (RPM packages since 0.2.0); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |

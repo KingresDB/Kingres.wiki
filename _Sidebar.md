@@ -36,7 +36,7 @@
 - [[Servers Databases and Roles]]
 - [[Rebalancing]]
 - [[Configuration]]
-- [[Memory and Warm-up]]
+- [[Memory and Warm-up]] (warm-up and WAL move; not released)
 - [[Control Plane and REST API]]
 - [[Upgrades]]
 - [[Kubernetes]]
