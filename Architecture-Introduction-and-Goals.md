@@ -4,7 +4,7 @@ Chapter 1 of the arc42 structure ([[Architecture]]). It states what the system i
 
 ## Requirements overview
 
-KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was published on 2026-11-28; it contains every phase of the roadmap except phase 8 (decided 2026-11-15; in design since 2026-11-28, not built), and every one of them is built. Phase 15 (third-party extension management) was released in 0.2.0 (2026-11-30); the current release is 0.2.3 (2026-12-04). The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
+KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was published on 2026-11-28; it contains every phase of the roadmap except phase 8 (decided 2026-11-15; in design since 2026-11-28, not built), and every one of them is built. Phase 15 (third-party extension management) was released in 0.2.0 (2026-11-30); the current release is 0.3.0 (2026-12-05). The capabilities, with the state of each, are in [[Product Overview and Features]] and [[Status and Roadmap]]. The drivers of the design:
 
 | Requirement | Realised by | State |
 |---|---|---|

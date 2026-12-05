@@ -2,7 +2,7 @@
 
 How KingresDB uses the memory of a server, how a table can be kept in memory, and what phase 20 of the roadmap built.
 
-> **Built on the main branch (`kingres-18`, contract 0.41.0). Not released. Planned for release 0.3.0.** Phase 20 is in no 0.2.x release: releases up to 0.2.3 have no Warm-up page, no `kingres-cli warmup` command and no WAL directory. It is **off by default and every part of it is a setting**, so a cluster that does not switch it on behaves as before. Nothing here is a promise until the release.
+> **Released in 0.3.0 (2026-12-05); REST contract 0.41.0.** Phase 20 is in no 0.2.x release: releases up to 0.2.3 have no Warm-up page, no `kingres-cli warmup` command and no WAL directory. It is **off by default and every part of it is a setting**, in a new cluster and in a cluster upgraded from 0.2.x, so a cluster that does not switch it on behaves as before.
 
 The authorities are the chapter 17 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md), the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), the design [memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/memory-warmup-phase20.md) and the ADRs [0047](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md), [0048](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md), [0049](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0049-a-memory-calculator-bounds-the-shared-buffers-of-a-server-by-a-ceiling-of-its-physical-memory.md) , [0050](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0050-kingresd-prepares-the-wal-directory-itself-with-cap-chown-below-a-fixed-list-of-mount-roots.md) (superseded) and [0051](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0051-the-wal-of-a-server-lives-below-one-fixed-root-and-the-service-gets-no-new-access.md).
 
@@ -23,7 +23,7 @@ PostgreSQL has no in-memory table, and it cannot pin a table in memory: any page
 
 KingresDB says "warm", never "pinned" or "in-memory table". It does not use unlogged tables for this (they are refused as distributed and reference tables, are not replicated to a standby and cannot move with a bucket), nor a tablespace on a memory file system (the PostgreSQL documentation warns that losing a tablespace risks the whole cluster), nor an in-memory table access method.
 
-## Today (release 0.2.3; the main branch changes each of these through phase 20)
+## Before 0.3.0 (release 0.2.3 and earlier; phase 20 changes each of these in 0.3.0)
 
 - **The memory quota** sets `shared_buffers` to a quarter of the quota, `effective_cache_size` to half and `maintenance_work_mem` to a sixteenth (at most 2 GiB). The ratios are fixed. The quota is in effect **per instance**: a server that runs several instances (its own primary and standbys of other groups) has that many pools. The quota is changed on the page This server and applies when the instance is restarted.
 - **`pg_prewarm` and `pg_buffercache`** are supported entries of the extension registry ([[Extensions]]). They act on the node they run on, so warming a table today is manual work on every node:
@@ -34,7 +34,7 @@ KingresDB says "warm", never "pinned" or "in-memory table". It does not use unlo
 - **`huge_pages`** cannot be set on the Configuration page (a value the host cannot honour stops the server from starting; see [[Configuration]]). PostgreSQL's default is `try`, so huge pages are used when an operator has reserved them in the operating system.
 - **A separate WAL directory** is refused at the setup. The packaged service may write only below `/var/lib/kingres` and holds no capability.
 
-## What is built on the main branch
+## What is built (release 0.3.0)
 
 The REST contract is 0.41.0 (31 operations under the tag `Warm-up`, four task kinds `memory.run`, `memory.apply`, `warmup.install` and `wal.move`, five alert kinds, twenty audit actions and thirty problem codes, all additive). The console has a **Warm-up** page (next to Configuration) and `kingres-cli` has `warmup ...` commands and `server wal-move`. The operator guide, chapter 17, is the full text; this is a summary.
 
@@ -84,7 +84,7 @@ Other limits of the part: the move goes in one direction only (from the data dir
 ### What was not measured
 
 - **The downtime of the copy for a WAL of 1, 4 and 16 GiB was not measured** (the test container has 2 GB). The runs were on a nearly empty WAL: the longest pause between two acknowledged rows was 0.6 to 1.3 seconds for a move and 8 to 16 seconds for a switchover under writers. Do not take these as figures for a full WAL.
-- The profiles `cache`, `analytic` and `custom` and the default values of the settings are not fixed by measurements; the first measurements were made on a busy machine and are to be repeated before the 0.3.0 gate.
+- The profiles `cache`, `analytic` and `custom` and the default values of the settings are not fixed by measurements; the first measurements were made on a busy machine and are still to be repeated (they are provisional in 0.3.0).
 - Not tested: moving a device of the WAL root on real hardware, the operations by request on a held standby of a move (no route names one; the guard is covered by the instance and unit tests), and the container variant (none is built).
 
 ## What phase 20 decided

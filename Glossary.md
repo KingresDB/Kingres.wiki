@@ -30,7 +30,7 @@
 
 **Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
 
-**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in releases 0.2.2 and 0.2.3; 0.39.0 on the main branch, for 0.3.0), against which the backend and the console are checked. See [[REST API Reference]].
+**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in releases 0.2.2 and 0.2.3; 0.41.0 in 0.3.0), against which the backend and the console are checked. See [[REST API Reference]].
 
 **Control plane.** `kingresd` on every server: agent, manager, client router and REST API. See [[Control Plane and REST API]].
 
@@ -76,7 +76,7 @@
 
 **Extension registry.** The list, compiled into `kingres_shard` and generated into `kingresd`, of the PostgreSQL extensions that may be created in a KingresDB cluster, with the ones that are refused; an extension outside it is refused with `KE001` and a refused one with `KE002`. Released in 0.2.0. See [[Extensions]].
 
-**Phase.** A unit of the roadmap, numbered 0 to 19 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built); phase 15 (extensions) is released in 0.2.0; phases 16 (in its minimal scope), 19, 20 and 21 are built on the main branch for release 0.3.0, and phases 17, 22, 23 and 24 are planned for 0.4.0. See [[Status and Roadmap]].
+**Phase.** A unit of the roadmap, numbered 0 to 19 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built); phase 15 (extensions) is released in 0.2.0; phases 16 (in its minimal scope), 19, 20 and 21 are released in 0.3.0 (2026-12-05), and phases 17, 22, 23 and 24 are planned for 0.4.0. See [[Status and Roadmap]].
 
 **Problem code.** The stable machine-readable `code` of an error of the REST API (RFC 9457 `application/problem+json`). See [[Troubleshooting]].
 

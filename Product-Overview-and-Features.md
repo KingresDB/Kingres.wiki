@@ -2,7 +2,7 @@
 
 KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding, a tamper-evident ledger, analytics extensions, a cluster control plane with a REST API, a web console, export and import of tables and databases, and a standalone verifier. It is built for PostgreSQL 18.7 (branch `kingres-18`) and PostgreSQL 19.0 (branch `kingres-19`) from one source of each extension. KingresDB is derived from PostgreSQL; it is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
-**The first release, 0.1.0, was published on 2026-11-28; the current release is 0.2.3 (2026-12-04).** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and phase 15 (management of third-party extensions: released in 0.2.0; see [[Extensions]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
+**The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 17 and 22 to 24; phase 15 (management of third-party extensions) was released in 0.2.0 (see [[Extensions]]), and 0.3.0 adds phases 16 (minimal scope), 19, 20 and 21 (see [[Release Notes]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
 
 ## What exists, by component
 
@@ -13,9 +13,9 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 | `kingres_sketch` | Approximate distinct count (`hll`), top-n (`topn`), percentiles (`tdigest`) with partial aggregation in the shard groups | 1.0 |
 | `kingres_timepart` | Time partitions created ahead and retention by policy; conversion of old partitions to columnar storage and back; policies on user-partitioned distributed tables | 0.3 |
 | `kingres_columnar` | A table access method that stores a table column by column with compression; append-only; parallel scan, B-tree indexes, logical decoding of inserts, reuse of free space | 0.2 |
-| `kingresd` | The control plane: agent, manager, client router, REST API; servers, databases, roles, grants, rebalance, failover, certificates, configuration, ledger signing, publication and anchoring, export and import | REST contract 0.37.0 in release 0.2.2 |
-| REST contract | `kingres/api/openapi.yaml`: 199 operations in releases 0.2.2 and 0.2.3 (178 operations on 142 paths in 0.1.0; 257 operations on 205 paths in 0.41.0 on the main branch, for release 0.3.0) | 0.37.0 |
-| Web console | A Vue 3 single-page application served by `kingresd` on every node | follows the contract of its release (0.37.0 in 0.2.2 and 0.2.3) |
+| `kingresd` | The control plane: agent, manager, client router, REST API; servers, databases, roles, grants, rebalance, failover, certificates, configuration, ledger signing, publication and anchoring, export and import | REST contract 0.41.0 in release 0.3.0 |
+| REST contract | `kingres/api/openapi.yaml`: 199 operations in releases 0.2.2 and 0.2.3 (178 operations on 142 paths in 0.1.0; 257 operations on 205 paths in 0.41.0 in release 0.3.0) | 0.41.0 |
+| Web console | A Vue 3 single-page application served by `kingresd` on every node | follows the contract of its release (0.41.0 in 0.3.0, 0.37.0 in 0.2.2 and 0.2.3) |
 | `kingres-verify` | Standalone verifier for ledger digests, proofs, publications, signatures and anchors; does not trust the database. Its release files are signed with the project's release key | built from the Go standard library only |
 | Packaging | Debian package (`.deb`) and container image, one per PostgreSQL major, for amd64 (RPM packages since 0.2.0); a three-node development cluster in Docker Compose; systemd unit; release script | 0.1.0 |
 

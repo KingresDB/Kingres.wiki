@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.2.3 (2026-12-04); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.3.0 (2026-12-05); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 
@@ -8,8 +8,8 @@ The entry page for running KingresDB: installing a node, upgrading, backing up, 
 |---|---|
 | Install a node from a package or a container image, first run, files and ports | [[Installing and Packaging]] |
 | Create a cluster, add servers | [[Cluster Setup]] |
-| Run a cluster on Kubernetes (not released; planned for 0.3.0) | [[Kubernetes]] |
-| Warm tables in memory, advise memory, move the WAL of a server (not released; planned for 0.3.0; off by default) | [[Memory and Warm-up]] |
+| Run a cluster on Kubernetes (since 0.3.0) | [[Kubernetes]] |
+| Warm tables in memory, advise memory, move the WAL of a server (since 0.3.0; off by default) | [[Memory and Warm-up]] |
 | Databases, roles, servers | [[Servers Databases and Roles]] |
 | Settings of the control plane and of PostgreSQL | [[Configuration]] |
 | Move buckets between servers | [[Rebalancing]] |

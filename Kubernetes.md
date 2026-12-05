@@ -1,8 +1,8 @@
 # Kubernetes
 
-> **Not released. Planned for release 0.3.0.** KingresDB on Kubernetes (phase 21) is built on the main branch (`kingres-18`) and is not in any 0.2.x release. The chart and the images are not published yet. **There is no console or operator upgrade of a cluster of pods in 0.3.0: the upgrade is a manual procedure** (below). Nothing here is a promise until the release.
+> **Released in 0.3.0 (2026-12-05). There is no console or operator upgrade of a cluster of pods in 0.3.0: the upgrade is a manual procedure** (below). KingresDB on Kubernetes (phase 21) is not in any 0.2.x release. This page describes the Helm chart `kingres-cluster` and the operator as they are in the source of the tags `kingres-0.3.0-pg18` and `kingres-0.3.0-pg19`. The server images are the release images (`kingres/kingres:0.3.0-pg18` and `kingres/kingres:0.3.0-pg19`); the charts are in the source tree and are not published to a chart repository.
 
-Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract stays as it is on the main branch). The full guide is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md) in the repository; the files are in `kingres/deploy/helm/kingres-cluster/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
+Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.41.0 in 0.3.0, the same as without Kubernetes). The full guide is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md) in the repository; the files are in `kingres/deploy/helm/kingres-cluster/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
 
 ## The model
 
