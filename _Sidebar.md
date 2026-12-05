@@ -39,6 +39,7 @@
 - [[Memory and Warm-up]] (warm-up and WAL move; since 0.3.0)
 - [[Control Plane and REST API]]
 - [[Upgrades]]
+- [[Migrating from PostgreSQL]]
 - [[Kubernetes]]
 
 **2. Architecture (arc42)**
