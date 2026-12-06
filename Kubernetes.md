@@ -1,58 +1,159 @@
 # Kubernetes
 
-> **Released in 0.3.0 (2026-12-05). There is no console or operator upgrade of a cluster of pods in 0.3.0: the upgrade is a manual procedure** (below). KingresDB on Kubernetes (phase 21) is not in any 0.2.x release. This page describes the Helm chart `kingres-cluster` and the operator as they are in the source of the tags `kingres-0.3.0-pg18` and `kingres-0.3.0-pg19`. The server images are the release images (`kingres/kingres:0.3.0-pg18` and `kingres/kingres:0.3.0-pg19`); the charts are in the source tree and are not published to a chart repository.
+> **Released in 0.3.0 (2026-12-05). Two things to know first: the operator image `kingres/operator:0.3.0` is not on Docker Hub (you build it once, below), and there is no console or operator upgrade of a cluster of pods in 0.3.0 (the upgrade is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.3.0-pg18` and `-pg19` and are not published to a chart repository. The server images are `kingres/kingres:0.3.0-pg18` and `kingres/kingres:0.3.0-pg19` on Docker Hub.
 
-Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.41.0 in 0.3.0, the same as without Kubernetes). The full guide is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md) in the repository; the files are in `kingres/deploy/helm/kingres-cluster/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
+Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.41.0 in 0.3.0, the same as without Kubernetes). The files are in `kingres/deploy/helm/kingres-cluster/`, `kingres/deploy/helm/kingres-operator/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
 
 ## The model
 
-One pod is one KingresDB server. Inside the pod, `kingresd` runs the server's primary and the standbys of other groups, as it does on a machine. Kubernetes starts, stops and schedules pods; `kingresd` stays the only authority over the cluster: leases, fencing, failover, standbys, adding and removing servers and the settings of PostgreSQL. The chart and the operator make Kubernetes objects and ask `kingresd` through REST for everything else. They never promote a standby, never restart an instance and never delete a pod or a volume claim on their own (the operator deletes a pod only after a drain, for a scale-down). See [[High Availability]].
+One pod is one KingresDB server. Inside the pod, `kingresd` runs the server's primary and the standbys of other groups, as it does on a machine. Kubernetes starts, stops and schedules pods; `kingresd` stays the only authority over the cluster: leases, fencing, failover, standbys, adding and removing servers, the settings of PostgreSQL. The chart and the operator make Kubernetes objects and ask `kingresd` through REST for everything else. They never promote a standby, never restart an instance, and never delete a volume claim.
 
-The server id is the stable DNS name of the pod, `<release>-<n>.kingres-hl.<namespace>.svc`, at most 63 characters. So a cluster is named once and cannot be renamed, and a namespace holds one cluster. Use a short release name and a namespace of its own.
+The server id is the stable DNS name of the pod, `<release>-<n>.kingres-hl.<namespace>.svc`, at most 63 characters. So a cluster is named once and cannot be renamed, and a namespace holds one cluster. Use a short name and a namespace of its own.
+
+What runs where, for a cluster named `kdb` in the namespace `db`:
+
+| Object | Notes |
+|---|---|
+| StatefulSet `kdb` | Pods `kdb-0` to `kdb-N`, one server each; `Parallel`, `OnDelete` (nothing restarts by itself), claims kept |
+| Service `kingres-hl` (headless) | The server names `kdb-N.kingres-hl.db.svc` |
+| Service `kdb-client` | Port 5432 of the ready pods: applications connect here |
+| Service `kdb-console` | Port 8091 (HTTPS) of the ready pods: console, REST API, `kingres-cli` |
+| PersistentVolumeClaim `data-kdb-N` | One per server; never deleted by the chart or the operator |
+| PodDisruptionBudget `kdb`, NetworkPolicy `kdb` | One pod down at a time; ingress only |
+| Secrets `<prefix>-admin-bootstrap`, `-operator`, `-formation`; `kdb-rest-tls`, and in operator mode `kdb-rest-ca` (the key of the REST CA, mounted by no pod) | The first administrator, the account `k8s_operator`, the root of the setup tokens, the certificate |
+| ConfigMaps `kdb-ca`, `kdb-formation-record` | The public CA; how far the formation got |
+| Deployment `kingres-operator` | Operator path only; one per Kubernetes cluster, in a namespace of its own |
+| Job `kdb-formation` | Chart path only: a Helm hook that forms the cluster once |
 
 ## The chart and the operator
 
-- **The chart `kingres-cluster`** makes a StatefulSet with one pod per server, the headless, client and console Services, a volume claim per pod, the pod security of the compose file (the pod meets the Pod Security Standard "restricted"), probes, a 180 s stop, a PodDisruptionBudget, a NetworkPolicy, the setup token seeded by an init container, a formation Job and an optional Ingress for the console. It refuses to render, and says what to set, when a required value is missing or wrong (the PostgreSQL major, 18 or 19, is never defaulted and cannot change; the memory; a name that is too long).
-- **The operator `kingres-operator`** does what the chart alone cannot (next section). Its resource `KingresCluster` (`db.kingresdb.com/v1alpha1`, with validation rules) describes the cluster; the operator forms it, adopts an existing one, scales up, scales down by a drain, keeps the disruption budget, runs a finalizer, manages TLS of its own or through cert-manager, rotates its own password and can make the console Ingress. An optional admission policy narrows its rights.
-- **`kingresd` settings** added for this: `orchestrator`, `peer-address-refresh` (a pod that gets a new address is found again), `trusted-proxies`, the reload of the REST certificate without a restart, and the memory of a server under a container limit (the limit replaces the memory of the node in the figures).
+- **The chart `kingres-cluster`** makes the objects above with the pod security of the compose file (the pod meets the Pod Security Standard "restricted"), probes, a 180 s stop, the optional console Ingress and ServiceMonitor, and a formation Job that forms the cluster after `helm install`. It needs no running operator, only the operator image at install time.
+- **The operator `kingres-operator`** does what the chart alone cannot. Its resource `KingresCluster` (`db.kingresdb.com/v1alpha1`, with validation rules) describes the cluster; the operator forms it, adopts an existing one, scales up, scales down by a drain first, keeps the disruption budget, makes its own CA for the REST port (or uses cert-manager or your Secret), rotates its own password and removes what it made on delete (never the claims or the Secrets). It has no ClusterRole and watches only the namespaces you list.
+- **`kingresd` settings** added for this: `orchestrator`, `peer-address-refresh` (a pod that gets a new address is found again), `trusted-proxies`, the reload of the REST certificate without a restart, and the memory of a server under a container limit (the limit replaces the memory of the node in `memory.totalBytes`).
+
+Use the operator path unless you must have no controller in the cluster. A cluster that one path made is never taken over by the other.
 
 ## What you need
 
-- Kubernetes 1.35 or newer, amd64 nodes (the server image is amd64 only), a storage class with `ReadWriteOnce` volumes that honour `fsGroup`, and a network plugin that enforces NetworkPolicy (otherwise the policy does nothing).
-- A TLS certificate for the REST port (the chart never serves plain HTTP), from cert-manager or from a Secret of yours.
-- Memory: the container limit, 8 GiB or more for production. Size a pod for the worst case after a failover, when it holds more primaries than usual.
-- Storage: one volume per server, at least `(1 + standbys) x data per group x 1.3`.
+- Kubernetes 1.35 or newer (tested: kind 1.35.8 and 1.37.0, k3s 1.35.5), amd64 nodes (the server image is amd64 only), a storage class with `ReadWriteOnce` volumes that honour `fsGroup`, and a network plugin that enforces NetworkPolicy (otherwise the policy does nothing).
+- A choice of PostgreSQL 18 or 19. It is never defaulted and cannot change.
+- Memory: the container limit, 8 GiB or more for production (at least 1 GiB x (1 + standbys per group)). Size a pod for the worst case after a failover. Storage: one volume per server, at least `(1 + standbys) x data per group x 1.3`.
+- `kubectl`, `helm` 3, `git`, and for the operator image `docker` and the Go version the release pins (see `packaging/build/versions.env`).
 
-The install is: make the Secrets first (the bootstrap administrator, the operator password, the formation key), write a values file (`postgresMajor`, `servers`, `resources`, `storage`, `auth`, `tls`, `scheduling`) and run `helm install` on the chart. The pods start empty; the formation Job then initialises server 0 and joins the others. Sign in to the console as the bootstrap user, change the password and delete that Secret. The exact commands are in the guide.
+## Get the source and build the operator image
+
+```
+git clone --branch kingres-0.3.0-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
+bash kingres/operator/scripts/build-image.sh --arch amd64
+docker tag kingres/operator:0.3.0-amd64 kingres/operator:0.3.0
+```
+
+Load it into your nodes (`kind load docker-image kingres/operator:0.3.0 --name kingres` on kind) or push it to your registry and set `image.repository` (operator chart) or `formation.image.repository` (cluster chart).
+
+## Install, operator path
+
+```
+kubectl create namespace kingres-system
+kubectl create namespace db
+helm install kop kingres/deploy/helm/kingres-operator -n kingres-system \
+  --set 'managedClusters[0].name=kdb' --set 'managedClusters[0].namespace=db'
+kubectl -n db create secret generic kdb-admin-bootstrap \
+  --from-literal=admin-username=root_admin --from-literal=admin-password='a-long-password-of-your-own'
+```
+
+Make the administrator Secret yourself: the operator deletes the one it made as soon as the formation is complete. Then the resource:
+
+```
+apiVersion: db.kingresdb.com/v1alpha1
+kind: KingresCluster
+metadata: {name: kdb, namespace: db}
+spec:
+  servers: 3
+  postgresMajor: 18
+  version: "0.3.0"
+  resources: {memory: 8Gi}
+  storage: {size: 200Gi}
+  scheduling: {antiAffinity: required}
+  tls: {mode: operator}
+```
+
+`kubectl apply -f` it and watch `kubectl -n db get kingresclusters.db.kingresdb.com kdb -w`: `Forming`, then `Ready` after about one to two minutes. The required fields are `servers`, `postgresMajor`, `version`, `resources.memory` and `storage.size`.
+
+## Install, chart path
+
+Make the Secrets first, so that Helm never sees a value:
+
+```
+kubectl -n db create secret generic prod-admin-bootstrap --from-literal=admin-username=root_admin --from-literal=admin-password="$(openssl rand -base64 24)"
+kubectl -n db create secret generic prod-operator --from-literal=password="$(openssl rand -base64 24)"
+kubectl -n db create secret generic prod-formation --from-literal=key="$(openssl rand -base64 48)"
+```
+
+Make a `kubernetes.io/tls` Secret that also holds `ca.crt` (the howto guide has an openssl recipe with the names the certificate needs), or use cert-manager. Then a values file:
+
+```
+postgresMajor: 18
+servers: 3
+resources: {memory: 8Gi}
+storage: {size: 200Gi}
+auth: {existingSecret: prod}
+tls: {existingSecret: prod-rest-tls}
+scheduling: {antiAffinity: required}
+```
+
+```
+helm install kdb kingres/deploy/helm/kingres-cluster -n db -f values.yaml --timeout 15m
+```
+
+The pods start empty; the formation Job then initialises server 0 and joins the others. The chart refuses to render, and says what to set, when a required value is missing, the memory or the major is wrong, the name is too long, there is no TLS source, or the Ingress lacks what it needs.
+
+## Sign in and connect
+
+- **Console and CLI.** `kubectl -n db port-forward svc/kdb-console 8091:8091`, then `https://localhost:8091` (the certificate has the name `localhost`). Sign in as the user of the administrator Secret, change the password in the console and delete the Secret. The public CA is in the ConfigMap `kdb-ca` (operator path) or the `ca.crt` of your TLS Secret; `kingres-cli login --url https://localhost:8091 --ca-file ca.crt --user root_admin` (see [[Command Line Client]]). You never type the setup token: the formation derives it.
+- **Applications** use the Service `kdb-client`, port 5432. Two things block them until you act: the NetworkPolicy admits only the peers listed in `clientSelectors`, and the default network access rules admit password logins from loopback only, so add a rule for your pod network in the console (Security, Network access). The certificate has no name for the `-client` Service: add it to `tls.extraDnsNames` before you use `sslmode=verify-full`.
 
 ## What the chart alone cannot do
 
-These are procedures for you with the chart; the operator does them.
+These are procedures for you with the chart; the operator does them (except the upgrade).
 
-- **Scale down.** Drain and remove the server first (`kingres-cli server drain <id> --remove-when-done --wait`, see [[Command Line Client]]), then lower `servers` by exactly one with `helm upgrade`. A StatefulSet otherwise removes its highest pod without a drain. The claim stays.
-- **A lost node.** A pod on an unreachable node stays `Terminating`; the chart never force-deletes it. Once you know the node is gone, taint it `node.kubernetes.io/out-of-service` or delete the node object. Failover is `kingresd`'s and is off by default, so fail the groups over by hand or switch it on in the console.
-- **A change of the memory limit** is restarted by you.
-- **Upgrade** (below).
-- **Backup.** A snapshot of the volumes is not a backup of a cluster of several groups, and a namespace is not a backup either: deleting it deletes the claims. See [[Backup Restore and PITR]].
+- **Scale down.** Drain and remove the server first (`kingres-cli server drain <id> --remove-when-done --wait`, see [[Command Line Client]]), then lower `servers` by exactly one with `helm upgrade`. With the operator, lower `spec.servers` by one and it drains first. The claim of the removed server stays; delete it when you are sure. After a scale-up, run a rebalance: a new server owns no data.
+- **A lost node.** A pod on an unreachable node stays `Terminating`; the chart and the operator never force-delete it. Once you know the node is gone, taint it `node.kubernetes.io/out-of-service` or delete the node object. Failover is `kingresd`'s and is off by default, so fail the groups over by hand or switch it on in the console.
+- **A change of the template** (image, memory limit, `extraEnv`) restarts nothing (`OnDelete`): delete the pods one at a time, the manager leader's server last, waiting for the cluster to be healthy after each.
+- **A node drain** is held by the disruption budget to one pod at a time; the operator closes the budget while a server is dead and opens it again after 15 minutes.
+- **Backup.** A snapshot of the volumes is not a backup of a cluster of several groups, and a namespace is not a backup either: deleting it deletes the claims. There is no managed backup in 0.3.x (planned for 0.4.0); see [[Backup Restore and PITR]] for the physical and logical backups by hand.
 
-`helm uninstall` leaves the volume claims and the Secrets; installing again with the same name in the same namespace adopts the cluster. With the operator, delete the `KingresCluster` first and the namespace after it, or the resource stays in `Terminating` until you remove its finalizer by hand.
+`helm uninstall` leaves the volume claims and the Secrets; installing again with the same name in the same namespace adopts the cluster. With the operator, delete the `KingresCluster` first and the namespace after it, or the resource stays in `Terminating` until you remove the finalizer `db.kingresdb.com/cleanup` by hand.
 
-## The CA key
+## The CA keys
 
-The first server holds the key of the certificate authority of the cluster. With the escrow on (the default), a sealed copy goes to the servers that can become the manager leader, once a standby of the map group is ready. With the escrow off, copy the key off the cluster. Without it a cluster cannot add a server or renew a certificate.
+The first server holds the key of the certificate authority of the cluster. With the escrow on (the default), a sealed copy goes to the servers that can become the manager leader, once a standby of the map group is ready. With the escrow off, copy `pki/ca.key` and `pki/revoked.json` off the cluster. Without the key a cluster cannot add a server or renew a certificate. Separately, in operator mode the Secret `kdb-rest-ca` holds the key of the CA of the REST certificate; back it up with your other Secrets.
 
 ## Upgrade: manual in 0.3.0
 
-There is no console or operator upgrade on Kubernetes in 0.3.0. The upgrade of phase 19 (see [[Upgrades]]) does not offer a cluster of pods, and the operator reports `UpgradeUnsupported` and changes nothing. The update run for pods and the operator's update controller come later (0.3.1 or 0.4.0). A new chart version changes the template and restarts nothing.
+There is no console or operator upgrade on Kubernetes in 0.3.0. The upgrade of phase 19 (see [[Upgrades]]) does not offer a cluster of pods, and the operator reports `UpgradeUnsupported` and changes nothing. The update run for pods and the operator's update controller are planned for 0.4.0.
 
 The manual procedure, one KingresDB version to the next of the same PostgreSQL major, after a backup and after pulling the new image on the nodes:
 
-1. Change the image of the StatefulSet. Nothing restarts.
+1. Change the image of the StatefulSet (`kubectl -n db set image sts/kdb kingresd=kingres/kingres:0.3.1-pg18`). Nothing restarts. Do not edit the `KingresCluster` or run `helm upgrade` meanwhile.
 2. Delete the pods one at a time, the server of the manager leader last. After each one wait until the pod is Ready on the new image, every server is live and every standby streams with a small lag.
-3. When every pod runs the new image, update the extensions in every database, on every primary instance of every server (see [[Upgrades]]).
-4. Check that the alert `versionMismatch` is gone and every server is live.
+3. When every pod runs the new image, update the extensions in every database, on every primary instance of every server, if the release changed any (see [[Upgrades]]).
+4. Check that the alert `versionMismatch` is gone and every server is live. With the operator, then set `spec.version` to the new version, last.
 
-While the pods differ, the cluster is mixed: distributed scans fail until the extensions are updated, no server is added or removed, and there is no switchover. There is no rollback; the backup is the way back. The script `kingres/deploy/test/upgrade/test-upgrade.sh` runs exactly these steps on a cluster of pods.
+While the pods differ, the cluster is mixed: distributed scans fail until the extensions are updated, no server is added or removed, and there is no switchover. There is no rollback; the backup is the way back. The script `kingres/deploy/test/upgrade/test-upgrade.sh` runs exactly these steps on a cluster of pods (on kind with `run-kind.sh`).
+
+**From 0.3.0 to 0.3.1:** 0.3.1 adds a library to the preload list of every instance (for the stored LDAP bind password), so every instance restarts. On Kubernetes the restart of a pod restarts all its instances, so the procedure above is enough. The chart of the 0.3.1 tree defaults to the operator image `kingres/operator:0.3.1`, which is not on Docker Hub either: build it, or set `formation.image.tag=0.3.0`.
+
+## Troubleshooting, the short list
+
+| Symptom | Cause and action |
+|---|---|
+| Pods `Pending` | The claim is not bound, or `antiAffinity: required` with too few nodes: `kubectl -n db describe pod kdb-0` |
+| `ImagePullBackOff` on the operator or the formation Job | The operator image is not on Docker Hub: build and load it |
+| The cluster never forms (chart) | `kubectl -n db logs job/kdb-formation`; `helm upgrade` with the same values runs it again |
+| Phase `Blocked` | `kubectl -n db describe kingresclusters.db.kingresdb.com kdb`: the condition `Blocked` says the reason (`SecretMissing`, `NamespaceInUse`, `PinMismatch`, `ServerLost`, `FormationRecordedButPodsEmpty` and others) |
+| A server `dead` after its volume was lost | Fail its groups over, remove the server from the cluster, and the operator (or the formation Job) joins the empty pod again |
+| Applications time out, or are refused | `networkPolicy.clientSelectors`; a network access rule for your pod network |
+| The operator is down | The cluster keeps serving and failing over; scaling and status wait until it is back |
 
 ## What was tested
 
@@ -82,4 +183,4 @@ On one PostgreSQL 19 run on Kubernetes 1.37.0 (the first of two), the failover o
 
 ## Limits of the first version
 
-Not supported: OpenShift's restricted user numbers (the image runs as 10001), an ARM server image, an IPv6-only cluster, more than one cluster per namespace, one REST certificate per pod (the certificate is shared), volume expansion by the operator, a second volume for the WAL, and a Gateway API route for the console. Drift is found by a hash, not by comparing the live object, so do not edit the objects of the operator by hand; change the resource. The operator pod has no NetworkPolicy of its own and its metrics and health ports are plain HTTP: restrict them yourself where the network is shared. Replacing the operator's own CA has no overlap (years away).
+Not supported: OpenShift's restricted user numbers (the image runs as 10001), an ARM server image, an IPv6-only cluster, more than one cluster per namespace, one REST certificate per pod (the certificate is shared), volume expansion by the operator, a second volume for the WAL, and a Gateway API route for the console. The resource `KingresCluster` has fewer settings than the chart (no `extraEnv`, `tolerations` or metrics token). `initial.networkRules` is refused: set the network access in the console after the formation. Drift is found by a hash, not by comparing the live object, so do not edit the objects of the operator by hand; change the resource. The operator pod has no NetworkPolicy of its own and its metrics and health ports are plain HTTP: restrict them yourself where the network is shared. Replacing the operator's own CA has no overlap (years away).
