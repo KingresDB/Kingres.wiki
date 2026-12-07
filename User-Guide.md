@@ -1,6 +1,6 @@
 # User Guide
 
-This is the entry page for people who write SQL against KingresDB. Each extension has its own detailed page; this page says which one to use for which task, gives a short working path for each, and lists the SQL surface. Everything here is taken from the READMEs of the extensions, their install scripts and their regression tests, for the versions of the current release, 0.3.0 (published on 2026-12-05; no extension has a new version since 0.2.3): `kingres_shard` 0.10, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.4 and `kingres_columnar` 0.2 (the first release, 0.1.0, had `kingres_shard` 0.9 and `kingres_timepart` 0.3). See [[Limitations and Known Issues]] for what does not work.
+This is the entry page for people who write SQL against KingresDB. Each extension has its own detailed page; this page says which one to use for which task, gives a short working path for each, and lists the SQL surface. Everything here is taken from the READMEs of the extensions, their install scripts and their regression tests, for the versions of the current release, 0.3.1 (published on 2026-12-07; no extension has a new version since 0.2.3): `kingres_shard` 0.10, `kingres_ledger` 0.3, `kingres_sketch` 1.0, `kingres_timepart` 0.4 and `kingres_columnar` 0.2 (the first release, 0.1.0, had `kingres_shard` 0.9 and `kingres_timepart` 0.3). See [[Limitations and Known Issues]] for what does not work.
 
 How the cluster is set up and run is in the [[Administrator Guide]]. The REST API is in [[REST API Reference]].
 

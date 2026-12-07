@@ -21,6 +21,10 @@ The KingresDB directories are `contrib/kingres_*` and `kingres/`. At every relea
 
 Contributors branch from `kingres-18` and never edit `kingres-19` by hand ([[Contributing]]).
 
+## Maintenance branches
+
+Besides the two product branches, each release line has a pair of maintenance branches, `kingres-18-<line>` and `kingres-19-<line>` (for example `kingres-18-0.3` and `kingres-19-0.3`), from which the patch releases of that line are made while the product branches move on to the next work. GitHub keeps only the maintenance branches of the newest release line; the branches of an older line are deleted when a new line is published (the tags stay). 0.3.1 (2026-12-07) was released from `kingres-18-0.3` and `kingres-19-0.3`. See [[Release Process]].
+
 ## Following upstream
 
 `upstream-sync.md` records the policy as **[Recommendation]** (the first release, 0.1.0, has been made; `kingres-18` is on `REL_18_7`; `kingres-19` merged `REL_19_0` on 2026-11-22):

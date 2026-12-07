@@ -4,7 +4,7 @@ The web console (the "panel") is a single-page application written with Vue 3, T
 
 A tour with a screenshot of every area of the console of release 0.2.2 is on [[Console Tour]] (the pages added in 0.3.0, Upgrade and Warm-up, are in the table below, not on the tour).
 
-Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.3.0, 2026-12-05). It follows the REST contract of its release, 0.41.0 (257 operations) in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
+Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.3.1, 2026-12-07). It follows the REST contract of its release, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
 
 ## Signing in and roles
 

@@ -2,7 +2,7 @@
 
 ## Is KingresDB released?
 
-Yes. The current release is 0.3.0, published on 2026-12-05; it supersedes 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.3.0: 0.1.0 has a wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, 0.2.1 fails over a vanished server slowly, which 0.2.2 fixes, and 0.2.2 fails to add a server after a failover (`KS001`), which 0.2.3 and 0.3.0 fix. There is one release per PostgreSQL major: [kingres-0.3.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.0-pg18) and [kingres-0.3.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.0-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 17 and 22 to 24 (phases 16 in its minimal scope, 19, 20 and 21 are in 0.3.0). See [[Status and Roadmap]] and [[Release Notes]].
+Yes. The current release is 0.3.1, published on 2026-12-07; it supersedes 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.3.1: 0.1.0 has a wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, 0.2.1 fails over a vanished server slowly, which 0.2.2 fixes, and 0.2.2 fails to add a server after a failover (`KS001`), which 0.2.3, 0.3.0 and 0.3.1 fix. There is one release per PostgreSQL major: [kingres-0.3.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg18) and [kingres-0.3.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 17 and 22 to 24 (phases 16 in its minimal scope, 19, 20 and 21 are in 0.3.0). See [[Status and Roadmap]] and [[Release Notes]].
 
 ## Is it PostgreSQL?
 
@@ -22,7 +22,7 @@ KingresDB's own code is AGPL-3.0-only. PostgreSQL's code keeps the PostgreSQL Li
 
 ## Can I use it in production?
 
-The first release, 0.1.0, was published on 2026-11-28 and the current release, 0.3.0 (2026-12-05), is only days old; neither has a long history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
+The first release, 0.1.0, was published on 2026-11-28 and the current release, 0.3.1 (2026-12-07), is only days old; neither has a long history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
 
 ## Can I export and import data?
 
@@ -82,7 +82,7 @@ The chain becomes shorter than what was published or anchored and, once it takes
 
 ## How do I upgrade?
 
-Install the new package of the same major; it restarts the database. Then update the extensions of each database with `ALTER EXTENSION ... UPDATE`; nothing does it for you. The package of the other major is refused, and there is no rollback. A planned switchover must not run while servers of two versions run. Release 0.3.0 adds a rolling upgrade of the whole cluster from the console and `kingres-cli` (not in 0.2.x, so the step from 0.2.x to 0.3.0 is by hand, and on Kubernetes the upgrade is manual in 0.3.0). See [[Upgrades]].
+Install the new package of the same major; it restarts the database. Then update the extensions of each database with `ALTER EXTENSION ... UPDATE`; nothing does it for you. The package of the other major is refused, and there is no rollback. A planned switchover must not run while servers of two versions run. Release 0.3.0 adds a rolling upgrade of the whole cluster from the console and `kingres-cli` (not in 0.2.x, so the step from 0.2.x to 0.3.0 is by hand; the step from 0.3.0 to 0.3.1 is by hand too and restarts every instance; on Kubernetes the upgrade is manual in 0.3.x). See [[Upgrades]].
 
 ## Why does `docker exec kingres cat /var/lib/kingres/setup-token` fail in Git Bash on Windows?
 
@@ -90,7 +90,7 @@ Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows 
 
 ## Is there a container image on Docker Hub?
 
-Yes: `docker pull kingres/kingres:0.3.0-pg18` (or `0.3.0-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, `0.2.3-pg18`, `0.2.3-pg19`, `0.3.0-pg18`, `0.3.0-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.3.0; there is no tag without the major. Use 0.3.0, not 0.1.0. See [[Installing and Packaging]].
+Yes: `docker pull kingres/kingres:0.3.1-pg18` (or `0.3.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, `0.2.3-pg18`, `0.2.3-pg19`, `0.3.0-pg18`, `0.3.0-pg19`, `0.3.1-pg18`, `0.3.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.3.1; there is no tag without the major. Use 0.3.1, not 0.1.0. The operator image is `kingres/operator:0.3.1`, and the images and Helm charts are also on ghcr.io. See [[Installing and Packaging]].
 
 ## Does it run on Fedora, RHEL, AlmaLinux or Rocky Linux?
 

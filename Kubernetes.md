@@ -1,8 +1,8 @@
 # Kubernetes
 
-> **Released in 0.3.0 (2026-12-05). Two things to know first: the operator image `kingres/operator:0.3.0` is not on Docker Hub (you build it once, below), and there is no console or operator upgrade of a cluster of pods in 0.3.0 (the upgrade is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.3.0-pg18` and `-pg19` and are not published to a chart repository. The server images are `kingres/kingres:0.3.0-pg18` and `kingres/kingres:0.3.0-pg19` on Docker Hub.
+> **Released in 0.3.0 (2026-12-05); current in 0.3.1 (2026-12-07). Two things to know first: from 0.3.1 the operator image `kingres/operator:0.3.1` is on Docker Hub and on ghcr.io, and the two Helm charts are published as OCI artifacts on ghcr.io (0.3.0 had neither: its image was published afterwards, by hand, and its charts are only in the source tree); and there is no console or operator upgrade of a cluster of pods in 0.3.x (the upgrade is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.3.1-pg18` and `-pg19` and, since 0.3.1, also at `oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator` (version 0.3.1; there is no classic chart repository). The server images are `kingres/kingres:0.3.1-pg18` and `kingres/kingres:0.3.1-pg19` on Docker Hub (and `ghcr.io/kingresdb/kingres` with the same tags).
 
-Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.41.0 in 0.3.0, the same as without Kubernetes). The files are in `kingres/deploy/helm/kingres-cluster/`, `kingres/deploy/helm/kingres-operator/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
+Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.42.0 in 0.3.1, the same as without Kubernetes). The files are in `kingres/deploy/helm/kingres-cluster/`, `kingres/deploy/helm/kingres-operator/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
 
 ## The model
 
@@ -40,15 +40,17 @@ Use the operator path unless you must have no controller in the cluster. A clust
 - Memory: the container limit, 8 GiB or more for production (at least 1 GiB x (1 + standbys per group)). Size a pod for the worst case after a failover. Storage: one volume per server, at least `(1 + standbys) x data per group x 1.3`.
 - `kubectl`, `helm` 3, `git`, and for the operator image `docker` and the Go version the release pins (see `packaging/build/versions.env`).
 
-## Get the source and build the operator image
+## The operator image and the source tree
+
+Since 0.3.1 you do not need to build the operator image: `docker pull kingres/operator:0.3.1` (Docker Hub, amd64 and arm64; also `ghcr.io/kingresdb/operator:0.3.1`) and the charts default to it. For a kind cluster, load it with `kind load docker-image kingres/operator:0.3.1 --name kingres`, or let the nodes pull it. The source tree is still needed to install the charts from files, and to build the image yourself (the only way for 0.3.0, whose image is `kingres/operator:0.3.0`):
 
 ```
-git clone --branch kingres-0.3.0-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
-bash kingres/operator/scripts/build-image.sh --arch amd64
-docker tag kingres/operator:0.3.0-amd64 kingres/operator:0.3.0
+git clone --branch kingres-0.3.1-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
+bash kingres/operator/scripts/build-image.sh --arch amd64      # optional, only to build the image yourself
+docker tag kingres/operator:0.3.1-amd64 kingres/operator:0.3.1
 ```
 
-Load it into your nodes (`kind load docker-image kingres/operator:0.3.0 --name kingres` on kind) or push it to your registry and set `image.repository` (operator chart) or `formation.image.repository` (cluster chart).
+To use an image of your own, push it to your registry and set `image.repository` (operator chart) or `formation.image.repository` (cluster chart).
 
 ## Install, operator path
 
@@ -61,7 +63,14 @@ kubectl -n db create secret generic kdb-admin-bootstrap \
   --from-literal=admin-username=root_admin --from-literal=admin-password='a-long-password-of-your-own'
 ```
 
-Make the administrator Secret yourself: the operator deletes the one it made as soon as the formation is complete. Then the resource:
+or, without the source tree, from the published chart (0.3.1 and later):
+
+```
+helm install kop oci://ghcr.io/kingresdb/charts/kingres-operator --version 0.3.1 -n kingres-system \
+  --set 'managedClusters[0].name=kdb' --set 'managedClusters[0].namespace=db'
+```
+
+Make the administrator Secret yourself (as above): the operator of 0.3.0 deletes the one it made as soon as the formation is complete, and since 0.3.1 it keeps it (the condition `Formed` says where it is; change the password and delete it when you have read it). Then the resource:
 
 ```
 apiVersion: db.kingresdb.com/v1alpha1
@@ -70,7 +79,7 @@ metadata: {name: kdb, namespace: db}
 spec:
   servers: 3
   postgresMajor: 18
-  version: "0.3.0"
+  version: "0.3.1"
   resources: {memory: 8Gi}
   storage: {size: 200Gi}
   scheduling: {antiAffinity: required}
@@ -128,9 +137,9 @@ These are procedures for you with the chart; the operator does them (except the 
 
 The first server holds the key of the certificate authority of the cluster. With the escrow on (the default), a sealed copy goes to the servers that can become the manager leader, once a standby of the map group is ready. With the escrow off, copy `pki/ca.key` and `pki/revoked.json` off the cluster. Without the key a cluster cannot add a server or renew a certificate. Separately, in operator mode the Secret `kdb-rest-ca` holds the key of the CA of the REST certificate; back it up with your other Secrets.
 
-## Upgrade: manual in 0.3.0
+## Upgrade: manual in 0.3.x
 
-There is no console or operator upgrade on Kubernetes in 0.3.0. The upgrade of phase 19 (see [[Upgrades]]) does not offer a cluster of pods, and the operator reports `UpgradeUnsupported` and changes nothing. The update run for pods and the operator's update controller are planned for 0.4.0.
+There is no console or operator upgrade on Kubernetes in 0.3.0 or 0.3.1. The upgrade of phase 19 (see [[Upgrades]]) does not offer a cluster of pods, and the operator reports `UpgradeUnsupported` and changes nothing. The update run for pods and the operator's update controller are planned for 0.4.0.
 
 The manual procedure, one KingresDB version to the next of the same PostgreSQL major, after a backup and after pulling the new image on the nodes:
 
@@ -141,14 +150,14 @@ The manual procedure, one KingresDB version to the next of the same PostgreSQL m
 
 While the pods differ, the cluster is mixed: distributed scans fail until the extensions are updated, no server is added or removed, and there is no switchover. There is no rollback; the backup is the way back. The script `kingres/deploy/test/upgrade/test-upgrade.sh` runs exactly these steps on a cluster of pods (on kind with `run-kind.sh`).
 
-**From 0.3.0 to 0.3.1:** 0.3.1 adds a library to the preload list of every instance (for the stored LDAP bind password), so every instance restarts. On Kubernetes the restart of a pod restarts all its instances, so the procedure above is enough. The chart of the 0.3.1 tree defaults to the operator image `kingres/operator:0.3.1`, which is not on Docker Hub either: build it, or set `formation.image.tag=0.3.0`.
+**From 0.3.0 to 0.3.1:** 0.3.1 adds a library to the preload list of every instance (for the stored LDAP bind password), so every instance restarts. On Kubernetes the restart of a pod restarts all its instances, so the procedure above is enough; upgrade the operator chart too. The charts of 0.3.1 default to the operator image `kingres/operator:0.3.1`, which is on Docker Hub; set `formation.image.tag=0.3.0` only if you want to keep the older operator image for a while. The manual steps are also in [From 0.3.0 to 0.3.1](https://github.com/KingresDB/Kingres/blob/kingres-18-0.3/kingres/docs/guide/upgrade.md) of the upgrade guide.
 
 ## Troubleshooting, the short list
 
 | Symptom | Cause and action |
 |---|---|
 | Pods `Pending` | The claim is not bound, or `antiAffinity: required` with too few nodes: `kubectl -n db describe pod kdb-0` |
-| `ImagePullBackOff` on the operator or the formation Job | The operator image is not on Docker Hub: build and load it |
+| `ImagePullBackOff` on the operator or the formation Job | In 0.3.0 the operator image is not on Docker Hub: build and load it (see above); from 0.3.1 it is `kingres/operator:0.3.1` on Docker Hub and ghcr.io, so check the tag and the pull access of the nodes |
 | The cluster never forms (chart) | `kubectl -n db logs job/kdb-formation`; `helm upgrade` with the same values runs it again |
 | Phase `Blocked` | `kubectl -n db describe kingresclusters.db.kingresdb.com kdb`: the condition `Blocked` says the reason (`SecretMissing`, `NamespaceInUse`, `PinMismatch`, `ServerLost`, `FormationRecordedButPodsEmpty` and others) |
 | A server `dead` after its volume was lost | Fail its groups over, remove the server from the cluster, and the operator (or the formation Job) joins the empty pod again |
