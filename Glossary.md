@@ -28,7 +28,7 @@
 
 **Colocation group.** A set of tables with the same bucket count and placement, so equal keys are in the same shard group.
 
-**Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
+**Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
 
 **Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in releases 0.2.2 and 0.2.3; 0.41.0 in 0.3.0), against which the backend and the console are checked. See [[REST API Reference]].
 
@@ -76,7 +76,7 @@
 
 **Extension registry.** The list, compiled into `kingres_shard` and generated into `kingresd`, of the PostgreSQL extensions that may be created in a KingresDB cluster, with the ones that are refused; an extension outside it is refused with `KE001` and a refused one with `KE002`. Released in 0.2.0. See [[Extensions]].
 
-**Phase.** A unit of the roadmap, numbered 0 to 19 (with 2b and the parts 14a, 14b and 14c). Phase 8 is in design (since 2026-11-28, nothing built); phase 15 (extensions) is released in 0.2.0; phases 16 (in its minimal scope), 19, 20 and 21 are released in 0.3.0 (2026-12-05), and phases 17, 22, 23 and 24 are planned for 0.4.0. See [[Status and Roadmap]].
+**Phase.** A unit of the roadmap, numbered 0 to 25 (with 2b and the parts 14a, 14b and 14c). Phase 15 (extensions) is released in 0.2.0; phases 16 (in its minimal scope), 19, 20 and 21 are released in 0.3.0 (2026-12-05), and phases 8, 22, 23 and 24 (outgoing push) and the tooling of 17 are released in 0.4.0 (2026-12-12). See [[Status and Roadmap]].
 
 **Problem code.** The stable machine-readable `code` of an error of the REST API (RFC 9457 `application/problem+json`). See [[Troubleshooting]].
 
@@ -118,14 +118,36 @@
 
 **WORM.** Write once, read many; the kind of object store used as an anchoring target.
 
+## New terms in 0.4.0
+
+**Adoption.** Registering a database that SQL made with the control plane, without moving data ([[Adopting a Database]]).
+
+**Binding (of a secret).** The place a stored secret may be sent to (endpoint, host, database, user, LDAP servers); checked every time the secret is used ([[Credential Store]]).
+
+**Clone.** A copy of a database under a new name, made by copying its files on every shard group ([[Clone and Snapshots]]).
+
+**Image run.** The task of the running `kingresd` that upgrades a cluster whose servers run from the container image; the operator starts it after an approval ([[Kubernetes]]).
+
+**Key ring.** The file that holds the current and the older key of a server's credential store during a `secret rekey` ([[Credential Store]]).
+
+**Repository (backup).** A directory or an S3-compatible bucket that holds the backups and the WAL archive of one cluster ([[Backup Restore and PITR]]).
+
+**Restore point.** A name written into the WAL of every primary at one moment when no distributed transaction is half committed; a cluster is restored to one ([[Backup Restore and PITR]]).
+
+**Snapshot.** A copy of a database or of a table kept on the same servers; not a backup ([[Clone and Snapshots]]).
+
+**Trusted owner.** A role listed in `analytics.trustedOwners`, whose tables the analytics operations may convert and run policies on; equivalent to superuser rights for those tables ([[Analytics Extensions]]).
+
+**Unmanaged database.** A database that exists on a server but has no registry row in the control plane, for example one made with SQL `CREATE DATABASE` ([[Adopting a Database]]).
+
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md)
-- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5.md)
+- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/README.md)

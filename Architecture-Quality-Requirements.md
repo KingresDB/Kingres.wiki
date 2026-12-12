@@ -33,7 +33,7 @@ flowchart TD
 
 | Requirement | Scenario | How it is tested | State |
 |---|---|---|---|
-| Same answer as a single node | A generated read or write over distributed tables returns the rows a single node returns, also after bucket moves | Generated statements compared with a single node on both majors; with every pushdown switch off the extension behaves as in phase 2a, and the complete scan answers every shape ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)) | Built; the differences that pushdown makes visible are listed in [[Limitations and Known Issues]] |
+| Same answer as a single node | A generated read or write over distributed tables returns the rows a single node returns, also after bucket moves | Generated statements compared with a single node on both majors; with every pushdown switch off the extension behaves as in phase 2a, and the complete scan answers every shape ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)) | Built; the differences that pushdown makes visible are listed in [[Limitations and Known Issues]] |
 | Atomic distributed commit | A crash at any point of a two-phase commit leaves the transaction committed on all nodes or none | TAP tests with several `Cluster` instances (`contrib/kingres_shard/t/`), recovery by `recover_prepared_transactions()` and the worker, a documented test of the no-global-snapshot anomaly so a later change is noticed | Built; across a failover, with a synchronous standby, a distributed transaction commits or aborts on every node |
 | Bucket move without lost rows | A move under load ends with each bucket read or written once, by its owner | TAP test `027_move_under_load` and others; control plane unit tests of the planner and integration tests that restart the leader; the stale-map check `KS001` | Built; a leader change at every step of a move is not tested on a cluster |
 | History changes are detected | A direct change of a ledger row, block or table is found by `ledger_verify` or by a digest check | pg_regress and TAP in `contrib/kingres_ledger/`; fixed test vectors for the canonical serialisation, including cases that vary `DateStyle`, `extra_float_digits`, `bytea_output` and locale | Built; a check inside the database is relative to a digest kept elsewhere |
@@ -66,15 +66,15 @@ Rules from `testing.md`: every phase deliverable includes tests; a flaky test is
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/scripts/run-integration.ps1
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/scripts/fuzz.sh
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/dev/ext-majors.sh
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/browser-tests/csp.test.ts
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/test/test-deb.sh
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/scripts/run-integration.ps1
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/scripts/fuzz.sh
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/ext-majors.sh
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/browser-tests/csp.test.ts
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/test/test-deb.sh
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md

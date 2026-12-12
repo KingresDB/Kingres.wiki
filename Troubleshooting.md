@@ -4,7 +4,7 @@ Errors that an operator or an application meets, grouped by where they come from
 
 ## SQLSTATEs of `kingres_shard`
 
-The extension's own class is `KS`. The codes follow what the caller should do, so several texts share a code. The full table, with the test of each code, is in the section "SQLSTATEs of the answers" of the [extension README](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md). `KS003` is raised only inside the SQL loop of a cancelled bucket move, which catches it; no caller sees it. `KS023` is the next free code.
+The extension's own class is `KS`. The codes follow what the caller should do, so several texts share a code. The full table, with the test of each code, is in the section "SQLSTATEs of the answers" of the [extension README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md). `KS003` is raised only inside the SQL loop of a cancelled bucket move, which catches it; no caller sees it. `KS023` is the next free code.
 
 | SQLSTATE | Meaning | What to do |
 |---|---|---|
@@ -133,14 +133,14 @@ A 409 `failover_needs_decision` carries the plan in `Problem.plan`. The list abo
 
 ## Sources
 
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
-- [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md)
-- [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md)
-- [contrib/kingres_timepart/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md)
-- [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/control-plane/internal/problem/problem.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/problem/problem.go)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md)
+- [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md)
+- [contrib/kingres_timepart/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md)
+- [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/control-plane/internal/problem/problem.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/problem/problem.go)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)

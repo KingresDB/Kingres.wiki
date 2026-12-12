@@ -63,11 +63,11 @@ The publication holds hashes only (design 4.9). A third party learns that a chai
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-3.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-3.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md

@@ -82,12 +82,12 @@ From the control-plane README: the free-disk check (no server reports its disk y
 
 ## Sources
 
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md) (section 4)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/design/shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase4.md)
-- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md)
-- [kingres/docs/design/shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md) (section 4)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/design/shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase4.md)
+- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase10.md)
+- [kingres/docs/design/shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase11.md)

@@ -2,7 +2,23 @@
 
 ## Is KingresDB released?
 
-Yes. The current release is 0.3.1, published on 2026-12-07; it supersedes 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.3.1: 0.1.0 has a wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, 0.2.1 fails over a vanished server slowly, which 0.2.2 fixes, and 0.2.2 fails to add a server after a failover (`KS001`), which 0.2.3, 0.3.0 and 0.3.1 fix. There is one release per PostgreSQL major: [kingres-0.3.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg18) and [kingres-0.3.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg19). It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 17 and 22 to 24 (phases 16 in its minimal scope, 19, 20 and 21 are in 0.3.0). See [[Status and Roadmap]] and [[Release Notes]].
+Yes. The current release is 0.4.0, published on 2026-12-12; it supersedes 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release, 0.1.0, and its patch release 0.1.1 (both 2026-11-28). Install 0.4.0: 0.1.0 has a wrong answer of the pushdown of some outer joins, and the releases after it fixed, one by one, the slow failover of a vanished server, adding a server after a failover (`KS001`) and, in 0.4.0, two rare races of the writers of the access rules and a read just after a commit across groups. There is one release per PostgreSQL major: [kingres-0.4.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg18) and [kingres-0.4.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg19). It contains every phase of the roadmap that is built: phases 22 (backup and restore), 23 (clone and snapshot), 24 (the outgoing live transfer), 8 (atomic visibility and the multi-node ledger) and the tooling of phase 17 arrived in 0.4.0. See [[Status and Roadmap]] and [[Release Notes]].
+
+## Can I adopt my PostgreSQL database?
+
+Yes, if it was made with `CREATE DATABASE` (or restored with `pg_restore --create`) on a server of a cluster: since 0.4.0 the control plane can register it where it is (**adoption**), after 26 checks, without moving or copying data. A database that you have not yet moved is better restored into a database made through the control plane. See [[Adopting a Database]] and [[Migrating from PostgreSQL]].
+
+## Do I need a backup before upgrading?
+
+Yes. There is no rollback of a package, of a system database migration or of an extension update, and `--confirm-backup` of the console upgrade is only your statement that one exists. The managed backup of 0.4.0 is off until you switch it on, so make the first backup by other means, and test that it restores. See [[Backup Restore and PITR]] and [[Upgrades]].
+
+## Is a snapshot a backup?
+
+No. A snapshot of a database or of a table is a copy on the same servers and file systems; a lost disk or a `DROP DATABASE` of the cluster takes it too. See [[Clone and Snapshots]].
+
+## How do I verify the digest of an image?
+
+From 0.4.0 every release page carries the signed file `kingres-image-digests` (with its note) and the table `IMAGE-DIGESTS.md`. Verify the file with `kingres-verify` as you verify the checksums ([[The Verifier]]), then compare the registry digest of the image you pulled with the table. The Kubernetes upgrade needs the digest in `spec.image.digest` ([[Kubernetes]], [[Installing and Packaging]]).
 
 ## Is it PostgreSQL?
 
@@ -22,7 +38,7 @@ KingresDB's own code is AGPL-3.0-only. PostgreSQL's code keeps the PostgreSQL Li
 
 ## Can I use it in production?
 
-The first release, 0.1.0, was published on 2026-11-28 and the current release, 0.3.1 (2026-12-07), is only days old; neither has a long history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). There is no automated backup and no point-in-time recovery set-up ([[Backup Restore and PITR]]).
+The first release, 0.1.0, was published on 2026-11-28 and the current release, 0.4.0 (2026-12-12), is only days old; neither has a long history in production. Read [[Limitations and Known Issues]] first. Failover is new in the first release: test your recovery procedure on your own cluster before you rely on it ([[High Availability]]). Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]). Backup and restore are built in 0.4.0 but off until you switch them on, and the S3 client and the multi-server behaviour have only been tested with fakes ([[Backup Restore and PITR]]).
 
 ## Can I export and import data?
 
@@ -34,11 +50,11 @@ By hash into a fixed number of buckets per colocation group (default 128, set wi
 
 ## Is a cross-shard read consistent?
 
-A statement that spans shard groups reads each group at its own snapshot; there is no global snapshot (phase 8, in design, not built). A transaction that touches one shard group is fully correct. Distributed writes use two-phase commit.
+A statement that spans shard groups reads each group at its own snapshot; there is no global snapshot (atomic visibility of 0.4.0, off by default, makes a covered read see a distributed transaction whole or fail, but it is not a global snapshot; [[Atomic Visibility]]). A transaction that touches one shard group is fully correct. Distributed writes use two-phase commit.
 
 ## Do all queries work on distributed tables?
 
-The scan that moves rows to the originating node answers every query shape and is permanent ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)); pushdown paths only make some queries faster and can each be switched off. A few differences from a single node are named in the README of the extension. See [[Sharding Query Pushdown]].
+The scan that moves rows to the originating node answers every query shape and is permanent ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)); pushdown paths only make some queries faster and can each be switched off. A few differences from a single node are named in the README of the extension. See [[Sharding Query Pushdown]].
 
 ## Can I turn an existing table into a distributed one?
 
@@ -54,11 +70,11 @@ A published checkpoint, bundle or proof, and keys or certificates you pin yourse
 
 ## Where is Patroni or etcd?
 
-Not shipped. Standby management and failover are inside `kingresd`, fenced by leases from a majority of servers ([ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md)).
+Not shipped. Standby management and failover are inside `kingresd`, fenced by leases from a majority of servers ([ADR 0021](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0021-failover-in-kingresd.md)).
 
 ## How do I monitor it?
 
-`kingresd` serves `/metrics` for an external Prometheus (with a bearer token set by `metrics-token`) and keeps a short in-memory history for the console's charts. No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)).
+`kingresd` serves `/metrics` for an external Prometheus (with a bearer token set by `metrics-token`) and keeps a short in-memory history for the console's charts. No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)).
 
 ## Why is there no CI badge?
 
@@ -70,7 +86,7 @@ Privately, through the repository's Security tab, "Report a vulnerability". See 
 
 ## Where is the design?
 
-[[Architecture]] and the [architecture document](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md).
+[[Architecture]] and the [architecture document](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md).
 
 ## How do I back up a node?
 
@@ -122,9 +138,9 @@ Product documentation ([[Product Overview and Features]], [[User Guide]], [[Admi
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
-- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
-- [COPYRIGHT](https://github.com/KingresDB/Kingres/blob/kingres-18/COPYRIGHT)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
+- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/README.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [COPYRIGHT](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/COPYRIGHT)

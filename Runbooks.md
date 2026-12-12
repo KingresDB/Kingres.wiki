@@ -69,7 +69,7 @@ To lock a server out: `revokeServerCertificates` (`.../certificates/revocations`
 
 ## Restore of the system database
 
-The system database `kingres_system` (schema `kingres_cp`) is on the map group ([[Data Model System Database]]). **There is no automated backup**: you take the backup ([[Backup Restore and PITR]]). What the sources state about a restore:
+The system database `kingres_system` (schema `kingres_cp`) is on the map group ([[Data Model System Database]]). **The system database is not backed up for you unless you switched on the managed backup (0.4.0, off by default)**: take the backup yourself ([[Backup Restore and PITR]]). What the sources state about a restore:
 
 - After restoring it, restart every `kingresd` of the cluster. The manager leader raises the term of the ledger when it takes over; writes of the ledger key set from the old term fail until it has.
 - The tiles, checkpoints and anchor records for the chains are public data derived from the chains and from keys the host still has. The aggregate log and the events cannot be derived again.
@@ -111,16 +111,56 @@ State: built ([[Ledger Signing and Publication]]); the signing tab of the Ledger
 
 `oldPrimaryRunning`, `oldPrimaryNotStopped`: `kingresd` stops an instance whose role file says primary on a port that the catalog calls a standby (checked every 2 seconds) and the lease keeps the old primary from acting. If the alert stays, the sources document no manual command.
 
+## Restore a table or a database (0.4.0)
+
+For a table or a database that was dropped or damaged, with managed backup on ([[Backup Restore and PITR]]).
+
+1. Find a backup: `kingres-cli backup list`. Prefer a verified one; if none is, `kingres-cli backup verify BACKUP --level restore` first.
+2. Plan: `kingres-cli backup restore plan ...` for the table or database. Read the room needed, the time, what is lost and the digest. A refusal names its reason (`engine_major_mismatch`, `archive_gap`, `topology_changed`, `scratch_no_room`, `new_name_exists`, `target_not_allowed`, `backup_disabled`).
+3. Restore under a new name with the digest: `kingres-cli backup restore table|database ... --plan-digest DIGEST`. Nothing that exists is overwritten. A ledger table comes back as an ordinary table without a chain.
+4. Compare the rows with what you expected, then rename or copy the object where it belongs.
+
+## Restore a whole cluster or one group (0.4.0)
+
+A restore of a cluster goes to a **restore point**, the whole cluster is down for the time the plan gives, and everything written after the point is lost; a restore of an instance is for a group that lost every copy and loses what was written after the last archived segment. Do it on a copy first if you can.
+
+1. `kingres-cli backup restore plan` for the cluster (or the instance); keep the digest. Check the room: the old directories are kept beside the new ones (`pgdata.before-restore-<id>`).
+2. Start with the typed confirmation and the acknowledgements; follow the task (`kingres-cli task wait`). While it runs, failovers and server changes answer 409 `restore_in_progress`.
+3. **If a step fails before the point of no return**, everything is put back. **After it, the restore pauses:** fix the cause and `backup restore resume ID`; or `backup restore rollback ID` (only while no restored instance was promoted, 409 `restore_promoted` otherwise); or `backup restore takeover ID` when the server that ran it is lost for good.
+4. **If the system database is down** (the map group is stopped or not yet promoted) the rollback is a task and cannot run. On each server, with `kingresd` stopped and as the service user, run `kingres-cli backup restore rollback-local --restore ID --reason "why"`, first on the server that ran the restore. It refuses once any group was promoted.
+5. After it ends: check the ledger chains (`kingres-cli ledger verify DB`), accept the restore for the publisher (the publisher refuses to sign until you do), re-enter the secrets that a restored cluster does not have ([[Credential Store]]), and clean up the old directories (`backup restore cleanup ID`) after you have checked the result.
+
+## A backup fails, the repository is full, the archive is behind (0.4.0)
+
+- **A backup run that fails, or an archive that fails** (`archiveFailing`): read the step in the task and the probe of the repository (`kingres-cli backup repository probe ID`). A repository that does not answer, a wrong key (set it again with `backup repository credentials`; a server that was down shows `missing`) or a full bucket are the usual causes.
+- **`repositoryFull`:** no new backup starts until the repository has room (expire what retention allows: `backup expire ID --dry-run`, then `backup expire ID`; or give it more space). The archive is not refused.
+- **`archiveBehind`, `archiveBehindCritical`, `archiveWalDiskLow`:** WAL waits for the repository and fills `pg_wal`. Repair the repository and the backlog drains by itself. If you cannot before the disk fills, `kingres-cli backup archive abandon --local` on the server drops what could not be pushed and breaks the chain of that instance's lineage (the next backup is a full one); `backup summaries off --local` switches the WAL summaries off when the summarizer holds WAL back.
+- **`noVerifiedBackup`, `backupOverdue`, `keySheetUnchecked`:** verify a backup, check the schedule and the repository, and check the printed recovery sheet with `backup repository check-key`.
+
+## A stored secret is missing, unreadable or stale (0.4.0)
+
+- `secretMissing` after a restore or a clone: enter the secret again where its owner is (the repository credentials, the connection of a transfer); there is no export.
+- `secretUnreadable` or `secretSurroundingsUnsafe`: the key file of the server is missing or wrong (a `secrets-key-file` that does not exist makes every secret on that server unreadable; nothing is regenerated), or an instance still runs an older `kingres_ldap_password` library (finding `ldapLibraryStale`): restart the instances, standbys first. See [[Credential Store]].
+- `secretRotationDue` after a server was removed: change the secret at the external system, then `kingres-cli secret confirm-rotated <id> --server <id>`.
+
+## A clone or snapshot left a database closed (0.4.0)
+
+`databaseClosedStale` or `cloneOverDeadline`: `kingres-cli database reopen DB` puts the database back and is always allowed. Delete snapshots that are no longer needed when `snapshotSpaceHigh` or `diskSpaceLow` is raised ([[Clone and Snapshots]]).
+
+## Atomic visibility fails statements (0.4.0)
+
+If covered statements fail or wait longer than you can accept, lower the stage (`kingres-cli atomic-visibility set DB --mode observe`) or press the kill switch (`atomic-visibility kill`); recording goes on, so taking the switch off again is safe. After a failover a promoted group is not ready for a few seconds ([[Atomic Visibility]]).
+
 ## Sources
 
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md)
-- [kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5-part2.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)
+- [kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5-part2.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)

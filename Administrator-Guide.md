@@ -2,7 +2,7 @@
 
 This guide is for the person who sets up and runs a KingresDB cluster. It is a map: each task has a page of its own, and the pages name what is built, what is reviewed and what is still open.
 
-The first release, 0.1.0, was published on 2026-11-28 (see [[Release Notes]], and [[Installing and Packaging]] for where to download it). Everything here describes the code on the branch `kingres-18`. The repository has the same material as a set of guides: [quickstart, installation, operator guide, upgrade and limitations](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/README.md). Failover is new in this release: read [[High Availability]] before you plan a cluster with standbys, and test your recovery procedure on your own cluster.
+The first release, 0.1.0, was published on 2026-11-28 (see [[Release Notes]], and [[Installing and Packaging]] for where to download it). Everything here describes the code on the branch `kingres-18`. The repository has the same material as a set of guides: [quickstart, installation, operator guide, upgrade and limitations](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/README.md). Failover is new in this release: read [[High Availability]] before you plan a cluster with standbys, and test your recovery procedure on your own cluster.
 
 ## What an administrator works with
 
@@ -44,7 +44,7 @@ The first release, 0.1.0, was published on 2026-11-28 (see [[Release Notes]], an
 
 ## Export and import
 
-A table is exported and imported as CSV, and a whole database is exported as one archive and imported as a new database ([operator guide, section 12](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md#12-export-and-import-of-a-table-csv) and [section 13](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md#13-export-and-import-of-a-database)). Both are off until the cluster setting `dataTransfer.enabled` is on, need TLS and `kingres_admin`, and run as the role that asked. A database archive carries no roles, grants, functions, triggers, policies or large objects. While an import runs, a drain, a rebalance and the addition or removal of a server are refused.
+A table is exported and imported as CSV, and a whole database is exported as one archive and imported as a new database ([operator guide, section 12](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md#12-export-and-import-of-a-table-csv) and [section 13](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md#13-export-and-import-of-a-database)). Both are off until the cluster setting `dataTransfer.enabled` is on, need TLS and `kingres_admin`, and run as the role that asked. A database archive carries no roles, grants, functions, triggers, policies or large objects. While an import runs, a drain, a rebalance and the addition or removal of a server are refused.
 
 ## Things to know before you rely on it
 
@@ -52,14 +52,14 @@ A table is exported and imported as CSV, and a whole database is exported as one
 - The escrow of the key of the certificate authority is off until you switch it on; without it a failover of the map group needs the key restored from a backup of the old leader ([[High Availability]]).
 - Anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only ([[Ledger Anchoring]]).
 - Every server of a cluster is fully trusted by every other server; see [[Security Model]].
-- There is no automated backup and no point-in-time-recovery set-up in the package; see [[Backup Restore and PITR]].
+- Managed backup and restore are built in 0.4.0 but off until an administrator switches them on, and a cluster is restored to a restore point, not to a time of day; see [[Backup Restore and PITR]].
 - Packages in 0.1.0 and 0.1.1 are Debian (`.deb`) and a container image, for amd64; 0.2.0 adds RPM packages for the RHEL 9 and 10 families and Fedora; 0.3.0 adds the upgrade helper to the Debian package and the RPMs. See [[Installing and Packaging]] and [[Limitations and Known Issues]].
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)

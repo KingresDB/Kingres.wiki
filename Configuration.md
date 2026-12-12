@@ -21,7 +21,7 @@ The package's default file:
 }
 ```
 
-The main settings (the full table, with timeouts and limits, is in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)):
+The main settings (the full table, with timeouts and limits, is in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)):
 
 | File key | Environment variable | Default | Meaning |
 |---|---|---|---|
@@ -100,7 +100,7 @@ The role in the `pg-dsn` is the service role; it needs `CONNECT`, `SELECT` on th
 
 ## PostgreSQL parameters from the console
 
-Configuration from the console is built. The design is [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/config-phase13.md).
+Configuration from the console is built. The design is [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/config-phase13.md).
 
 Every parameter that the control plane does not own can be set at four levels: the whole cluster, a server group, one server, and a database. The server, group and cluster levels are rendered into one file per instance; a narrower level beats a wider one (`server` over `serverGroup` over `cluster` over `postgresql.conf` over the built-in default). The database level is `ALTER DATABASE ... SET` with PostgreSQL's own precedence.
 
@@ -120,10 +120,10 @@ Every GUC of an extension carries the extension's prefix.
 
 ## Sources
 
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.json)
-- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.env)
-- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/config-phase13.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
-- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.json)
+- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.env)
+- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/config-phase13.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md)

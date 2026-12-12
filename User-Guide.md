@@ -141,18 +141,18 @@ The control plane runs the cluster-level work: creating and joining a cluster, d
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.9.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/sql/distribute.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/kingres_sketch--1.0.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/sql/sketch_hll.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/kingres_timepart--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/kingres_columnar--0.2.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-queries.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/kingres_shard--0.9.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/sql/distribute.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/kingres_ledger--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/kingres_sketch--1.0.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/sql/sketch_hll.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/kingres_timepart--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/kingres_columnar--0.2.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-queries.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md

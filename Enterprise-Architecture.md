@@ -1,6 +1,6 @@
 # Enterprise Architecture
 
-The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
+The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
 
 ## The platform in layers
 
@@ -57,7 +57,7 @@ flowchart TB
 
 ## Capability map
 
-"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
+"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
 
 | Capability | Phase | Component | State |
 |---|---|---|---|
@@ -96,7 +96,7 @@ flowchart LR
     p6["6 Ledger"] --> p7["7 Signing and anchoring"]
 ```
 
-Dependencies are those of the table in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), "Phases 9 to 12"; phase 13 depends on phase 3 only.
+Dependencies are those of the table in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md), "Phases 9 to 12"; phase 13 depends on phase 3 only.
 
 ## How the pieces cooperate
 
@@ -108,9 +108,9 @@ Dependencies are those of the table in [architecture.md](https://github.com/King
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase10.md)
-- [kingres/docs/design/shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase11.md)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/config-phase13.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase10.md)
+- [kingres/docs/design/shard-phase11.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase11.md)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/config-phase13.md)

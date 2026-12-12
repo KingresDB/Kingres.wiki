@@ -24,6 +24,7 @@
 - [[Sharding Query Pushdown]]
 - [[Sharding Table Lifecycle]]
 - [[High Availability]]
+- [[Atomic Visibility]] (since 0.4.0)
 - [[Ledger]]
 - [[Ledger Signing and Publication]]
 - [[Ledger Anchoring]]
@@ -35,6 +36,10 @@
 - [[Cluster Setup]]
 - [[Servers Databases and Roles]]
 - [[Rebalancing]]
+- [[Adopting a Database]]
+- [[Credential Store]]
+- [[Clone and Snapshots]]
+- [[Live Transfer]]
 - [[Configuration]]
 - [[Memory and Warm-up]] (warm-up and WAL move; since 0.3.0)
 - [[Control Plane and REST API]]

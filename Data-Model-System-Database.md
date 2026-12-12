@@ -1,6 +1,6 @@
 # Data Model System Database
 
-`kingresd` keeps the state of the cluster in a system database. This page lists its entities from the 33 migrations (numbers 0001 to 0047, with gaps) in `kingres/control-plane/internal/sysdb/migrations`.
+`kingresd` keeps the state of the cluster in a system database. This page lists its entities from the migrations (0001 to 0059 in release 0.4.0; 0.3.1 ends at 0049; the table of 0.4.0 is in the section "Migrations 0050 to 0059") in `kingres/control-plane/internal/sysdb/migrations`.
 
 ## Name of the database
 
@@ -185,6 +185,25 @@ The migrations 0033 and 0034 add two more ledger tables:
 | `partition_run_task` (0036) | Which task and which role made a run of a time-partitioning policy, by database and run id. The run itself is a row of `kingres_timepart` in the database of the table; the extension only knows the service role. |
 | `data_transfer` (0042, 0043) | One row per staged file of a table export, a database export or an upload: `kind` (`tableExport`, `databaseExport`, `upload`), `state` (`receiving`, `building`, `ready`, `failed`, `deleted`, `expired`, `lost`), the server whose disk holds the file, the creating role by name and OID (only that role may read or use the file), database, schema and table, sizes and the reserved quota, the SHA-256, the format (`csv`, `csv.gz`, `archive/1`), a JSON report that never holds data values, the id of the master key and the data key wrapped under it (never the key), times and the task that builds or uses the file. Since 0043: `purpose` (`tableImport` or `databaseArchive`) and `archive_state` (`validating`, `valid`, `invalid`) for the validation of an uploaded database archive. The name of the file comes from `transfer_id` only; nothing a client sends is part of a path. |
 
+## Migrations 0050 to 0059 (release 0.4.0)
+
+Every server migrates its own system database at its own start (a standby gets them by replication). They are not reversible, and a test migrates a system database up to 0049 (the schema of 0.3.1) and checks that the result has exactly the schema of a fresh one.
+
+| Migration | Subject | Tables (schema `kingres_cp`) |
+|---|---|---|
+| 0050 | The credential store ([[Credential Store]]) | `secret_ref` |
+| 0051 | Adoption of an existing database ([[Adopting a Database]]) | `database_adoption` |
+| 0052 | The image run of the upgrade (replaces the functions of 0048 and 0049 so that the new task kind takes part in the exclusion rules) | none |
+| 0053 | Backup and restore ([[Backup Restore and PITR]]) | `backup_repository`, `backup_lineage`, `backup_run`, `backup_verification`, `backup_backup`, `backup_restore_point`, `backup_schedule`, `backup_retention`, `backup_restore`, `backup_barrier_hold`, `backup_state` |
+| 0054 | The exclusion rules of backup and restore | none |
+| 0055 | Clone and snapshot ([[Clone and Snapshots]]) | `db_snapshot`, `table_snapshot`, `db_closure`, `db_closure_group`, `db_clone` |
+| 0056 | Ledger witnesses ([[Ledger]]) | `ledger_witness`, `ledger_cosignature`, `ledger_witness_state` |
+| 0057 | The ledger notary | `ledger_notary_proof` |
+| 0058 | Atomic visibility ([[Atomic Visibility]]) | `av_database`, `av_kill` |
+| 0059 | Live transfer ([[Live Transfer]]) | `transfer_connection`, `live_transfer`, `live_transfer_table`, `live_transfer_object`, `live_transfer_group`, `live_transfer_access`, `live_transfer_access_revision`, `live_transfer_secret_pending` |
+
+The records of the credential store hold no secret value, only the kind, the owner, the audience and the versions; the secrets themselves are sealed files on each server.
+
 ## Compatibility and limits stated in the sources
 
 - The task list is not pruned: the control plane README says the task engine has no retention (open).
@@ -193,24 +212,24 @@ The migrations 0033 and 0034 add two more ledger tables:
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0002_servers.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0003_ledger_verification.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0004_certificates.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0005_task_fence.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0006_standby.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0007_config.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0008_rebalance.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0009_task_exclusion.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0011_failover.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0016_failover_excludes_database_changes.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0030_ledger_phase7.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0031_ledger_publication.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0032_ledger_anchoring.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0034_ledger_bundle.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0041_schema_tasks_exclusion.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0042_data_transfer.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0045_import_exclusion.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/sysdb.go
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0002_servers.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0003_ledger_verification.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0004_certificates.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0005_task_fence.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0006_standby.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0007_config.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0008_rebalance.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0009_task_exclusion.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0011_failover.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0016_failover_excludes_database_changes.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0030_ledger_phase7.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0031_ledger_publication.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0032_ledger_anchoring.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0034_ledger_bundle.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0041_schema_tasks_exclusion.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0042_data_transfer.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0045_import_exclusion.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/sysdb.go
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml

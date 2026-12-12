@@ -1,6 +1,6 @@
 # Review Process
 
-A large part of KingresDB is checked by independent reviews. Each is a report in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews) (119 files, dated 2026-11-14 to 2026-11-23). This page describes how the reviews work in practice, taken from the reports and from how `kingres/README.md` and the work log record them. There is no separate written review policy file in the repository: the format below is observed from the reports, not prescribed by a document, and the README of the reviews directory does not exist.
+A large part of KingresDB is checked by independent reviews. Each is a report in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18-0.4/kingres/docs/reviews) (119 files, dated 2026-11-14 to 2026-11-23). This page describes how the reviews work in practice, taken from the reports and from how `kingres/README.md` and the work log record them. There is no separate written review policy file in the repository: the format below is observed from the reports, not prescribed by a document, and the README of the reviews directory does not exist.
 
 ## What a review is
 
@@ -49,10 +49,10 @@ A review is requested for a delivered part (a phase increment or the fixes of a 
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
-- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/documentation.md)
-- [kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md)
-- [kingres/docs/reviews/2026-11-20-kingres-timepart-0.2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-timepart-0.2.md)
-- [kingres/docs/reviews/2026-11-17-kingresd-failover-increments-0-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-17-kingresd-failover-increments-0-2.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/worklog.md)
+- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/documentation.md)
+- [kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md)
+- [kingres/docs/reviews/2026-11-20-kingres-timepart-0.2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-timepart-0.2.md)
+- [kingres/docs/reviews/2026-11-17-kingresd-failover-increments-0-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-17-kingresd-failover-increments-0-2.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)

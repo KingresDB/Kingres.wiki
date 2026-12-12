@@ -1,6 +1,6 @@
 # REST API Reference
 
-A summary of the management REST API of `kingresd`. The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; **0.41.0 in release 0.3.0 (2026-12-05), not in 0.2.x** (including 0.2.3, which keeps 0.37.0), has 257 operations on 205 paths: 20 new at 0.39.0 for the upgrade of a cluster (phase 19), 7 new at 0.40.0 for external authentication and package state (phase 16) and 31 new at 0.41.0 for Warm-up (phase 20); its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
+A summary of the management REST API of `kingresd`. **Release 0.4.0 (2026-12-12) has contract revision 0.53.0, with 358 operations on 280 paths** (see "Revisions 0.43.0 to 0.53.0" below). The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; **0.41.0 in release 0.3.0 (2026-12-05), not in 0.2.x** (including 0.2.3, which keeps 0.37.0), has 257 operations on 205 paths: 20 new at 0.39.0 for the upgrade of a cluster (phase 19), 7 new at 0.40.0 for external authentication and package state (phase 16) and 31 new at 0.41.0 for Warm-up (phase 20); its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
 
 ## Rules for every operation
 
@@ -48,6 +48,26 @@ The full closed list is the enum `ProblemCode` (99 values at 0.34.0). Others in 
 ## Versioning of the contract
 
 The contract has a revision number, **0.34.0** in 0.1.0 and 0.1.1, **0.35.0** in release 0.2.0 and **0.37.0** in releases 0.2.1 and 0.2.2 (0.36.0 added the ledger checks of phase 18, 0.37.0 adds `resumeTask` and the instances of a preload change; release 0.2.3 keeps 0.37.0). In release 0.3.0 (not in 0.2.x), 0.38.0 adds the descriptions of the extensions (no operation) and **0.39.0** adds the 20 operations of the upgrade of a cluster (phase 19; 219 operations on 175 paths), two task kinds (`cluster.upgrade`, `upgrade.fetch`), ten problem codes, five alert kinds and fourteen audit actions in the README of the contract, all additive; **0.40.0** adds the 7 operations of phase 16 (the stored LDAP bind password and the package state of the servers; 226 operations on 180 paths), also additive; **0.41.0** adds the 31 operations of Warm-up and the WAL move (phase 20, the tag `Warm-up`; 257 operations on 205 paths), four task kinds (`memory.run`, `memory.apply`, `warmup.install`, `wal.move`), five alert kinds, twenty audit actions and thirty problem codes, and lets `resumeTask` take a paused `wal.move` (no new operation), all additive (see [[Memory and Warm-up]]); and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. The revision is part of the first release (0.1.0, published on 2026-11-28). 0.34.0 added no operation and one audit action (`releaseMapGroupHold`, written by the local command `kingresd -release-map-hold`, which is not a REST operation). Rules that clients should follow: tolerate unknown enum values (for example alert kinds and audit actions), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from. The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
+
+### Revisions 0.43.0 to 0.53.0 (release 0.4.0)
+
+0.3.1 has 0.42.0 (257 operations on 205 paths). Every revision to 0.53.0 is additive (nothing is removed, nothing that was required becomes stricter); the one permission that is stricter is that `expireBackups` needs `kingres_admin`. The README of `kingres/api` has the full text of each revision; the summary:
+
+| Revision | What it adds |
+|---|---|
+| 0.43.0 | The credential store (ADR 0067): the tag `Secrets` with `listSecrets`, `getSecret`, `discardStagedSecret`, `confirmSecretRotated`, `rekeyServerStore` ([[Credential Store]]) |
+| 0.44.0 | Trusted table owners (issue 57): the cluster setting `analytics.trustedOwners`; fields only |
+| 0.45.0 | A table with a DEFAULT partition can have a policy (issue 58): `PartitionPolicy.defaultPartition` and the health problems `defaultPartitionHasRows`, `defaultPartitionNotEmpty`, `gapAhead` |
+| 0.46.0 | Adoption (issue 59): `listUnmanagedDatabases`, `getDatabaseAdoption`, `adoptDatabase`; `Database.managed` and `Database.adoption` ([[Adopting a Database]]) |
+| 0.47.0 | The OpenAPI document served by the server (issue 61): the tag `Reference` with `getOpenApiYaml` (`GET /api/v1/openapi.yaml`) and `getOpenApiJson` (`GET /api/v1/openapi.json`) |
+| 0.48.0 | The upgrade of a cluster by the operator: the Upgrade tag gets the variant of a cluster whose servers all run from the container image |
+| 0.49.0 | Backup and restore (phase 22): the tag `Backup`, 41 operations (308 operations) ([[Backup Restore and PITR]]) |
+| 0.50.0 | Clone and snapshot (phase 23): 22 operations (330), among them `getCloneSnapshotSettings`, `getDatabaseClonePlan`, `cloneDatabase`, the snapshot operations of a database and of a table, `reopenDatabase` ([[Clone and Snapshots]]) |
+| 0.51.0 | Phase 8: 16 operations (346), 12 for the ledger witnesses and notary and 4 for atomic visibility ([[Atomic Visibility]]) |
+| 0.52.0 | Phase 24: 12 operations (358) in the tag `LiveTransfer`: the transfers, `rotateLiveTransferSecret`, `setLiveTransferSequences` and the connections ([[Live Transfer]]) |
+| 0.53.0 | Issue 66: `getCluster` and `getClusterSummary` answer real open-alert counts, with `openAlerts.partial` and `missingServers` |
+
+**The document of the server.** Every server serves the contract of its own version at `GET /api/v1/openapi.yaml` and `/api/v1/openapi.json`, and each release page carries the same file as `openapi-0.4.0.yaml`. `kingres-cli openapi --check` compares the revision a server serves with the one the program was built against; the console shows a link to the document in its footer.
 
 ### Checking and regenerating
 
@@ -437,9 +457,9 @@ POST /api/v1/databases/shop/ledger/inclusion-proofs   {"schema":"app","table":"a
 
 ## Sources
 
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/api/scripts/check-contract.mjs](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/scripts/check-contract.mjs)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/control-plane-2.md)
-- [kingres/docs/design/data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/data-export-import.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/api/scripts/check-contract.mjs](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/scripts/check-contract.mjs)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-2.md)
+- [kingres/docs/design/data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/data-export-import.md)

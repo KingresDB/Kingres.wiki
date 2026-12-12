@@ -49,7 +49,7 @@ If the head of a chain goes below what was published, or a published block chang
 
 A restore of the system database from an older backup must not make the publisher sign a second root for a published size. Every holder of the key files keeps a record, `published.json`, of the highest size and root of every log and the last event (mode 0600, checksummed, no secrets). Every round compares the database with the record. A database that is behind it signs nothing and raises the critical alert `ledgerSignerUnavailable` with the subject `published-state`. The leader spreads the record to the other holders. Not covered: when every copy of the record is lost or older than the publication, only a mirror or an auditor that holds a later checkpoint shows the restore.
 
-The way back to signing after a real restore is a decision of the operator ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)). The alert says what was published, what the database holds, and a confirmation of sixteen hexadecimal digits. After checking that the database really was restored and that no newer backup exists, restart every `kingresd`, and on the host of the manager leader write the confirmation and a reason (up to 200 printable ASCII characters, on a second line) into `<ledger-keys-dir>/accept-restore`. The leader makes its record what the database holds, one generation higher, keeps the old record as `published.json.before-restore-<generation>`, and publishes the signed event `restore-acknowledged` before it signs anything else. The logs fork against a mirror that holds the old checkpoints; the event is the public statement of that. There is no REST operation for this, and the lost rows of the aggregate log and the events are not recovered (no importer is built).
+The way back to signing after a real restore is a decision of the operator ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)). The alert says what was published, what the database holds, and a confirmation of sixteen hexadecimal digits. After checking that the database really was restored and that no newer backup exists, restart every `kingresd`, and on the host of the manager leader write the confirmation and a reason (up to 200 printable ASCII characters, on a second line) into `<ledger-keys-dir>/accept-restore`. The leader makes its record what the database holds, one generation higher, keeps the old record as `published.json.before-restore-<generation>`, and publishes the signed event `restore-acknowledged` before it signs anything else. The logs fork against a mirror that holds the old checkpoints; the event is the public statement of that. There is no REST operation for this, and the lost rows of the aggregate log and the events are not recovered (no importer is built).
 
 ## The trust file
 
@@ -73,7 +73,7 @@ What is not built or not proven, matching the changelog and the limitations of t
 
 - In release 0.2.0 the check `anchors` of a ledger verification and a scheduled audit of the publication are not built; they are built in release 0.2.1 (see above). What they do not prove is in [[Limitations and Known Issues]].
 - RFC 3161 and OpenTimestamps anchoring were tested against local fakes only ([[Ledger Anchoring]]).
-- No multi-node ledger with consensus and no global snapshot (phase 8, in design, not built): there is one chain per shard group, and the aggregate digest commits to the head of every chain.
+- No global snapshot, and the witnesses and the notary of phase 8 (released in 0.4.0, off by default; see [[Ledger]]) are run by the project in one trust domain unless you add independent ones: there is one chain per shard group, and the aggregate digest commits to the head of every chain.
 - When every copy of the record of what was published is lost, only a mirror or an auditor shows a restore of the system database.
 - A database can be dropped with its ledger by every role that has the privileges of its owner; publication and anchoring are what make it visible.
 - The signing key's passphrase and the private keys must be backed up by you, apart from each other.
@@ -82,14 +82,14 @@ See [[Control Plane and REST API]], [[Configuration]] and [[Security Model]].
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md (sections 7 and 8)
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingresd-ledger-signing-keys.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingresd-ledger-collector-and-publication.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (sections 7 and 8)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingresd-ledger-signing-keys.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingresd-ledger-collector-and-publication.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md

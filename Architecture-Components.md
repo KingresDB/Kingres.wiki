@@ -37,7 +37,7 @@ flowchart TB
 |---|---|---|
 | Planner and utility hooks | `planner.c`, `utility.c`, `prune.c` | Look at each statement. With no distributed table, or one shard group, nothing changes. Otherwise a one-key statement goes to the owning group; other shapes use the scan or a pushdown path; DDL on distributed and reference tables is propagated |
 | Catalog and bucket map | `catalog.c`, `hashing.c`, `dist_table.c` | The tables `node`, `colocation`, `dist_table`, `bucket_map`, `map_version`, `local_node` in the schema `kingres`, authoritative on the primary of the map group; the bucket of a key is `compute_partition_hash_value(key) % bucket_count`. See [[Data Model Sharding]] |
-| Distributed scan | `dist_scan.c`, `remote_scan.c`, `fragment_scan.c` | The complete scan: each distributed table is read as local buckets plus one fragment per other group, with every restriction rechecked locally. Permanent ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md)) |
+| Distributed scan | `dist_scan.c`, `remote_scan.c`, `fragment_scan.c` | The complete scan: each distributed table is read as local buckets plus one fragment per other group, with every restriction rechecked locally. Permanent ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)) |
 | Pushdown paths and joins | `pushdown.c`, `shippable.c`, `placement_check.c`, `repartition.c`, `merge.c`, `count_distinct.c` | Phase 2b: closed queries run whole by every group, partial aggregation, sort and limit, join rows, colocated `INSERT ... SELECT`, objects of extensions on an allow-list. Phase 12: repartitioned joins on columns other than the distribution column, `MERGE` on distributed tables, approximate `count(DISTINCT)`. The complete scan stays as the fallback. See [[Sharding Query Pushdown]] |
 | Row router | `row_router.c`, `batch_sender.c`, `copy_routed.c` | Multi-row `INSERT`, `INSERT ... SELECT` and `COPY FROM` that span groups |
 | Connections and fan-out | `node_conn.c`, `fanout.c`, `forward_auth.c` | Connections to other nodes, parallel calls, the forwarded flag and the proof of an identity forwarded to another node |
@@ -142,14 +142,14 @@ flowchart TB
 | Data transfer and extension trust | `transfer`, `staging`, `relay`, `archive`, `sqlshape`, `dumpnorm`, `importdb`, `extguard`, `extgate` | Export and import of a table (CSV) and of a database (a zip archive): the staging store of sealed files, the streaming relay that carries an upload or a download of any size to the manager leader, the archive writer and reader, the grammar that decides which statements of an archive may run, the normaliser of `pg_dump` output, the rule that names the private database of a running import. `extguard` decides, with one catalog query, whether a KingresDB extension in a user database is the real one before the service role reads or calls anything in its schema, and `extgate` turns the answer into refusals of the operations ([[Security Model]]) |
 | Test support and small helpers | `clustertest`, `contracttest`, `pgtest`, `testutil`, `fault`, `spooftest`, `sdnotify` | Multi-process and contract tests, real instances, fault injection; `sdnotify` sends the systemd readiness notification |
 
-The leader of the manager is the `kingresd` on the server of the map group primary ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)); recurring jobs and the cluster-wide operations run there, and other servers forward to it.
+The leader of the manager is the `kingresd` on the server of the map group primary ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)); recurring jobs and the cluster-wide operations run there, and other servers forward to it.
 
 ## Sources
 
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md)
-- [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal-api.md)
-- [kingres/docs/design/shard-phase2b.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/shard-phase2b.md)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [contrib/kingres_ledger/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal-api.md)
+- [kingres/docs/design/shard-phase2b.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase2b.md)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5.md)

@@ -80,10 +80,10 @@ In the container image the settings are environment variables (the image has no 
 
 ## Sources
 
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/packaging/deb/kingres.service](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingres.service)
-- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.json)
-- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.env)
-- [kingres/packaging/deb/README.Debian](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/README.Debian)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/packaging/deb/kingres.service](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingres.service)
+- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.json)
+- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.env)
+- [kingres/packaging/deb/README.Debian](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/README.Debian)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)

@@ -1,6 +1,6 @@
 # Web Console
 
-The web console (the "panel") is a single-page application written with Vue 3, TypeScript and Vite. It is a client of the REST API in `kingres/api/openapi.yaml` ([[REST API Reference]]) and of nothing else ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0017-vue-for-the-web-panel.md) chose Vue; the Go backend and the OpenAPI-first contract are unchanged from ADR 0016). `kingresd` embeds the production build and serves it on every node, so every server has a console ([ADR 0014](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0014-one-package-panel-on-every-node.md)). See [[Control Plane and REST API]].
+The web console (the "panel") is a single-page application written with Vue 3, TypeScript and Vite. It is a client of the REST API in `kingres/api/openapi.yaml` ([[REST API Reference]]) and of nothing else ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0017-vue-for-the-web-panel.md) chose Vue; the Go backend and the OpenAPI-first contract are unchanged from ADR 0016). `kingresd` embeds the production build and serves it on every node, so every server has a console ([ADR 0014](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0014-one-package-panel-on-every-node.md)). See [[Control Plane and REST API]].
 
 A tour with a screenshot of every area of the console of release 0.2.2 is on [[Console Tour]] (the pages added in 0.3.0, Upgrade and Warm-up, are in the table below, not on the tour).
 
@@ -11,6 +11,18 @@ Status: the console is part of the first release, 0.1.0, published on 2026-11-28
 The first run of a node (state `uninitialized`) shows the setup wizard; after that every server shows the sign-in page. You sign in with a PostgreSQL role that has `LOGIN` and belongs to a cluster role. **A session belongs to the server that created it**: a client signs in once per server, and a restart of that server ends the session. The sign-in page says so. If the system database is stopped, the console explains how to start the instance (for example with `pg_ctl start`) or to restart `kingresd`.
 
 Navigation and buttons follow the cluster role (`kingres_admin`, `kingres_ops`, `kingres_readonly`, `kingres_stats`; admin includes ops, ops includes readonly, readonly includes stats). A page whose operation the role may not call is not offered; a button the role may not use is disabled with its reason. The dashboard needs only the stats role, so a metrics-only account has a landing page. Values the server does not know are shown as "n/a", never as 0.
+
+## New in 0.4.0
+
+The console of 0.4.0 (contract 0.53.0) adds:
+
+- **Backup** (`/backup`): tabs Overview (with the card "Archiving needs a restart of N instances"), Repositories (add a directory or an S3 bucket, set the keys, check the key sheet, probe), Archive, Backups (the chain, verify now), Restore (a table, a database, an instance, the cluster, with the plan and the typed confirmation), Schedules and restore points, and Settings. While the feature is off only the overview and the settings answer ([[Backup Restore and PITR]]).
+- **Clone and snapshots**: the Clone and Snapshots tabs of a database, the Snapshots panel of a table page, the orphan snapshots on the Databases page, and the settings group "Clone and snapshots" ([[Clone and Snapshots]]).
+- **Databases not managed by the control plane**: a band on the Databases page with an **Adopt** button and the adoption dialog with its checks ([[Adopting a Database]]).
+- **Atomic visibility** (`/databases/:name/atomic-visibility`): the stages, the reasons a stage is refused and the kill switch ([[Atomic Visibility]]).
+- **Stored secrets**: a tab of the Security page with the state of every secret on every server ([[Credential Store]]). **Trusted table owners**: a card with the roles, whether each still exists and can log in, and the audit.
+- **Live transfer**: Settings, "Outgoing transfers", with the connections and "Start a push" ([[Live Transfer]]). **Ledger**: witnesses, the notary and epochs.
+- **Upgrade** page: text for a cluster of images, where the upgrade is the operator's ([[Kubernetes]]). The footer links to the OpenAPI document of the server.
 
 ## Pages
 
@@ -59,7 +71,7 @@ Sign in with `admin`, `ops`, `viewer` or `metrics` and the password `demo-passwo
 - `npm run typecheck`, `npm run lint`, `npm run api:check` (generated types match the contract), `npm run brand:check`.
 - An end-to-end run against a real `kingresd` is described in the README.
 
-The panel has been independently reviewed ([web panel](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-14-web-panel.md), [0.5](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-15-web-panel-0.5.md)). See [[Testing Strategy]].
+The panel has been independently reviewed ([web panel](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-14-web-panel.md), [0.5](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-15-web-panel-0.5.md)). See [[Testing Strategy]].
 
 ## Known limits
 
@@ -71,12 +83,12 @@ The server must serve `index.html` for every path that is not a file and does no
 
 ## Sources
 
-- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/README.md)
-- [kingres/web/src/router/index.ts](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/src/router/index.ts)
-- [kingres/web/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/DEPENDENCIES.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/docs/adr/0014-one-package-panel-on-every-node.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0014-one-package-panel-on-every-node.md)
-- [kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md)
-- [kingres/docs/adr/0017-vue-for-the-web-panel.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0017-vue-for-the-web-panel.md)
-- [kingres/docs/reviews/2026-11-14-web-panel.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-14-web-panel.md)
-- [kingres/docs/reviews/2026-11-15-web-panel-0.5.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-15-web-panel-0.5.md)
+- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/README.md)
+- [kingres/web/src/router/index.ts](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/src/router/index.ts)
+- [kingres/web/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/DEPENDENCIES.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/docs/adr/0014-one-package-panel-on-every-node.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0014-one-package-panel-on-every-node.md)
+- [kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md)
+- [kingres/docs/adr/0017-vue-for-the-web-panel.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0017-vue-for-the-web-panel.md)
+- [kingres/docs/reviews/2026-11-14-web-panel.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-14-web-panel.md)
+- [kingres/docs/reviews/2026-11-15-web-panel-0.5.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-15-web-panel-0.5.md)

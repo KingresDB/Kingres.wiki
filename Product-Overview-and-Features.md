@@ -2,7 +2,7 @@
 
 KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding, a tamper-evident ledger, analytics extensions, a cluster control plane with a REST API, a web console, export and import of tables and databases, and a standalone verifier. It is built for PostgreSQL 18.7 (branch `kingres-18`) and PostgreSQL 19.0 (branch `kingres-19`) from one source of each extension. KingresDB is derived from PostgreSQL; it is not PostgreSQL and is not endorsed by the PostgreSQL project.
 
-**The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.1 (2026-12-07).** It contains every phase of the roadmap except phase 8 (in design since 2026-11-28, not built) and the later phases 17 and 22 to 24; phase 15 (management of third-party extensions) was released in 0.2.0 (see [[Extensions]]), and 0.3.0 adds phases 16 (minimal scope), 19, 20 and 21; 0.3.1 completes phase 16 with the stored LDAP bind password (see [[Release Notes]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
+**The first release, 0.1.0, was published on 2026-11-28; the current release is 0.4.0 (2026-12-12).** It contains every phase of the roadmap that is built: phases 8, 22, 23 and 24 (the outgoing push) and the tooling of phase 17 arrived in 0.4.0 (see [[Release Notes]]); phase 15 (management of third-party extensions) was released in 0.2.0 (see [[Extensions]]), and 0.3.0 adds phases 16 (minimal scope), 19, 20 and 21; 0.3.1 completes phase 16 with the stored LDAP bind password, and 0.4.0 adds backup and restore, clone and snapshot, live transfer, atomic visibility with the multi-node ledger, the credential store, adoption and the upgrade of a Kubernetes cluster by the operator (see [[Release Notes]]). This page says what exists. The state of every phase is on [[Status and Roadmap]]; the stated limits are on [[Limitations and Known Issues]]; the first release is described on [[Release Notes]].
 
 ## What exists, by component
 
@@ -75,17 +75,17 @@ KingresDB (short name `kingres`) is a thin fork of PostgreSQL. It adds sharding,
 
 ## What is not built
 
-- Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): in design since 2026-11-28, nothing built.
+- Phase 8 (atomic visibility of distributed transactions, witnesses and a notary of checkpoints for the ledger): released in 0.4.0, off by default ([[Atomic Visibility]]). Not built: the incoming direction of live transfer, change data capture (phase 25) and a global snapshot across shard groups.
 - Phase 15 (management of third-party extensions): released in 0.2.0; pgvector and pgaudit are bundled in the Debian package, the image and the RPM packages; pg_cron was withheld from 0.2.0 and is bundled in 0.2.1 (off until it is switched on); the pushdown for pgvector and PostGIS is not built. See [[Extensions]].
 - An external signer command for the ledger, publication mirrors, the anchor probe from another server, and the runs of the anchors against real time-stamp authorities (phase 18, task 2). The check `anchors` of a ledger verification and the scheduled audit of the publication are built in release 0.2.1. `kingres-cli` is part of release 0.2.0 (2026-11-30) and later ([[Command Line Client]]).
 - Automated backup and point-in-time recovery set-up; packages for arm64; an RPM in 0.1.0 (it comes with the release after it); signatures of the packages themselves and an apt or dnf repository. See [[Limitations and Known Issues]].
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/CHANGELOG.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/CHANGELOG.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)

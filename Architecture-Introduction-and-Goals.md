@@ -15,7 +15,7 @@ KingresDB is a database derived from PostgreSQL. The first release, 0.1.0, was p
 | Analytics on large data | `kingres_sketch`, `kingres_timepart`, `kingres_columnar` | Phase 12 done |
 | Install it as one product | One package or image per PostgreSQL major | A Debian package and a container image per major, amd64 (RPM packages since 0.2.0) |
 
-The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md), section "Scope of the first release, and phase 8".
+The first-release scope and the order of work are in [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md), section "Scope of the first release, and phase 8".
 
 ## Quality goals
 
@@ -23,13 +23,13 @@ The documents do not contain a single list called "quality goals". The following
 
 | Goal | What it means in this project | Where stated |
 |---|---|---|
-| Correctness before speed | Every statement is correct on a cluster with several shard groups; the complete scan stays in every version and faster paths only add to it | [ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md) |
-| Maintainability of the fork | A small set of core patches, logic in extensions, one source for two PostgreSQL majors | [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) |
-| Tamper evidence that does not trust the operator | Keys and credentials outside PostgreSQL; the verifier trusts what the auditor pinned, not what the server says | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 2.1 |
-| Nothing on the commit path | A transaction never waits for a signature, a publication or an anchor | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 2.1 |
-| Works offline | With no anchor target, no publication listener and no network the cluster runs, builds blocks and signs checkpoints | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md), section 2.1 |
+| Correctness before speed | Every statement is correct on a cluster with several shard groups; the complete scan stays in every version and faster paths only add to it | [ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md) |
+| Maintainability of the fork | A small set of core patches, logic in extensions, one source for two PostgreSQL majors | [ADR 0001](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0001-thin-fork-with-extensions.md), [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) |
+| Tamper evidence that does not trust the operator | Keys and credentials outside PostgreSQL; the verifier trusts what the auditor pinned, not what the server says | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md), section 2.1 |
+| Nothing on the commit path | A transaction never waits for a signature, a publication or an anchor | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md), section 2.1 |
+| Works offline | With no anchor target, no publication listener and no network the cluster runs, builds blocks and signs checkpoints | [ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md), section 2.1 |
 | Safe operation of the cluster | Servers trust each other by certificates; failover is fenced by leases; a fenced task cannot act after it lost its term | [[Security Model]], [[High Availability]] |
-| Verified by independent review | Built parts are reviewed by independent reviews; the reports are kept in `kingres/docs/reviews`, and a fix comes with a test that fails without it | [[Review Process]], [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md) |
+| Verified by independent review | Built parts are reviewed by independent reviews; the reports are kept in `kingres/docs/reviews`, and a fix comes with a test that fails without it | [[Review Process]], [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md) |
 | Honest limits | The limits of the first release are stated, never hidden | [[Limitations and Known Issues]] |
 
 How each goal is tested is on [[Architecture Quality Requirements]].
@@ -47,7 +47,7 @@ How each goal is tested is on [[Architecture Quality Requirements]].
 
 ## Sources
 
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/README.md)

@@ -1,6 +1,6 @@
 # Servers Databases and Roles
 
-Day-to-day administration through the REST API or the console: servers and server groups, databases and tables, roles, grants, network access and cluster settings. Operations are named by their `operationId` in [openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml); the minimum role of each is in [[REST API Reference]]. Adding and removing servers is in [[Cluster Setup]].
+Day-to-day administration through the REST API or the console: servers and server groups, databases and tables, roles, grants, network access and cluster settings. Operations are named by their `operationId` in [openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml); the minimum role of each is in [[REST API Reference]]. Adding and removing servers is in [[Cluster Setup]].
 
 ## Servers
 
@@ -21,12 +21,12 @@ Day-to-day administration through the REST API or the console: servers and serve
 - Durability per database: `async` = `synchronous_commit = local`, `sync` = `on` (default, waits for a quorum of synchronous standbys to flush), `syncApply` = `remote_apply`.
 - Tables: `GET /databases/{db}/tables`, `PUT .../tables/{table}/distribution` (hash or reference table; a task) and `PUT .../tables/{table}/ledger`. The contract text states what the extension refuses (a ledger table cannot be distributed, and a table with a key, trigger or other feature the extension does not support is refused with the condition named). A table that already holds rows can be distributed, turned back into an ordinary table, altered and partitioned as tasks with a preview ([[Sharding Table Lifecycle]]); the SQL route is in [[Sharding]].
 - Schemas: `GET /databases/{db}/schemas`, `PUT/DELETE .../schemas/{schema}/distribution` and `POST .../schemas/{schema}/moves` for databases sharded by schemas.
-- Moving data in and out: CSV export and import of a table and export and import of a whole database (`/data-exports`, `/data-uploads`, `/database-imports`, `/databases/{db}/export`); both are described in the operator guide ([sections 12 and 13](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md)) and, for the database form, in [[Backup Restore and PITR]].
+- Moving data in and out: CSV export and import of a table and export and import of a whole database (`/data-exports`, `/data-uploads`, `/database-imports`, `/databases/{db}/export`); both are described in the operator guide ([sections 12 and 13](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)) and, for the database form, in [[Backup Restore and PITR]].
 - Bucket views: `colocation-groups`, `colocation-groups/{id}/buckets`, `bucket-distribution`.
 
 ## Roles and grants
 
-**Panel accounts are PostgreSQL roles** ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)). A role signs in with `POST /auth/login` when it has `LOGIN` and belongs to at least one of four built-in cluster roles. They form a hierarchy: `kingres_admin` includes `kingres_ops`, which includes `kingres_readonly`, which includes `kingres_stats` (metrics and the session only).
+**Panel accounts are PostgreSQL roles** ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)). A role signs in with `POST /auth/login` when it has `LOGIN` and belongs to at least one of four built-in cluster roles. They form a hierarchy: `kingres_admin` includes `kingres_ops`, which includes `kingres_readonly`, which includes `kingres_stats` (metrics and the session only).
 
 - `GET /cluster-roles` lists the four roles. `POST /roles` creates a role on every shard group; the password travels as a verifier, never as plaintext. `PATCH`, `DELETE /roles/{roleName}`, `PUT /roles/{roleName}/memberships` and `PUT /roles/{roleName}/cluster-roles` (the complete list; an empty list removes panel access). All need `kingres_admin`.
 - Refusals: the last `kingres_admin` cannot be removed or dropped (409 `last_admin`), a role that owns objects or is the caller cannot be dropped (409 `role_in_use`).
@@ -49,8 +49,8 @@ All of this is in the Servers, Databases, Security and Settings pages of the [[W
 
 ## Sources
 
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)

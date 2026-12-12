@@ -1,6 +1,6 @@
 # Monitoring and Alerts
 
-What `kingresd` watches, the alerts it raises, the metrics it exposes and the logs it keeps. All of it is built and matches `kingres/control-plane/internal/monitor` and the contract (`AlertKind` has 45 kinds; the ones that nothing raises are listed below). No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)); for history, scrape `/metrics` with your own Prometheus. See [[Operations]] for the rest of the operator's pages.
+What `kingresd` watches, the alerts it raises, the metrics it exposes and the logs it keeps. All of it is built and matches `kingres/control-plane/internal/monitor` and the contract (`AlertKind` has 45 kinds; the ones that nothing raises are listed below). No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)); for history, scrape `/metrics` with your own Prometheus. See [[Operations]] for the rest of the operator's pages.
 
 ## How alerts work
 
@@ -56,7 +56,7 @@ Raised by the failover task and the standby code. See [[High Availability]]. Fai
 | `partitionPolicyFailed` | `warning`. The last run of a time-partition policy did not succeed, or the policy is not run (subject: the table) |
 | `transferStagingLow` | `warning` when the staged files of the data transfer hold 90 percent of `dataTransfer.stagingQuotaBytes`, `critical` at 98 percent. Raised by the server that holds the files, the manager leader |
 | `extensionSchemaUntrusted` | `critical`. The schema of a KingresDB extension in a database is not owned by a superuser, holds an object that is not a member of the extension, or lets a role that is not a superuser create objects in it; the readings of that database that depend on the extension are not available until the owner and privileges are restored |
-| `extensionSkipped` | `warning`, one alert for each skipped extension (subject: server and database, aspect `extension:<name>`). An extension of a database was not installed on a server because a role of the tenant made the schema of the extension its own. Adding the server again re-applies it; see [operator guide, section 10](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md) |
+| `extensionSkipped` | `warning`, one alert for each skipped extension (subject: server and database, aspect `extension:<name>`). An extension of a database was not installed on a server because a role of the tenant made the schema of the extension its own. Adding the server again re-applies it; see [operator guide, section 10](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md) |
 
 ## Alerts of packages and external authentication
 
@@ -91,6 +91,45 @@ The alert kinds were added to the contract in 0.11.0; the subjects are in the `A
 | `ledgerSignerUnavailable` | No checkpoint could be signed for two rounds, the key set is damaged, the key file is missing on the leader, or (subject `published-state`) the database is behind the record of what was published. `critical` |
 | `ledgerDigestOverdue` | No digest within twice `digestIntervalSeconds`. `warning` |
 
+## Alerts new in 0.4.0
+
+Release 0.4.0 (contract 0.53.0) raises 131 kinds in all. The kinds below are new in it; the thresholds are settings (`archive.*`, `summarizer.*`, `alerts.*`, `liveTransfer.*`, `clone.*`, `databaseSnapshots.*`). The authority is the contract (`AlertKind`) and the operator guide of the tag.
+
+**Backup and restore** ([[Backup Restore and PITR]]). Most are raised by the archiver and the monitor of each instance; the last five are kept by the manager leader about once a minute and cleared when their cause is gone or backup is switched off.
+
+| Alert | Level | Meaning |
+|---|---|---|
+| `archiveBehind`, `archiveBehindCritical` | warning, critical | Segments wait to be archived (`archive.behindWarnSegments` / `behindCriticalSegments`, or the percent of the WAL disk) |
+| `archiveFailing` | warning, critical after three evaluations | The last attempt of the archiver failed |
+| `archiveWalDiskLow` | critical | The WAL file system is past the critical level and the waiting segments explain it |
+| `archiveStuck` | warning | A helper has run longer than `archive.helperDeadlineSeconds` (a mount that does not answer) |
+| `summarizerBehind`, `summarizerBehindCritical` | warning, critical | The WAL summarizer of a primary is behind, and WAL is not removed until it is summarized |
+| `summarizerOnStandby` | warning | A summarizer ran on an instance that is not a primary; it was reloaded off |
+| `summarizerStopped` | critical | The summaries were switched off by an exit: the incremental chain is broken |
+| `archiveAbandoned` | critical | The archive of an instance was abandoned: a new full backup is required |
+| `backupRestartPending` | info | `archive_mode` waits for a restart of an instance |
+| `restorePointFailing` | warning | Three restore points in a row could not be taken |
+| `keySheetUnchecked` | warning | The recovery sheet of an encrypted repository was never checked, or not within `alerts.keySheetDays` (90 days) |
+| `backupOverdue` | warning | A schedule of full or incremental backups has no complete run within one and a half of its period |
+| `repositoryFull` | critical | A directory repository has less than `repository.fullPercentFree` percent free: no new backup starts (409 `repository_full`) |
+| `noVerifiedBackup` | warning | Off until `alerts.noVerifiedBackupDays` is above 0: the newest verification of a lineage is older than that |
+| `restoreNeedsAttention` | critical | A committed restore stopped at a failed step and waits for resume, rollback or take-over |
+| `restoreRunning` | info | A restore of a cluster or of an instance is under way: backups are paused and failovers and server changes are held |
+
+**Clone and snapshots** ([[Clone and Snapshots]]): `databaseClosedStale` (a database that a task left closed and nobody is putting back; `reopenDatabase` puts it back), `cloneOverDeadline` (a closure past 80 percent of `clone.maxClosedSeconds`), `snapshotSpaceHigh` (80 percent of `databaseSnapshots.maxBytesPercent`), `snapshotExpiring` (14 days before a date an administrator gave), `snapshotKeptStateOld` (a kept state older than 90 days; it only tells) and `snapshotIncomplete` (a snapshot that exists on some groups and could not be removed from the others; deleting it finishes it). `diskSpaceLow` names the snapshots and kept states of the server, largest first.
+
+**Credential store** ([[Credential Store]]): `secretMissing` (a restored or cloned cluster has no secrets, or a server lacks one), `secretBehind`, `secretUnreadable` (the key of a server cannot open the file), `secretBindingMismatch` (a secret is bound to another place than the one that uses it), `secretRotationDue` (a removed server held the secret: change it at the external system and confirm with `kingres-cli secret confirm-rotated`), `secretSurroundingsUnsafe` (with the finding `ldapLibraryStale`: an instance still runs an older `kingres_ldap_password` library), `secretKeyLocationWarning` (the key lies beside the sealed files below a path that a file backup carries) and `secretReadableByDbRole` (a role other than the ones KingresDB makes can read the store; once an hour). Metrics: `kingres_secret_*`.
+
+**Trusted table owners and time partitioning:** `trustedOwnerMissing` (an entry of `analytics.trustedOwners` names a role that is gone; remove the entry and add it again, which is a decision about the new role); the policy health of a table with a DEFAULT partition reports the problems `defaultPartitionHasRows`, `defaultPartitionNotEmpty` and `gapAhead` (they are health problems of a policy, shown on the console and in the plan, not alert kinds; `kingres.timepart_default_check` shows the state for each range), and the alert `partitionsAheadLow` now measures the partitions ahead from the end of the unbroken run that holds now, so a range inside `createAhead` that no partition holds (the finding `gap_ahead`, issue 55) lowers it.
+
+**Live transfer** ([[Live Transfer]]): `liveTransferBehind` (lag over `lagWarnSeconds`, critical at ten times), `liveTransferSlotBehind` (a slot holds half of `maxRetainedWalBytes`, critical at the whole, when the keeper drops it), `liveTransferBroken`, `liveTransferWaiting` (the target did not connect within half of `maxIdleSlotMinutes`), `liveTransferCleanupLeft`, `liveTransferExpiring` (80 percent of the life of the transfer role), `liveTransferUnusedLogin` (a target connection unused for 30 days), `liveTransferSecretUnsealed`, `clusterSlotMissing`, `slotHeadroomLow`, `foreignSlotRetainsWal`, `transferSlotUntracked`, `liveTransferStructureChanged`, `liveTransferConnectionHint` and `liveTransferSequencesFailed`. Their subject is `transfer:<id>`.
+
+**Atomic visibility** ([[Atomic Visibility]]): `dtxMemberBacklog` (the evidence table is at half its cap: a participant may be down), `atomicVisibilityWaitHigh`, `inDoubtDecidedTransaction` (critical after 60 s: committed on one group and still prepared on another), `atomicVisibilityErrorsHigh`, `atomicVisibilityGroupNotReady`, `dtxWindowOverrun`, `dtxIncident` and `monotonicClockAnomaly`.
+
+**Ledger witnesses and notary** ([[Ledger]]): `ledgerWitnessRefused` (critical: a witness refuses the aggregate log, for example after an accepted restore of the system database until a new epoch is started), `ledgerWitnessBelowThreshold`, `ledgerWitnessStale`, `ledgerNotaryStalled`, `ledgerNotaryEquivocation`, `ledgerNotaryRefused` and `ledgerEpochStartFrozen`.
+
+**Extensions, packages and upgrades (older kinds that the contract lists):** `extensionDiffers`, `extensionUnmanaged`, `preloadDiffers`, `upgradeAvailable`, `upgradeStopped`, `releaseKeyPending`, `upgradeHelperMissing`, `clusterMixed`, `warmTableBelowTarget`, `warmBudgetExceeded`, `warmupFailing`, `walMoveIncomplete` and `walDirectoryUnrecognised`. The open-alert counts of the cluster overview now count the alerts of all servers and say when a server did not answer (issue 66).
+
 ## Kinds in the contract that nothing raises
 
 The enumeration `AlertKind` in the contract also lists `underReplicatedBuckets`, `unavailableBuckets`, `rebalanceNeeded`, `mapGroupUnavailable`, `ledgerVerificationFailed` and `ledgerPublicationBehind`. The control plane code contains no place that raises them. Clients must tolerate kinds they do not know.
@@ -120,20 +159,20 @@ This is a reading of the tables above, not a rule from the sources: `serverDown`
 
 ## Sources
 
-- [kingres/control-plane/internal/monitor/alerts.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/alerts.go)
-- [kingres/control-plane/internal/monitor/kinds.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/kinds.go)
-- [kingres/control-plane/internal/monitor/leases.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/leases.go)
-- [kingres/control-plane/internal/monitor/liveness.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/liveness.go)
-- [kingres/control-plane/internal/monitor/replication.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/replication.go)
-- [kingres/control-plane/internal/monitor/metrics.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/metrics.go)
-- [kingres/control-plane/internal/monitor/runner_checks.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/monitor/runner_checks.go)
-- [kingres/control-plane/internal/standby/agent_primary.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/standby/agent_primary.go)
-- [kingres/control-plane/internal/standby/leader.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/standby/leader.go)
-- [kingres/control-plane/internal/pgconfig/time.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/pgconfig/time.go)
-- [kingres/control-plane/internal/membership/certjob.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/membership/certjob.go)
-- [kingres/control-plane/internal/failover/steps.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/failover/steps.go)
-- [kingres/control-plane/internal/failover/auto.go](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/failover/auto.go)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/openapi.yaml)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)
+- [kingres/control-plane/internal/monitor/alerts.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/alerts.go)
+- [kingres/control-plane/internal/monitor/kinds.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/kinds.go)
+- [kingres/control-plane/internal/monitor/leases.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/leases.go)
+- [kingres/control-plane/internal/monitor/liveness.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/liveness.go)
+- [kingres/control-plane/internal/monitor/replication.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/replication.go)
+- [kingres/control-plane/internal/monitor/metrics.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/metrics.go)
+- [kingres/control-plane/internal/monitor/runner_checks.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/runner_checks.go)
+- [kingres/control-plane/internal/standby/agent_primary.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/standby/agent_primary.go)
+- [kingres/control-plane/internal/standby/leader.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/standby/leader.go)
+- [kingres/control-plane/internal/pgconfig/time.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/pgconfig/time.go)
+- [kingres/control-plane/internal/membership/certjob.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/membership/certjob.go)
+- [kingres/control-plane/internal/failover/steps.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/failover/steps.go)
+- [kingres/control-plane/internal/failover/auto.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/failover/auto.go)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)

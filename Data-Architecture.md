@@ -68,12 +68,12 @@ flowchart LR
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/kingres_shard--0.9.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0022-the-complete-scan-stays.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/kingres_shard--0.9.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/kingres_ledger--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md

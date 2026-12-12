@@ -160,10 +160,10 @@ erDiagram
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/kingres_ledger--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0030_ledger_phase7.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0031_ledger_publication.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/internal/sysdb/migrations/0032_ledger_anchoring.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/kingres_ledger--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0030_ledger_phase7.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0031_ledger_publication.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0032_ledger_anchoring.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md

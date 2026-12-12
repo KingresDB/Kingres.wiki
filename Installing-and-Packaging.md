@@ -1,6 +1,6 @@
 # Installing and Packaging
 
-The current release is 0.3.1 (2026-12-07), which supersedes 0.3.0, 0.2.3, 0.2.2, 0.2.1, 0.2.0, the first release, 0.1.0, and its patch release 0.1.1 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are three kinds of artifact: a Debian package (`.deb`) and a container image, for amd64 on Ubuntu 24.04, and, since 0.2.0, RPM packages per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.**
+The current release is 0.4.0 (2026-12-12), which supersedes 0.3.1, 0.3.0, 0.2.3, 0.2.2, 0.2.1, 0.2.0, the first release, 0.1.0, and its patch release 0.1.1 (see "Download a release" below). This page describes the artifacts of a release, which the packaging directory builds from a branch of the repository, and the first run of a node. There are three kinds of artifact: a Debian package (`.deb`; since 0.4.0 also one for Debian 12 and one for Debian 13) and a container image, for amd64 on Ubuntu 24.04, and, since 0.2.0, RPM packages per major and system (RHEL 9 and 10 families, Fedora 44 and 45; amd64), `kingres-pg18` and `kingres-pg19`, tested on AlmaLinux 9 and 10 and Fedora 44 and 45. All checks of the packaging run on developer machines; there is no CI workflow. The same text in full is the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/install.md). **0.1.0 and 0.1.1 have no RPM.**
 
 ## What the package contains
 
@@ -19,20 +19,20 @@ There is one package name, `kingres`, and the major is in the version: `kingres_
 
 ## Download a release
 
-**The current release is 0.3.1** (2026-12-07). It supersedes 0.3.0, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1.1 and 0.1.0; the release pages of the older ones say "Superseded". 0.1.0 has a known wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, 0.2.1 has the slow failover of a vanished server that 0.2.2 fixes, and 0.2.2 cannot add a server to a cluster that has had a failover (`KS001`), which 0.2.3 fixes; 0.3.0 contains all of those fixes and adds the upgrade of a cluster from the console, Warm-up, Kubernetes and GSSAPI, LDAP and PAM, and 0.3.1 (the first patch release of the 0.3 line) adds the stored LDAP bind password and the setting for write skew across shard groups and fixes the faults of the issues 55, 56, 60, 63, 64 and 65 ([[Release Notes]]). Install 0.3.1.
+**The current release is 0.4.0** (2026-12-12). It supersedes 0.3.1, 0.3.0, 0.2.3, 0.2.2, 0.2.1, 0.2.0, 0.1.1 and 0.1.0; the release pages of the older ones say "Superseded". 0.1.0 has a known wrong answer of the pushdown of some outer joins, 0.2.0 has the faults that 0.2.1 fixes, 0.2.1 has the slow failover of a vanished server that 0.2.2 fixes, and 0.2.2 cannot add a server to a cluster that has had a failover (`KS001`), which 0.2.3 fixes; 0.3.0 contains all of those fixes and adds the upgrade of a cluster from the console, Warm-up, Kubernetes and GSSAPI, LDAP and PAM, 0.3.1 (the first patch release of the 0.3 line) added the stored LDAP bind password and the setting for write skew across shard groups, and 0.4.0 adds backup and restore, clone and snapshot, live transfer, atomic visibility, the credential store, the upgrade of a Kubernetes cluster by the operator and Debian 12 and 13 packages ([[Release Notes]]). Install 0.4.0.
 
 | Major | Release | Files |
 |---|---|---|
-| PostgreSQL 18 | [kingres-0.3.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg18) (tag `kingres-0.3.1-pg18`) | `kingres_0.3.1+pg18-1_amd64.deb`, four RPMs `kingres-pg18-0.3.1-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.3.1-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note`, `openapi-0.3.1.yaml` |
-| PostgreSQL 19 | [kingres-0.3.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg19) (tag `kingres-0.3.1-pg19`) | `kingres_0.3.1+pg19-1_amd64.deb`, four RPMs `kingres-pg19-0.3.1-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.3.1-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note`, `openapi-0.3.1.yaml` |
+| PostgreSQL 18 | [kingres-0.4.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg18) (tag `kingres-0.4.0-pg18`) | `kingres_0.4.0+pg18-1_amd64.deb` (Ubuntu 24.04), `kingres_0.4.0+pg18-1+deb12_amd64.deb` (Debian 12), `kingres_0.4.0+pg18-1+deb13_amd64.deb` (Debian 13), four RPMs `kingres-pg18-0.4.0-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.4.0-pg18-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note`, `kingres-upgrade-0.4.0.json`, `kingres-image-digests` with its note and `IMAGE-DIGESTS.md`, `openapi-0.4.0.yaml` |
+| PostgreSQL 19 | [kingres-0.4.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg19) (tag `kingres-0.4.0-pg19`) | `kingres_0.4.0+pg19-1_amd64.deb` (Ubuntu 24.04), `kingres_0.4.0+pg19-1+deb12_amd64.deb` (Debian 12), `kingres_0.4.0+pg19-1+deb13_amd64.deb` (Debian 13), four RPMs `kingres-pg19-0.4.0-1.el9.x86_64.rpm`, `.el10`, `.fc44` and `.fc45`, `kingres-0.4.0-pg19-image.tar.gz`, `kingres-SHA256SUMS`, `kingres-SHA256SUMS.note`, `kingres-upgrade-0.4.0.json`, `kingres-image-digests` with its note and `IMAGE-DIGESTS.md`, `openapi-0.4.0.yaml` |
 
-`openapi-0.3.1.yaml` is the REST contract of the tag (0.42.0); it is attached for reading and is not part of the signed checksums. The sums of 0.2.0 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
+`openapi-0.4.0.yaml` is the REST contract of the tag (0.53.0); it is attached for reading and is not part of the signed checksums. The sums of 0.2.0 name the files of both majors by their plain names, without a folder, and are **signed** with the release key. Download the files of your major and the two sums files into one empty directory and check them:
 
 ```
 sha256sum -c --ignore-missing kingres-SHA256SUMS
 kingres-verify release verify --sums kingres-SHA256SUMS --note kingres-SHA256SUMS.note \
     --key kingres-verify-release+dc5771ec+AW28IvL0KLUPGpksjDjO9JpNUPiUkg9oJmwQ8Z2Ik5mt \
-    --binary kingres_0.3.1+pg18-1_amd64.deb
+    --binary kingres_0.4.0+pg18-1_amd64.deb
 ```
 
 Every line that is checked must read `OK`, and the second command must print `VERIFIED`. Take the key from the documentation ([[The Verifier]]), not from the download place, and use a `kingres-verify` built from this tag: the verifier of 0.1.0 refuses file names with a `+` and files over 256 MiB. The packages and images themselves are not signed, and there is no apt or dnf repository.
@@ -40,10 +40,18 @@ Every line that is checked must read `OK`, and the second command must print `VE
 Install on the system you have:
 
 ```
-sudo apt install ./kingres_0.3.1+pg18-1_amd64.deb                  # Ubuntu 24.04
-sudo dnf install ./kingres-pg18-0.3.1-1.el9.x86_64.rpm             # or .el10, .fc44, .fc45 (the file of your system)
-docker pull kingres/kingres:0.3.1-pg18                              # Docker Hub; or: docker load -i kingres-0.3.1-pg18-image.tar.gz
+sudo apt install ./kingres_0.4.0+pg18-1_amd64.deb                  # Ubuntu 24.04 (Debian: the +deb12 or +deb13 file)
+sudo dnf install ./kingres-pg18-0.4.0-1.el9.x86_64.rpm             # or .el10, .fc44, .fc45 (the file of your system)
+docker pull kingres/kingres:0.4.0-pg18                              # Docker Hub; or: docker load -i kingres-0.4.0-pg18-image.tar.gz
 ```
+
+**What is new in the files of 0.4.0.** One Debian package per Debian release: the `.deb` of earlier releases was built for Ubuntu 24.04 and needs `libicu74`, so on Debian it did not install (`Depends: libicu74 ... is not installable`); the `+deb12` and `+deb13` files are built in a container of their own release against the libraries of that release, with the same layout under `/opt/kingres`, the same service and the same maintainer scripts. A Debian host installs 0.4.0 as a new package (there is no upgrade from an earlier `.deb` on Debian). The signed manifest `kingres-upgrade-0.4.0.json` does not list the Debian files, so the console upgrade of a Debian node starts with the release after 0.4.0.
+
+**Registries and digests.** Docker Hub: `kingres/kingres:0.4.0-pg18` and `0.4.0-pg19` with `latest-pg18` and `latest-pg19`, and the operator image `kingres/operator:0.4.0` (amd64 and arm64, no `latest`). GitHub Packages (`ghcr.io/kingresdb`): the same images (copied by manifest, so the digests are identical), `ghcr.io/kingresdb/operator:0.4.0` and the Helm charts as OCI artifacts (`oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator`, version 0.4.0). The signed file `kingres-image-digests` (with its note) and the table `IMAGE-DIGESTS.md` on the release page give the registry digest of every image; check the file with `kingres-verify` as for the checksums, then compare the digest of the image you pulled (for example `docker buildx imagetools inspect kingres/kingres:0.4.0-pg18`). The operator upgrade of a cluster needs that digest ([[Kubernetes]]).
+
+**Libraries.** The package, the RPMs and the image are built with GSSAPI, LDAP and PAM, and 0.3.1 and later add the preload library `kingres_ldap_password` (it gives the stored LDAP bind password to the server at login; see [[Credential Store]]).
+
+**The release 0.3.1 (2026-12-07, superseded by 0.4.0).** [kingres-0.3.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg18) and [kingres-0.3.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg19): the files are named as above with 0.3.1, one Ubuntu 24.04 `.deb` per major, and `openapi-0.3.1.yaml` (0.42.0).
 
 **The release 0.3.0 (2026-12-05, superseded by 0.3.1).** [kingres-0.3.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.0-pg18) and [kingres-0.3.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.0-pg19). Its image tags stay on Docker Hub (`kingres/kingres:0.3.0-pg18`, `0.3.0-pg19`). The stored LDAP bind password is not in it, and the step from 0.3.0 to 0.3.1 is by hand ([[Upgrades]]).
 
@@ -221,7 +229,7 @@ sudo dnf install ./kingres-pg18-<version>-<revision>.el9.x86_64.rpm      # or .e
 - **Firewall**: the package opens no port; open 8091 (console), 8092 (server-to-server API) and 5432 (database) where other machines must reach them.
 - **Checking**: the RPM is listed in the signed `kingres-SHA256SUMS` (see "Download a release"). There is no RPM signature, no source RPM and no dnf repository. For one state of the builder the build is reproducible (`check-reproducible.sh`).
 
-The details are in [kingres/packaging/rpm/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/rpm/README.md) and in the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md).
+The details are in [kingres/packaging/rpm/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/rpm/README.md) and in the install guide, [install.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/install.md).
 
 ## Upgrade, remove, purge
 
@@ -249,14 +257,14 @@ No Patroni, no etcd and no metrics store (by decision); `kingres-cli` is part of
 
 ## Sources
 
-- [kingres/docs/guide/install.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/install.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/packaging/build/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/build/build.sh)
-- [kingres/packaging/deb/build-deb.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/build-deb.sh)
-- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.json)
-- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingresd.env)
-- [kingres/packaging/deb/kingres.service](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/kingres.service)
-- [kingres/packaging/docker/build-image.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/docker/build-image.sh)
-- [kingres/packaging/docker/compose.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/docker/compose.yaml)
-- [kingres/packaging/deb/postinst](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/deb/postinst)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
+- [kingres/docs/guide/install.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/install.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/packaging/build/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/build/build.sh)
+- [kingres/packaging/deb/build-deb.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/build-deb.sh)
+- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.json)
+- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.env)
+- [kingres/packaging/deb/kingres.service](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingres.service)
+- [kingres/packaging/docker/build-image.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/docker/build-image.sh)
+- [kingres/packaging/docker/compose.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/docker/compose.yaml)
+- [kingres/packaging/deb/postinst](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/postinst)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)

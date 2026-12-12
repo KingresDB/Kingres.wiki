@@ -150,25 +150,31 @@ Workflow: read `chain_id` and `table_id`, compute the row hash from the data the
 
 Policy: a table can be switched from `optional` to `required`, never back. With `required`, a transaction that leaves any entry without an attestation fails at `COMMIT` or `PREPARE TRANSACTION` with `KL010`. The switch waits for the open writers of the table. The policy is not covered by a hash: a superuser who edits the catalog can switch it back, and what was written meanwhile is not found by `ledger_verify`. The client must recompute the row hash itself and must not sign a hash that the server returned without doing so.
 
+## Witnesses, the notary and what a copy does to a chain (0.4.0)
+
+**Witnesses and the notary** (phase 8, part 2; off by default, no witness is listed and the notary submitter is off). A witness is a small independent service (`kingres-witness`) that keeps the latest aggregate checkpoint it saw, accepts a new one only with a consistency proof and then cosigns it (Ed25519; k-of-n policy; only the aggregate logs are cosigned, not the chain logs). Witnesses are added on the Witnesses tab of the Ledger page or with `kingres-cli ledger witness ...`. The notary (`kingres-notary`) is a network of validators that records the signed aggregate checkpoints of the members' ledgers in one order; a log that was rolled back, forked or restored from an old backup is refused there (`kingres-cli ledger notary status|on|off`). **Witnesses and validators that you or the project run are one trust domain with the operator**: they show that the mechanism works and do not protect against the operator of the cluster; only witnesses and validators of other organisations do. The console and the verifier report how many witnesses are marked independent. After an accepted restore of the system database the witnesses refuse the forked aggregate log (`ledgerWitnessRefused`) until a new epoch is started (`kingres-cli ledger epoch start`). The alerts are in [[Monitoring and Alerts]]; the design is [[Atomic Visibility]] part 2.
+
+**A logical dump does not carry the ledger** (issue 67). A database restored from `pg_dump` has its rows and a new, empty ledger; only a physical copy, or the restore of an instance or a cluster ([[Backup Restore and PITR]]), brings a chain back. A database restored from a managed restore of a table or a database comes back as an ordinary table without a chain, and the console labels it "not a ledger". A base backup with an `archive_command` of your own is not the backup of a cluster. A database with the ledger extension cannot be cloned or gone back to a snapshot ([[Clone and Snapshots]]).
+
 ## Status and open items
 
 - Phase 6 (the ledger) and phase 7 (signing, anchoring, publication, aggregate digest; design `ledger-phase7.md`) are built. Phase 7 step 24 (an external signer command, publication mirrors and the anchor probe from another server) is not in the first release. The extension's work in 0.3 is the read functions and the client signatures.
 - `ledger_verify` does not verify client signatures; the standalone verifier does.
 - Server signatures, anchoring and the aggregate digest are in `kingresd`, not in the extension ([[Ledger Signing and Publication]], [[Ledger Anchoring]]).
-- A database export and import carry a ledger table as data and start a new chain, which is verified ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
-- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)).
+- A database export and import carry a ledger table as data and start a new chain, which is verified ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
+- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)).
 - The guard and the client signatures were reviewed in several rounds; the review files are in the repository.
 
 See also [[Security Model]] and [[Configuration]].
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-mvp.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-0.2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-guard-seventh-and-client-signatures.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-client-signatures-second.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-mvp.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-0.2.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-guard-seventh-and-client-signatures.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-client-signatures-second.md

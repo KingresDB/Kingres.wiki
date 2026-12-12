@@ -1,13 +1,13 @@
 # Coding Standards
 
-The authority is [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md); this page summarises it. Each rule names the tool or review step that enforces it, and a rule without a tool is checked in review. The document still marks a few commands "to be confirmed"; where it names a CI job, no CI exists (see [[Development and Testing]]), so the check is run by hand. Tool versions: Go 1.27.3 (the `go` directive of both `go.mod` files) and Node.js 24.22.1 (pinned for the release build in `versions.env`; the `engines` field of the console asks for 22 or newer).
+The authority is [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md); this page summarises it. Each rule names the tool or review step that enforces it, and a rule without a tool is checked in review. The document still marks a few commands "to be confirmed"; where it names a CI job, no CI exists (see [[Development and Testing]]), so the check is run by hand. Tool versions: Go 1.27.3 (the `go` directive of both `go.mod` files) and Node.js 24.22.1 (pinned for the release build in `versions.env`; the `engines` field of the console asks for 22 or newer).
 
 ## Cross-cutting rules
 
 - **English only.** Code, identifiers, comments, commit messages, documents, file names, test data and log messages. Plain prose, no marketing language, no emojis.
 - **Comments say why.** A comment that repeats the code is deleted; one that records a constraint, an upstream behaviour, a failure mode or a decision is required.
 - **No secrets in the repository**, including tests and examples. Test credentials are generated at test time.
-- **Licence header.** Every new KingresDB source file starts with two header lines in the first comment, `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (c) 2026, RooyeKhat Media Co`, in the comment syntax of the file type (`/* */` in C, `--` in SQL, `//` in Go and TypeScript, `<!-- -->` in Markdown, `#` in scripts and YAML). Files copied from upstream keep their upstream header and are not re-headed. KingresDB's own code is AGPL-3.0-only ([ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)); PostgreSQL's code keeps the PostgreSQL License.
+- **Licence header.** Every new KingresDB source file starts with two header lines in the first comment, `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (c) 2026, RooyeKhat Media Co`, in the comment syntax of the file type (`/* */` in C, `--` in SQL, `//` in Go and TypeScript, `<!-- -->` in Markdown, `#` in scripts and YAML). Files copied from upstream keep their upstream header and are not re-headed. KingresDB's own code is AGPL-3.0-only ([ADR 0024](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)); PostgreSQL's code keeps the PostgreSQL License.
 - **Third-party code** is not copied in without a decision of its own; a dependency needs a licence that can be combined with AGPL-3.0; Citus code, tests and comments are never copied or closely paraphrased (Citus is AGPL-3, and the project uses its documentation only as a source of concepts).
 - **Needs-verification discipline.** A design item marked **[Needs verification]** is checked against the PostgreSQL source before code depends on it, and the result goes in the work log.
 - **Commits.** One logical change per commit. Core patches follow extra rules ([[Branching and Synchronisation]]).
@@ -28,7 +28,7 @@ KingresDB C code must look like PostgreSQL C code.
 
 ### One source for both majors
 
-[ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) and section 1.13 of the standards:
+[ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md) and section 1.13 of the standards:
 
 - Each extension has one compatibility header, `src/pg_compat.h`, holding every difference between PostgreSQL 18 and 19 (a renamed function, a changed signature, a moved header, a changed struct member). It exists for `kingres_shard`, `kingres_ledger`, `kingres_sketch` and `kingres_columnar`.
 - Nothing outside `pg_compat.h` tests `PG_VERSION_NUM` or `PG_MAJORVERSION_NUM`. Code calls a macro or `static inline` function that the header defines for each major, named after what the code means. Check: `grep -rn PG_VERSION_NUM contrib/kingres_*` lists only `pg_compat.h` files (and one compatibility header of a columnar test helper, `t/kcevents/kcevents_compat.h`).
@@ -57,7 +57,7 @@ KingresDB C code must look like PostgreSQL C code.
 
 ## TypeScript and Vue (web console)
 
-- Vue 3 with `<script setup lang="ts">` ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0017-vue-for-the-web-panel.md)); TypeScript `strict`, no `any`, no `@ts-ignore`.
+- Vue 3 with `<script setup lang="ts">` ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0017-vue-for-the-web-panel.md)); TypeScript `strict`, no `any`, no `@ts-ignore`.
 - ESLint (flat config) and Prettier; the API client is generated from `openapi.yaml`, never written by hand, and the checks fail if the generated files are stale.
 - Accessibility rules: semantic HTML, keyboard operation with a visible focus, labelled controls, status never by colour alone (badges carry text), dialogs that trap and restore focus. Tests find controls by role and label.
 - User-visible text is English.
@@ -68,15 +68,15 @@ A fix is trusted only if its test fails without it. Authors and reviewers apply 
 
 ## Documentation rules
 
-From [documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/documentation.md): say each thing once and link; keep sourced facts, recommendations and needs-verification items apart; do not state commands or numbers that were not checked; describe the current state in present tense (history belongs in the work log and ADR statuses). An ADR holds one decision with context, alternatives, consequences and status, is not edited once accepted except for its status, and is replaced by a new ADR that says "Supersedes ADR NNNN". A work-log entry has the date and title, what was done, how it was verified (including "not verified"), needs-verification items checked, decisions and deviations, what is still open, and core patches touched.
+From [documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/documentation.md): say each thing once and link; keep sourced facts, recommendations and needs-verification items apart; do not state commands or numbers that were not checked; describe the current state in present tense (history belongs in the work log and ADR statuses). An ADR holds one decision with context, alternatives, consequences and status, is not edited once accepted except for its status, and is replaced by a new ADR that says "Supersedes ADR NNNN". A work-log entry has the date and title, what was done, how it was verified (including "not verified"), needs-verification items checked, decisions and deviations, what is still open, and core patches touched.
 
 ## Sources
 
-- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md)
-- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/documentation.md)
-- [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)
-- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)
-- [contrib/kingres_shard/src/pg_compat.h](https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/src/pg_compat.h)
-- [kingres/COPYRIGHT](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/COPYRIGHT)
-- [kingres/control-plane/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/DEPENDENCIES.md)
-- [kingres/web/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/DEPENDENCIES.md)
+- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md)
+- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/documentation.md)
+- [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)
+- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)
+- [contrib/kingres_shard/src/pg_compat.h](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/src/pg_compat.h)
+- [kingres/COPYRIGHT](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/COPYRIGHT)
+- [kingres/control-plane/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/DEPENDENCIES.md)
+- [kingres/web/DEPENDENCIES.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/DEPENDENCIES.md)

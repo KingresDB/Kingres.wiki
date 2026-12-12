@@ -1,6 +1,6 @@
 # Branching and Synchronisation
 
-KingresDB is released for PostgreSQL 18 and 19 from one source. This page explains the two product branches, how a change reaches the second one, how the project follows upstream PostgreSQL, and the register of changes to upstream files. The authorities are [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md), [upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md) and [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md).
+KingresDB is released for PostgreSQL 18 and 19 from one source. This page explains the two product branches, how a change reaches the second one, how the project follows upstream PostgreSQL, and the register of changes to upstream files. The authorities are [releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md), [upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/upstream-sync.md) and [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/core-patches.md).
 
 ## Product branches
 
@@ -23,7 +23,7 @@ Contributors branch from `kingres-18` and never edit `kingres-19` by hand ([[Con
 
 ## Maintenance branches
 
-Besides the two product branches, each release line has a pair of maintenance branches, `kingres-18-<line>` and `kingres-19-<line>` (for example `kingres-18-0.3` and `kingres-19-0.3`), from which the patch releases of that line are made while the product branches move on to the next work. GitHub keeps only the maintenance branches of the newest release line; the branches of an older line are deleted when a new line is published (the tags stay). 0.3.1 (2026-12-07) was released from `kingres-18-0.3` and `kingres-19-0.3`. See [[Release Process]].
+Besides the two product branches, each release line has a pair of maintenance branches, `kingres-18-<line>` and `kingres-19-<line>` (for example `kingres-18-0.4` and `kingres-19-0.4`), from which the patch releases of that line are made while the product branches move on to the next work. GitHub keeps only the maintenance branches of the newest release line; the branches of an older line are deleted when a new line is published (the tags stay). 0.4.0 (2026-12-12) is the newest line: `kingres-18-0.4` and `kingres-19-0.4` were made at its tags; the branches of the 0.3 line, from which 0.3.1 was released, were deleted when 0.4.0 was published (the tags `kingres-0.3.1-pg18` and `kingres-0.3.1-pg19` stay). See [[Release Process]].
 
 ## Following upstream
 
@@ -33,7 +33,7 @@ Besides the two product branches, each release line has a pair of maintenance br
 - A new minor release is taken by rebasing: `git rebase --onto <new-tag> <old-tag> kingres-18`. Upstream is never merged into the product branch. Each conflict is recorded in the work log with the core patch ID, because conflicts are the measure of whether the thin-fork policy works.
 - Before a rebase the register is reviewed: patches that upstream now provides are dropped and the rest are re-tested.
 - After a rebase: a clean build with assertions; the upstream test suite (failures that also occur on the unmodified tag are reported upstream, not fixed locally); the extension regress and TAP suites with both build systems; the cluster tests; `pgindent --check`; the Go and web suites if the interface changed; loading every extension to confirm the `PG_MODULE_MAGIC` ABI check; and a check that line endings stay LF.
-- A new major follows [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md): work on the newest `REL_19_*` tag in a scratch tree first; each interface difference goes into the extension's `src/pg_compat.h`, not into the code that uses it; the core-patch series is applied in register order. A new major costs a new section in each `pg_compat.h` and a test run on all majors, not a second code base.
+- A new major follows [ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md): work on the newest `REL_19_*` tag in a scratch tree first; each interface difference goes into the extension's `src/pg_compat.h`, not into the code that uses it; the core-patch series is applied in register order. A new major costs a new section in each `pg_compat.h` and a test run on all majors, not a second code base.
 - Open items the document names: the hosting platform's branch protection, how long each major is maintained, the exact checks, and the numbering of KingresDB versions relative to PostgreSQL's. A cluster runs one major; moving a cluster between majors is not designed.
 
 ## Shared history and the rewrite of 2026-11-16
@@ -75,8 +75,8 @@ KingresDB builds with meson only; the autoconf files are left as upstream ships 
 
 ## Sources
 
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
-- [kingres/docs/dev/upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/upstream-sync.md)
-- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md)
-- [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)
-- [kingres/docs/adr/0001-thin-fork-with-extensions.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0001-thin-fork-with-extensions.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
+- [kingres/docs/dev/upstream-sync.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/upstream-sync.md)
+- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/core-patches.md)
+- [kingres/docs/adr/0023-one-extension-source-for-several-majors.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)
+- [kingres/docs/adr/0001-thin-fork-with-extensions.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0001-thin-fork-with-extensions.md)

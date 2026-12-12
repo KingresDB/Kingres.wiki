@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.3.1 (2026-12-07); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.4.0 (2026-12-12); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 
@@ -15,7 +15,7 @@ The entry page for running KingresDB: installing a node, upgrading, backing up, 
 | Move buckets between servers | [[Rebalancing]] |
 | Standbys, failover and switchover (new in this release: test your recovery procedure first) | [[High Availability]] |
 | Upgrade a package and the extensions | [[Upgrades]] |
-| Backup by hand, database export and import, restore, and what they mean for the ledger (no automated backup or PITR in 0.1.0) | [[Backup Restore and PITR]] |
+| Backup by hand, database export and import, restore, and what they mean for the ledger (and the managed backup and restore of 0.4.0) | [[Backup Restore and PITR]] |
 | Alerts, metrics, logs, audit | [[Monitoring and Alerts]] |
 | What to do when something breaks | [[Runbooks]] |
 | Errors and their causes | [[Troubleshooting]] |
@@ -34,16 +34,25 @@ One package, `kingres`, installs the server of the built major, the clients (pre
 - **Connecting**: `kingres-psql -h 127.0.0.1 -p 5432 -U <administrator> postgres`.
 - **Checking the cluster**: `SELECT kingres.check_cluster()` on the map group primary reports inconsistencies; the ledger is checked with `ledger_verify` and the standalone verifier ([[Data Quality and Integrity]]).
 
+## New operations in 0.4.0
+
+- **Backup and restore** ([[Backup Restore and PITR]]): make a repository, check the recovery sheet, switch on, restart every instance once, set schedules, verify a backup now and then, and try a restore on a copy. The archive needs WAL disk: watch `archiveBehind` and `archiveWalDiskLow`, and size the WAL device for `archive.walAllowanceSegments` per instance. The exits that need no control plane run as the service user (`kingres-cli backup archive abandon --local`, `backup summaries off --local`, `backup restore rollback-local`).
+- **Clone and snapshots** ([[Clone and Snapshots]]): read the plan, decide the closed time, delete snapshots that are not needed (nothing expires by itself), and watch `snapshotSpaceHigh` and `diskSpaceLow`.
+- **Adoption** ([[Adopting a Database]]): `database unmanaged`, `adopt-check`, `adopt`.
+- **The credential store** ([[Credential Store]]): the key file (default or `secrets-key-file`), `secret rekey` (restart every instance first), and `secret confirm-rotated` after a server is removed. Keep the recovery sheet of an encrypted repository.
+- **Live transfer and atomic visibility** ([[Live Transfer]], [[Atomic Visibility]]): both are off by default; size `pg_wal` before a push; raise an atomic visibility stage one step at a time and know where the kill switch is.
+- **Upgrade of a Kubernetes cluster by the operator** ([[Kubernetes]]).
+
 ## What is not provided
 
-No Patroni, etcd or bundled metrics store (by decision); no automated backup and no point-in-time-recovery configuration; no major-version upgrade path and no rollback; no signature on the packages themselves and no apt or dnf repository (the checksums are signed since 0.1.1); `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]), not in 0.1.0 or 0.1.1. Rotation of the cluster certificate authority is not built. Packages in 0.1.0 and 0.1.1 are `.deb` and a container image (amd64, Ubuntu 24.04); 0.1.0 and 0.1.1 have no RPM, and since 0.2.0 there are RPM packages for the RHEL 9 and 10 families and Fedora ([[Installing and Packaging]]); there is no arm64.
+No Patroni, etcd or bundled metrics store (by decision); backup and restore are built in 0.4.0 but off until switched on, and a cluster is restored to a restore point, not to a time of day ([[Backup Restore and PITR]]); no major-version upgrade path and no rollback; no signature on the packages themselves and no apt or dnf repository (the checksums are signed since 0.1.1); `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]), not in 0.1.0 or 0.1.1. Rotation of the cluster certificate authority is not built. Packages in 0.1.0 and 0.1.1 are `.deb` and a container image (amd64, Ubuntu 24.04); 0.1.0 and 0.1.1 have no RPM, and since 0.2.0 there are RPM packages for the RHEL 9 and 10 families and Fedora ([[Installing and Packaging]]); there is no arm64.
 
 ## Sources
 
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/operator-guide.md)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/limitations.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md)
-- [kingres/docs/adr/0021-failover-in-kingresd.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)
+- [kingres/docs/adr/0021-failover-in-kingresd.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0021-failover-in-kingresd.md)

@@ -13,16 +13,31 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 ## Status
 
-**The current release is 0.3.1, published on 2026-12-07** (for PostgreSQL 18.7 and 19.0). It supersedes 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.3.1. There is one release per PostgreSQL major: [kingres-0.3.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg18) and [kingres-0.3.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.3.1-pg19), each with the Debian package, the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the image archive and the signed checksums. The pages of the earlier releases are marked as superseded. 0.2.0 added the management of third-party extensions (pgvector and pgaudit bundled), more repartitioned joins and `UPDATE ... FROM` / `DELETE ... USING` on the groups, `kingres-cli`, RPM packages, images on Docker Hub and signed checksums. 0.2.1 brought pg_cron back (bundled, off until it is switched on), fixed the loss of the preload list by a standby that is copied while the list changes, added the check `anchors` of a ledger verification and the scheduled audit of the publication, and fixed the administration grant of roles made through the API. 0.2.2 fixed the automatic failover of a server that vanished (it began about 14 minutes late and then waited for an operator; in a cluster of two servers it still waits for an operator), a settings change that was lost when two writers changed the settings at once, and the build of the image on a clean cache. 0.2.3 fixed adding a server after a failover (it failed with `KS001`) and an orphaned failover that a long task kept waiting. **0.3.0 adds** a rolling upgrade of the whole cluster from the console and `kingres-cli` (phase 19), Warm-up of tables in memory and the WAL on a device of its own (phase 20, off by default), KingresDB on Kubernetes with a Helm chart and an operator (phase 21), and the authentication methods GSSAPI, LDAP and PAM (phase 16, the minimal scope; the stored LDAP bind password was held out of 0.3.0). **0.3.1**, the first patch release of the 0.3 line, makes that stored LDAP bind password available, adds the setting `kingres_shard.serializable_across_groups` for write skew of `SERIALIZABLE` across shard groups (default `warn`), and fixes the faults of the issues 55, 56, 60, 62, 63, 64 and 65; four more issues (57, 58, 59 and 61) are documented and built in 0.4.0. The notes are on [[Release Notes]], and the download and the check of the files are on [[Installing and Packaging]]. It contains every phase of the roadmap except phase 8 (atomic visibility of distributed transactions and a multi-node ledger; in design since 2026-11-28, nothing built) and the later phases 17 and 22 to 24, which are planned or designed. Every other phase is built: sharding with pushdown, bucket moves and elasticity, distributed schemas, table lifecycle, high availability with failover and switchover (also of the map group), the ledger with signing, publication and anchoring, the analytics extensions, configuration from the console, the export and import of tables and databases, extension management, the upgrade of a cluster, Warm-up, Kubernetes and the external authentication methods. The REST contract is 0.42.0 (257 operations). One limit to know before you rely on `SERIALIZABLE` in a sharded database: it does not detect write skew across shard groups; since 0.3.1 a setting warns about it by default or refuses it ([[Limitations and Known Issues]]).
+**The current release is 0.4.0, published on 2026-12-12** (for PostgreSQL 18.7 and 19.0). It supersedes 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.4.0. There is one release per PostgreSQL major: [kingres-0.4.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg18) and [kingres-0.4.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.0-pg19), each with the Debian packages (Ubuntu 24.04, Debian 12 and Debian 13), the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the image archive, the signed checksums and the signed image digests. The pages of the earlier releases are marked as superseded.
 
-The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.3.1-pg18` (or `0.3.1-pg19`; `latest-pg18` and `latest-pg19` point to 0.3.1; there is no tag without the major); the operator image `kingres/operator:0.3.1` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`). See [[Installing and Packaging]].
+**What 0.4.0 adds** (the largest release since 0.3.0; the notes are on [[Release Notes]]):
+
+- **Backup and restore** (phase 22): incremental physical backups with a WAL archive, repositories on S3-compatible storage or on directories, schedules, retention, verification, restore points, and the restore of a table, a database, an instance or a whole cluster, from the console and `kingres-cli backup`. Off until an administrator turns it on. See [[Backup Restore and PITR]].
+- **Clone and snapshots** (phase 23) of a database and of a table, off by default. See [[Clone and Snapshots]].
+- **Live transfer of a database** to another PostgreSQL server (phase 24, the outgoing push), off by default. See [[Live Transfer]].
+- **Atomic visibility of distributed transactions and the multi-node ledger** (phase 8): set per database, off by default; not a global snapshot. See [[Atomic Visibility]] and [[Ledger]].
+- **One credential store** for every secret that KingresDB keeps for another system. See [[Credential Store]].
+- **Adopting a database that SQL made** (issue 59). See [[Adopting a Database]]. Also trusted table owners (issue 57), a time-partitioning policy for a table with a DEFAULT partition (issue 58), the OpenAPI document served by every server (issue 61) and the correct open-alert counts (issue 66).
+- **The upgrade of a Kubernetes cluster by the operator**, the image check pod and signed image digests. See [[Kubernetes]].
+- **Debian 12 and Debian 13 packages**, REST contract 0.53.0, migrations 0050 to 0059, `kingres_shard` 0.12 and `kingres_timepart` 0.5. See [[Installing and Packaging]] and [[Upgrades]].
+
+The step from 0.3.x is by hand and restarts the instances ([[Upgrades]]). Nothing new is switched on by the upgrade. The earlier releases, in short: 0.2.0 added the management of third-party extensions (pgvector and pgaudit bundled), more repartitioned joins and `UPDATE ... FROM` / `DELETE ... USING` on the groups, `kingres-cli`, RPM packages, images on Docker Hub and signed checksums. 0.2.1 brought pg_cron back (bundled, off until it is switched on) and added the check `anchors` of a ledger verification and the scheduled audit of the publication. 0.2.2 and 0.2.3 fixed the failover of a server that vanished and adding a server after a failover. **0.3.0** added a rolling upgrade of the whole cluster from the console and `kingres-cli` (phase 19), Warm-up of tables in memory and the WAL on a device of its own (phase 20, off by default), KingresDB on Kubernetes with a Helm chart and an operator (phase 21), and the authentication methods GSSAPI, LDAP and PAM (phase 16). **0.3.1** made the stored LDAP bind password available, added the setting `kingres_shard.serializable_across_groups` and fixed the faults of the issues 55, 56, 60, 62, 63, 64 and 65.
+
+The download and the check of the files are on [[Installing and Packaging]]. The REST contract is 0.53.0 (358 operations). Not built yet: the incoming direction of live transfer, phase 25 (change data capture from other databases) and the other parts named on [[Status and Roadmap]]. One limit to know before you rely on `SERIALIZABLE` in a sharded database: it does not detect write skew across shard groups, and atomic visibility is not a global snapshot ([[Limitations and Known Issues]]).
+
+The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.4.0-pg18` (or `0.4.0-pg19`; `latest-pg18` and `latest-pg19` point to 0.4.0; there is no tag without the major); the operator image `kingres/operator:0.4.0` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`, where the images, the operator and the two charts as OCI artifacts are public packages). From 0.4.0 the signed file `kingres-image-digests` and the table `IMAGE-DIGESTS.md` on the release pages give the registry digest of every image. See [[Installing and Packaging]].
 
 Some boundaries stay and are stated plainly:
 
-- There is no global snapshot across shard groups. See [[Sharding]] and [[Limitations and Known Issues]].
+- There is no global snapshot across shard groups. Atomic visibility (0.4.0, off by default) makes a read of several groups see a distributed transaction whole or fail, but it is not a global snapshot and write skew across groups remains. See [[Atomic Visibility]], [[Sharding]] and [[Limitations and Known Issues]].
 - Failover is new in this release: test your recovery procedure on your own cluster before you rely on it. See [[High Availability]].
-- The anchoring to RFC 3161 authorities and to OpenTimestamps was tested against local fakes only. See [[Ledger Anchoring]].
-- There is no automated backup and no point-in-time recovery set-up. Packages are Debian (`.deb`), RPM (RHEL 9 and 10 families and Fedora 44 and 45, since 0.2.0) and a container image, for amd64 only. See [[Backup Restore and PITR]] and [[Installing and Packaging]].
+- The anchoring to RFC 3161 authorities was tested against local fakes only; 0.4.0 adds recorded OpenTimestamps runs against the public calendars. See [[Ledger Anchoring]].
+- Backup and restore are built in 0.4.0 but are **off until an administrator turns them on**, and the multi-server behaviour was tested on one server with fakes for the others, and the S3 client against a fake store only. See [[Backup Restore and PITR]] and [[Limitations and Known Issues]]. Packages are Debian (`.deb`, for Ubuntu 24.04, Debian 12 and Debian 13), RPM (RHEL 9 and 10 families and Fedora 44 and 45) and a container image, for amd64 only (the operator image is also built for arm64). See [[Installing and Packaging]].
 
 The state of every phase, with links to the design documents, is on [[Status and Roadmap]].
 
@@ -40,11 +55,11 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (warm-up of tables and the WAL move; since 0.3.0, off by default) |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
-| [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.2.2 image (the console of 0.3.0 has more pages: see [[Web Console]]) |
+| [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.2.2 image (the console of 0.4.0 has more pages: see [[Web Console]]) |
 | [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
 | [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
-| [[Release Notes]] | Every release, 0.1.0 to 0.3.1 (2026-11-28 to 2026-12-07): what each contains and its known limitations |
+| [[Release Notes]] | Every release, 0.1.0 to 0.4.0 (2026-11-28 to 2026-12-12): what each contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 
@@ -60,7 +75,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 ### 5. Operations
 
-[[Operations]] is the entry. [[Installing and Packaging]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (since 0.3.0), [[Upgrades]], [[Backup Restore and PITR]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
+[[Operations]] is the entry. [[Installing and Packaging]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (since 0.3.0), [[Upgrades]], [[Backup Restore and PITR]], [[Clone and Snapshots]], [[Live Transfer]], [[Adopting a Database]], [[Credential Store]], [[Atomic Visibility]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
 
 ### 6. Glossary and FAQ
 
@@ -77,6 +92,12 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | Install a package or run a container | [[Installing and Packaging]] |
 | Run and configure a cluster | [[Administrator Guide]] and [[Operations]] |
 | Run a cluster on Kubernetes (since 0.3.0) | [[Kubernetes]] |
+| Back up and restore a table, a database or the cluster (since 0.4.0; off by default) | [[Backup Restore and PITR]] |
+| Copy a database or a table, keep a snapshot, go back (since 0.4.0; off by default) | [[Clone and Snapshots]] |
+| Move a database to another PostgreSQL server while it is in use (since 0.4.0) | [[Live Transfer]] |
+| Bring a database that SQL made under the control plane (since 0.4.0) | [[Adopting a Database]] |
+| Know how stored secrets are protected (since 0.4.0) | [[Credential Store]] |
+| Read distributed transactions whole across shard groups (since 0.4.0; off by default) | [[Atomic Visibility]] |
 | Warm tables in memory, advise memory, move the WAL of a server (since 0.3.0; off by default) | [[Memory and Warm-up]] |
 | Fix a problem | [[Troubleshooting]] and [[Runbooks]] |
 | Work on the code | [[Development and Testing]] and [[Contributing]] |
@@ -86,7 +107,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 - Source: <https://github.com/KingresDB/Kingres> (default branch `kingres-18`; `kingres-19` builds the same extensions against PostgreSQL 19).
 - The KingresDB-specific code and documentation are in `kingres/` and `contrib/kingres_*`. Everything else in the tree is the PostgreSQL source it is based on.
-- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md), which holds the phase table and the repository map, and the [user guide](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/README.md) (quickstart, installation, operator guide, upgrade, limitations).
+- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md), which holds the phase table and the repository map, and the [user guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/README.md) (quickstart, installation, operator guide, upgrade, limitations).
 
 ## Licence
 
@@ -94,7 +115,7 @@ KingresDB's own code is released under the GNU Affero General Public License, ve
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/architecture.md)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/releases.md)
-- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
+- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)

@@ -43,7 +43,7 @@ Points from the control plane README and the extension README:
 - Afterwards the old primary comes back as a standby, by `pg_rewind` or a new copy, and only a directory proved to be a former primary is touched.
 - A failover is refused while a rebalance is pending or running, and only one failover runs at a time cluster wide.
 - The failover of the map group (the leader's own server) is started by hand in mode `hard`, also while its server is alive (the leader judges the loss, fences its own primary of the map group and hands the lease to a standby's server), and is run by a standby of group 0 from a journal that survives a restart of `kingresd`. A hard failover that accepts a loss of data needs `kingres_admin`. The key of the certificate authority reaches the new leader only if the escrow was switched on beforehand (off by default); otherwise the new leader raises the critical alert `certificateAuthorityUnavailable` until the operator restores `pki/ca.key` and `pki/revoked.json` from a backup.
-- If the candidate of a map group failover or switchover dies and the map group has only one standby, every REST call answers 503. The declaration `lostServerId` (it carries the proof of the operator's session, [ADR 0026](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md)) needs a second standby; the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss`, run on the server of the old leader while `kingresd` is stopped, is the way out otherwise.
+- If the candidate of a map group failover or switchover dies and the map group has only one standby, every REST call answers 503. The declaration `lostServerId` (it carries the proof of the operator's session, [ADR 0026](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0026-the-candidate-of-the-map-group-receives-the-proof-of-the-operators-session.md)) needs a second standby; the local command `kingresd -release-map-hold -lost <serverId> -accept-data-loss`, run on the server of the old leader while `kingresd` is stopped, is the way out otherwise.
 - Automatic failover needs the server unheard for at least `max(timeoutSeconds, 3 x failure-timeout)`, a strict majority reporting it not live, no unfinished failover task and no failover of its groups in the last 5 minutes.
 
 ## 3. Switchover (planned, graceful)
@@ -116,7 +116,7 @@ sequenceDiagram
 - The job `ledger.round` wakes every 10 s on the manager leader and runs a round per database with a ledger every `publication.intervalSeconds`; it appends at most 9 999 blocks per round. A follower never signs; a leader that loses its term is refused at its first write.
 - A log never gets a smaller tree and never a second root for a size; signing and retiring a key exclude each other.
 - A head below what was published, or a changed published block, stops the log (`diverged`), raises the critical alert `ledgerChainDiverged` and repairs nothing. A group that cannot be read is marked stale and the digest says `complete: false`.
-- Restore protection: every holder of the key files keeps `published.json` with the highest size and root of every log; a database that is behind it signs nothing and raises `ledgerSignerUnavailable`. After a restore of the system database the operator accepts the loss, and the acceptance is a signed event ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)); the aggregate log and the events cannot be re-derived, so the logs fork against what was published.
+- Restore protection: every holder of the key files keeps `published.json` with the highest size and root of every log; a database that is behind it signs nothing and raises `ledgerSignerUnavailable`. After a restore of the system database the operator accepts the loss, and the acceptance is a signed event ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)); the aggregate log and the events cannot be re-derived, so the logs fork against what was published.
 - The listener is off by default (`--ledger-publication-listen`), serves GET and HEAD only, with no authentication. Tiles, bundles and events are immutable; the checkpoint and `keyring.json` are cached for 5 seconds.
 - The private keys are files; the review of the key handling found no path for a secret to a log, an answer or a stored row ([[Ledger Signing and Publication]]).
 
@@ -161,14 +161,14 @@ sequenceDiagram
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ha-phase5-part2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-19-kingres-verifier-publication-and-client-signatures.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0021-failover-in-kingresd.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5-part2.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingres-verifier-publication-and-client-signatures.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0021-failover-in-kingresd.md

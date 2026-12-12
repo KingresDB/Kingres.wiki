@@ -2,7 +2,7 @@
 
 `kingres-cli` is the command-line client of the KingresDB REST API. **It is part of release 0.2.0 (2026-11-30); it is not in 0.1.0 or 0.1.1.** From 0.2.0 it is in the Debian package as `/usr/bin/kingres-cli` (with the man page `kingres-cli(1)`), in the container image, and in the RPM, and it builds for Windows and macOS with `go build ./cmd/kingres-cli` in `kingres/control-plane` (no package is made for them). Until then, use the REST API ([[REST API Reference]]) or the console ([[Web Console]]).
 
-It calls only the REST API that the console uses. Everything it does is subject to the cluster roles of the signed-in PostgreSQL role and is written to the audit log ([[Security Model]], [[Control Plane and REST API]]). It is one static binary with the standard library only (plus `golang.org/x/term` for the password prompt). The reference is the [README of `kingres-cli`](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/cmd/kingres-cli/README.md); the operator guide, section 2a, shows it in use.
+It calls only the REST API that the console uses. Everything it does is subject to the cluster roles of the signed-in PostgreSQL role and is written to the audit log ([[Security Model]], [[Control Plane and REST API]]). It is one static binary with the standard library only (plus `golang.org/x/term` for the password prompt). The reference is the [README of `kingres-cli`](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/cmd/kingres-cli/README.md); the operator guide, section 2a, shows it in use.
 
 ## First steps
 
@@ -29,6 +29,22 @@ kingres-cli table distribute sales/public.orders --column customer_id --wait
 - **Ledger checks and the audit of the publication** (since 0.2.1; not in 0.2.0): `ledger check-reports` and `ledger check-report` list and show the stored reports of the ledger checks; `ledger verify --checks anchors` starts a verification with the check `anchors`; `ledger audit` shows the settings and state of the scheduled audit of the publication, `ledger audit-set` changes them, `ledger audit-now` runs an audit at once, and `ledger audit-ack` acknowledges an altered finding (per log with `--shard-group`). See [[Ledger Anchoring]].
 - **The rolling upgrade of a cluster** (phase 19; in release 0.3.0, **not in 0.2.x**, contract 0.39.0): `upgrade status`, `upgrade check`, `upgrade settings show` and `set`, `upgrade release list` and `fetch VERSION`, `upgrade upload add`, `show` and `delete` (the chunked upload of release files for a cluster with no way to GitHub), `upgrade preflight VERSION`, `upgrade start VERSION --confirm VERSION --confirm-backup [--accept-outage GROUPS]`, `upgrade show`, `pause`, `resume` and `cancel` for a run, `upgrade state clear` and `restore-primaries`, and `upgrade key list`, `add` and `retire`. The local commands of the helper, which root runs on a server, are not part of this tool. See [[Upgrades]].
 - **`api call` for the rest.** `kingres-cli api list [FILTER]` lists every operation of the contract the binary was built from, with the command that calls it. `kingres-cli api call OPERATION --path NAME=VALUE --query NAME=VALUE --data JSON|@file` calls any of them, including the first-run setup of a node and the operations that have no command of their own.
+
+## New commands in 0.4.0
+
+The commands follow the REST contract 0.53.0; `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
+
+- **Backup and restore** ([[Backup Restore and PITR]]): `backup enable`, `disable`, `status [--local]`, `settings show|set`, `server-settings show|set`; `backup repository list|show|create|create-s3|credentials|check-key|probe`; `backup retention show|set`; `backup lineage list`, `backup list|show|run|expire|verify`, `backup run list|show`; `backup schedule list|show|create|update|delete`; `backup restore-point list|show|create`; `backup catalog rebuild`; `backup restore plan|table|database|instance|cluster|resume|rollback|takeover|cleanup|list|show`. Four commands work on the server with no sign-in, as the service user: `backup archive abandon --local`, `backup summaries off --local`, `backup status --local` and `backup restore rollback-local`.
+- **Stored secrets** ([[Credential Store]]): `secret list`, `show`, `discard`, `confirm-rotated` and `rekey`.
+- **Trusted table owners** ([[Analytics Extensions]]): `settings trusted-owners list`, `add`, `remove`.
+- **Adoption** ([[Adopting a Database]]): `database unmanaged`, `database adopt-check DB` (exit status 7 when the database cannot be adopted) and `database adopt DB` (`--confirm` the name, `--ack CODE` for each warning, `--ledger-mode optIn`, `--durability`, `--owner`).
+- **Clone and snapshots** ([[Clone and Snapshots]]): `settings clone-snapshot show|set`; `database clone plan|DB NEW`, `database reopen`, `database snapshot list|show|create|update|delete|orphans|clone|go-back [plan]`; `table snapshot list|plan|create|update|delete|go-back [plan]`.
+- **Live transfer** ([[Live Transfer]]): `live-transfer settings`, `enable`, `disable`, `set`, `connection list|show|create|update|delete|test`, `list`, `show`, `start`, `abandon`, `rotate-secret`, `set-sequences`.
+- **Atomic visibility** ([[Atomic Visibility]]): `atomic-visibility status DB`, `set DB --mode MODE [--scope autocommit|statements]`, `kill`, `unkill`.
+- **The ledger witnesses and notary** ([[Ledger]]): `ledger witness list|add|update|remove|settings|policy`, `ledger notary status|on|off`, `ledger epoch show|start|resend|abandon`, and `ledger trust-file --with-witness-policy --with-notary-policy`.
+- **The OpenAPI document:** `kingres-cli openapi [--format yaml|json] [--out FILE] [--check]` fetches the document that the server serves for its own version; `--check` compares its revision with the one the program was built against.
+- **Upgrade of a cluster of images:** `upgrade start` refuses a cluster that runs from the container image and says to change the resource ([[Kubernetes]]); `upgrade status` shows the image run and the server it waits for.
+- **`cluster status`** counts the open alerts of all servers and says `(partial: no count from SERVER)` when a server did not answer (issue 66).
 
 ## Authentication and packages (0.3.0)
 

@@ -1,6 +1,6 @@
 # Kubernetes
 
-> **Released in 0.3.0 (2026-12-05); current in 0.3.1 (2026-12-07). Two things to know first: from 0.3.1 the operator image `kingres/operator:0.3.1` is on Docker Hub and on ghcr.io, and the two Helm charts are published as OCI artifacts on ghcr.io (0.3.0 had neither: its image was published afterwards, by hand, and its charts are only in the source tree); and there is no console or operator upgrade of a cluster of pods in 0.3.x (the upgrade is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.3.1-pg18` and `-pg19` and, since 0.3.1, also at `oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator` (version 0.3.1; there is no classic chart repository). The server images are `kingres/kingres:0.3.1-pg18` and `kingres/kingres:0.3.1-pg19` on Docker Hub (and `ghcr.io/kingresdb/kingres` with the same tags).
+> **Released in 0.3.0 (2026-12-05); current in 0.4.0 (2026-12-12). Two things to know first: the operator image `kingres/operator:0.4.0` is on Docker Hub and on ghcr.io, and the two Helm charts are published as OCI artifacts on ghcr.io; and from 0.4.0 the operator upgrades a cluster of pods (the step into 0.4.0 from 0.3.x is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.4.0-pg18` and `-pg19` and, since 0.3.1, also at `oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator` (version 0.4.0; there is no classic chart repository). The server images are `kingres/kingres:0.4.0-pg18` and `kingres/kingres:0.4.0-pg19` on Docker Hub (and `ghcr.io/kingresdb/kingres` with the same tags).
 
 Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). It changes no REST contract (the contract is 0.42.0 in 0.3.1, the same as without Kubernetes). The files are in `kingres/deploy/helm/kingres-cluster/`, `kingres/deploy/helm/kingres-operator/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
 
@@ -42,12 +42,12 @@ Use the operator path unless you must have no controller in the cluster. A clust
 
 ## The operator image and the source tree
 
-Since 0.3.1 you do not need to build the operator image: `docker pull kingres/operator:0.3.1` (Docker Hub, amd64 and arm64; also `ghcr.io/kingresdb/operator:0.3.1`) and the charts default to it. For a kind cluster, load it with `kind load docker-image kingres/operator:0.3.1 --name kingres`, or let the nodes pull it. The source tree is still needed to install the charts from files, and to build the image yourself (the only way for 0.3.0, whose image is `kingres/operator:0.3.0`):
+Since 0.3.1 you do not need to build the operator image: `docker pull kingres/operator:0.4.0` (Docker Hub, amd64 and arm64; also `ghcr.io/kingresdb/operator:0.4.0`) and the charts default to it. For a kind cluster, load it with `kind load docker-image kingres/operator:0.4.0 --name kingres`, or let the nodes pull it. The source tree is still needed to install the charts from files, and to build the image yourself (the only way for 0.3.0, whose image is `kingres/operator:0.3.0`):
 
 ```
-git clone --branch kingres-0.3.1-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
+git clone --branch kingres-0.4.0-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
 bash kingres/operator/scripts/build-image.sh --arch amd64      # optional, only to build the image yourself
-docker tag kingres/operator:0.3.1-amd64 kingres/operator:0.3.1
+docker tag kingres/operator:0.4.0-amd64 kingres/operator:0.4.0
 ```
 
 To use an image of your own, push it to your registry and set `image.repository` (operator chart) or `formation.image.repository` (cluster chart).
@@ -66,7 +66,7 @@ kubectl -n db create secret generic kdb-admin-bootstrap \
 or, without the source tree, from the published chart (0.3.1 and later):
 
 ```
-helm install kop oci://ghcr.io/kingresdb/charts/kingres-operator --version 0.3.1 -n kingres-system \
+helm install kop oci://ghcr.io/kingresdb/charts/kingres-operator --version 0.4.0 -n kingres-system \
   --set 'managedClusters[0].name=kdb' --set 'managedClusters[0].namespace=db'
 ```
 
@@ -79,7 +79,7 @@ metadata: {name: kdb, namespace: db}
 spec:
   servers: 3
   postgresMajor: 18
-  version: "0.3.1"
+  version: "0.4.0"
   resources: {memory: 8Gi}
   storage: {size: 200Gi}
   scheduling: {antiAffinity: required}
@@ -129,7 +129,7 @@ These are procedures for you with the chart; the operator does them (except the 
 - **A lost node.** A pod on an unreachable node stays `Terminating`; the chart and the operator never force-delete it. Once you know the node is gone, taint it `node.kubernetes.io/out-of-service` or delete the node object. Failover is `kingresd`'s and is off by default, so fail the groups over by hand or switch it on in the console.
 - **A change of the template** (image, memory limit, `extraEnv`) restarts nothing (`OnDelete`): delete the pods one at a time, the manager leader's server last, waiting for the cluster to be healthy after each.
 - **A node drain** is held by the disruption budget to one pod at a time; the operator closes the budget while a server is dead and opens it again after 15 minutes.
-- **Backup.** A snapshot of the volumes is not a backup of a cluster of several groups, and a namespace is not a backup either: deleting it deletes the claims. There is no managed backup in 0.3.x (planned for 0.4.0); see [[Backup Restore and PITR]] for the physical and logical backups by hand.
+- **Backup.** A snapshot of the volumes is not a backup of a cluster of several groups, and a namespace is not a backup either: deleting it deletes the claims. Managed backup and restore is built in 0.4.0 (off until switched on, and a restore of a cluster is not available in a container); see [[Backup Restore and PITR]].
 
 `helm uninstall` leaves the volume claims and the Secrets; installing again with the same name in the same namespace adopts the cluster. With the operator, delete the `KingresCluster` first and the namespace after it, or the resource stays in `Terminating` until you remove the finalizer `db.kingresdb.com/cleanup` by hand.
 
@@ -137,20 +137,45 @@ These are procedures for you with the chart; the operator does them (except the 
 
 The first server holds the key of the certificate authority of the cluster. With the escrow on (the default), a sealed copy goes to the servers that can become the manager leader, once a standby of the map group is ready. With the escrow off, copy `pki/ca.key` and `pki/revoked.json` off the cluster. Without the key a cluster cannot add a server or renew a certificate. Separately, in operator mode the Secret `kdb-rest-ca` holds the key of the CA of the REST certificate; back it up with your other Secrets.
 
-## Upgrade: manual in 0.3.x
+## Upgrade by the operator (since 0.4.0)
 
-There is no console or operator upgrade on Kubernetes in 0.3.0 or 0.3.1. The upgrade of phase 19 (see [[Upgrades]]) does not offer a cluster of pods, and the operator reports `UpgradeUnsupported` and changes nothing. The update run for pods and the operator's update controller are planned for 0.4.0.
+**Available from 0.4.0. The step into 0.4.0 is the manual procedure below:** the run is a task of the running `kingresd`, and a cluster that runs 0.3.x has none (the operator reports `UpgradeUnsupported` / `NoImageRun` and changes nothing). From 0.4.0 to the release after it, the operator does the upgrade.
+
+`kingresd` stays the authority: it chooses the order of the servers (the manager leader's server last), runs the preflight, waits for every standby to be in sync before the next server, migrates the system database and updates the extensions. The operator only starts the run after you approved it, and deletes the one pod that the run says it waits for. It never pauses, resumes or cancels the run, never rolls back, never answers a confirmation for you and never does a failover.
+
+**What you need.** Every server runs from the image and runs a version that has the image run; the project release key is trusted by the cluster (add the published key once with `kingres-cli upgrade key add`); the signed files of the target release are in the store of the cluster (fetch them in the console, which needs the setting `fetchEnabled` that only an administrator switches on, or upload them).
+
+**Steps.**
+
+1. Change `spec.version` and `spec.image.digest` (the `sha256:` digest of the image you pulled and checked; a tag alone is refused; the signed `kingres-image-digests` of the release lets you check it). Nothing restarts: `status.update` says `Staged` with a revision number, and the condition `UpdatePending` says what to do.
+2. Approve that revision in `spec.update.approve`: the revision number, the same digest, the target version typed again, `backupConfirmed: true` (a backup exists and is restorable; nothing checks it), and `acceptedOutages` listing the groups without a synchronous standby (with the default of 3 servers and 1 standby per group no group has one, so every approval needs it; the condition `UpdateBlocked` names the groups), and `acceptVisibilityGap: true` only when a database uses atomic visibility. An approval of another revision is no approval.
+3. The operator starts the run (`kingres-cli upgrade status` and the Upgrade page show it as an image run and name the server it waits for). The Upgrade page and `kingres-cli upgrade start` never start the run of a cluster of images: they refuse and say to change the resource. One server at a time, the pod that the run waits for is deleted (a normal delete, never forced) and the run waits for it to come back on the new image and for its standbys to be in sync.
+4. At the end the run migrates the system database, updates the extensions in every database and clears `mixed`; the operator clears `status.update`. While the update runs the operator holds every other change that touches pods.
+
+**The image check on the nodes (`spec.update.imageCheck`).** With the default `Manual` the operator makes no check: pull the image on the nodes yourself so that no pod ends in `ImagePullBackOff` after the first server was restarted. With `Pod` (chart value `imageCheck.enabled=true`, which also gives the operator the verb `create` on pods and renders an admission policy that lets it create nothing but that pod) the operator makes one short-lived pod per node that hosts a server, pinned to the node, with the approved digest and the command `kingresd -version`, waits for it and deletes it. A node that cannot pull or run the image gives `UpdateBlocked` with the reason `ImageCheckFailed`, and a denial of the admission policy gives `ImageCheckRefusedByPolicy`; nothing is started.
+
+**When it stops.** If the new image cannot be pulled or the new pod does not start, the run waits 30 minutes for that server and then pauses; the condition `UpdateBlocked` says `RunPaused`. Fix the cause and resume the run in the console. There is no rollback and no restore of the cluster as the exit of a failed image upgrade: roll forward, or restore from the backup. Refusals: a downgrade, a target below `min_from`, a changed internal API or preload list, a cluster that mixes servers from packages and from images, a version that has no image run, a release that is not in the store (`ReleaseNotInStore`).
+
+**Other changes in 0.4.0.** The PostgreSQL server certificate on port 5432 names the client Service (`<name>-client` and its namespace forms), so `sslmode=verify-full` works through the Service. The chart and the operator refuse a network with host bits set (`10.1.2.3/16`) and the formation Job names the refused field. The operator's Role gains `delete` on `pods`, and its CRD gains status fields. The operator image is `kingres/operator:0.4.0`.
+
+**What was run.** On kind (kind v0.33.0, Kubernetes v1.37.0) on 2026-12-10, on PostgreSQL 18 and 19: the operator upgrade by an image run (the refusals, the approval, a pod deleted once and only once with the operator killed after each deletion) and the manual step from 0.3.1. A pod deleted by hand was run on PostgreSQL 19 only, and the image check pod and its reasons on PostgreSQL 18 only. The message of the formation Job for a refused host-bits field was proved by a unit test only, the rendered Ingress with the masked network was not seen on kind, and the pulls of the 0.4.0 images and the clone of its tag were not run on kind.
+
+## Upgrade: the manual procedure (into 0.4.0, and for 0.3.x)
+
+The manual procedure serves the step into 0.4.0 and any cluster the operator cannot upgrade.
 
 The manual procedure, one KingresDB version to the next of the same PostgreSQL major, after a backup and after pulling the new image on the nodes:
 
-1. Change the image of the StatefulSet (`kubectl -n db set image sts/kdb kingresd=kingres/kingres:0.3.1-pg18`). Nothing restarts. Do not edit the `KingresCluster` or run `helm upgrade` meanwhile.
+1. Change the image of the StatefulSet (`kubectl -n db set image sts/kdb kingresd=kingres/kingres:0.4.0-pg18`). Nothing restarts. Do not edit the `KingresCluster` or run `helm upgrade` meanwhile.
 2. Delete the pods one at a time, the server of the manager leader last. After each one wait until the pod is Ready on the new image, every server is live and every standby streams with a small lag.
 3. When every pod runs the new image, update the extensions in every database, on every primary instance of every server, if the release changed any (see [[Upgrades]]).
 4. Check that the alert `versionMismatch` is gone and every server is live. With the operator, then set `spec.version` to the new version, last.
 
 While the pods differ, the cluster is mixed: distributed scans fail until the extensions are updated, no server is added or removed, and there is no switchover. There is no rollback; the backup is the way back. The script `kingres/deploy/test/upgrade/test-upgrade.sh` runs exactly these steps on a cluster of pods (on kind with `run-kind.sh`).
 
-**From 0.3.0 to 0.3.1:** 0.3.1 adds a library to the preload list of every instance (for the stored LDAP bind password), so every instance restarts. On Kubernetes the restart of a pod restarts all its instances, so the procedure above is enough; upgrade the operator chart too. The charts of 0.3.1 default to the operator image `kingres/operator:0.3.1`, which is on Docker Hub; set `formation.image.tag=0.3.0` only if you want to keep the older operator image for a while. The manual steps are also in [From 0.3.0 to 0.3.1](https://github.com/KingresDB/Kingres/blob/kingres-18-0.3/kingres/docs/guide/upgrade.md) of the upgrade guide.
+**From 0.3.0 to 0.3.1 (history):** 0.3.1 adds a library to the preload list of every instance (for the stored LDAP bind password), so every instance restarts. On Kubernetes the restart of a pod restarts all its instances, so the procedure above is enough; upgrade the operator chart too. The charts of 0.3.1 default to the operator image `kingres/operator:0.3.1`, which is on Docker Hub; set `formation.image.tag=0.3.0` only if you want to keep the older operator image for a while. The manual steps are also in [From 0.3.0 to 0.3.1](https://github.com/KingresDB/Kingres/blob/kingres-0.3.1-pg18/kingres/docs/guide/upgrade.md) of the upgrade guide.
+
+**From 0.3.1 to 0.4.0:** upgrade the operator chart first (the Role gains `delete` on `pods`, and the CRD gains `status.update.runId`, `releasedRevision` and `imageDigest`; `helm upgrade` carries the CRD), then the steps above with the manager leader's server last, then update the extensions (`kingres_shard` 0.10 to 0.12, `kingres_timepart` 0.4 to 0.5). Restart every instance before `kingres-cli secret rekey` ([[Upgrades]], [[Credential Store]]). The charts of 0.4.0 default to the operator image `kingres/operator:0.4.0`.
 
 ## Troubleshooting, the short list
 

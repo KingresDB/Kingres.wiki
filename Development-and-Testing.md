@@ -6,7 +6,7 @@ KingresDB does not use GitHub Actions: Actions is off for the repository, and no
 
 ## Rules
 
-From [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md):
+From [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md):
 
 1. Every phase deliverable includes tests; a phase is not finished while its features have no tests.
 2. A bug fix starts with a test that fails without the fix.
@@ -82,7 +82,7 @@ npm run e2e             # needs Windows with WSL2, Go and Chrome or Edge; run it
 
 ### C formatting
 
-New C code is formatted with the tree's `pgindent`, using `src/tools/pgindent/typedefs.list`; the code should look like PostgreSQL C code. Every GUC carries the extension's prefix, and every error has a specific SQLSTATE and a test that asserts it. The rules per language are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md).
+New C code is formatted with the tree's `pgindent`, using `src/tools/pgindent/typedefs.list`; the code should look like PostgreSQL C code. Every GUC carries the extension's prefix, and every error has a specific SQLSTATE and a test that asserts it. The rules per language are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md).
 
 ## Definition of done
 
@@ -90,12 +90,16 @@ A change is done when: it has tests at the right layer and the relevant suites p
 
 ## Reviews, mutants, fuzzing
 
-Independent reviews, one-line mutants, fuzzing of the verifier and comparison of generated statements with a single node are part of how the project is checked, not of a pipeline. They are described on [[Review Process]] and [[Testing Strategy]]; the reports are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18/kingres/docs/reviews). The state of the reviews is on [[Status and Roadmap]] and [[Limitations and Known Issues]].
+Independent reviews, one-line mutants, fuzzing of the verifier and comparison of generated statements with a single node are part of how the project is checked, not of a pipeline. They are described on [[Review Process]] and [[Testing Strategy]]; the reports are in [kingres/docs/reviews](https://github.com/KingresDB/Kingres/tree/kingres-18-0.4/kingres/docs/reviews). The state of the reviews is on [[Status and Roadmap]] and [[Limitations and Known Issues]].
 
 ## Shared machines and resources
 
 - The control plane's integration script takes a system-wide Windows mutex per lane, so runs of the same lane by several people on one machine queue behind each other ([[Testing Strategy]]); give each lane its own installation (`-Install`) when the extensions differ.
 - Each test run uses its own private copy of a PostgreSQL installation, because `ext.sh` installs extensions into the installation it is given.
+
+## The tooling of phase 17 (0.4.0)
+
+The benchmark and chaos tooling (design: `kingres/docs/design/benchmark-chaos-phase17.md`) ships in 0.4.0 with a recorded correctness campaign; it publishes no performance figures. See [[Testing Strategy]].
 
 ## Where to go next
 
@@ -103,16 +107,16 @@ Independent reviews, one-line mutants, fuzzing of the verifier and comparison of
 
 ## Sources
 
-- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md)
-- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/coding-standards.md)
-- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/documentation.md)
-- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/core-patches.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md)
-- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/README.md)
-- [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/README.md)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/dev/ext-majors.sh)
-- [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/worklog.md)
-- [kingres/control-plane/scripts/run-integration.ps1](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/scripts/run-integration.ps1)
-- [kingres/verifier/scripts/fuzz.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/scripts/fuzz.sh)
+- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md)
+- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md)
+- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/documentation.md)
+- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/core-patches.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
+- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/README.md)
+- [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/ext-majors.sh)
+- [kingres/docs/worklog.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/worklog.md)
+- [kingres/control-plane/scripts/run-integration.ps1](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/scripts/run-integration.ps1)
+- [kingres/verifier/scripts/fuzz.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/scripts/fuzz.sh)

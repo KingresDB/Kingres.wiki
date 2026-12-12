@@ -59,18 +59,22 @@ A sketch is a column value. A rollup is rebuilt for a whole window or fed each s
 | Ledger signing keys | Created, rotated, retired (bounded by `max_tree_size`) and revoked by tasks; a retired key's old signatures stay valid. See [[Ledger Signing and Publication]]. |
 | Staged transfer files (`kingres_cp.data_transfer`) | A table or database export, or an upload, is a sealed (encrypted) file in the staging directory of the manager leader. It expires after `dataTransfer.retentionHours` (1 to 168; 24 hours by default); a janitor deletes expired files, and an upload that received no bytes for 48 hours. An upload of a database import that is pending, running or paused is kept. Transfers are off until `dataTransfer.enabled` is on. |
 
+## Backup, clone and snapshot (0.4.0)
+
+Managed backup keeps incremental physical backups and a WAL archive in a repository, with retention (two full backups and fourteen days by default, six incrementals per full backup) and restore points ([[Backup Restore and PITR]]). A clone or a snapshot of a database is a copy on the same servers; a snapshot of a table is a table in the schema `kingres_snapshot`; nothing expires by itself unless an administrator gives it a date, and a kept state before every going back stays until deleted ([[Clone and Snapshots]]). A time-partitioned table may have a DEFAULT partition from `kingres_timepart` 0.5 while it is empty, and `kingres_timepart` never moves rows out of the default ([[Analytics Extensions]]).
+
 ## Archives
 
-There is no long-term archive subsystem. What exists: **export and import**. A table can be exported as CSV and imported again (all-or-nothing, with a commit marker), and a whole database can be exported as one zip archive (`exportDatabase`), the archive validated without touching any database (`validateDatabaseArchive`) and imported as a new database (`importDatabase`). The archive carries structure and data but no roles, grants, functions, triggers, policies or large objects, and a ledger table restarts its chain on import ([[Administrator Guide]]). Staged files expire as described above. Other things that keep data for a time: a detached time partition (kept as an ordinary table), the old copy of a moved bucket or rebuilt table (kept for the cleanup delay), and a WORM anchor target (an object store with Object Lock, written by the anchoring, which stores signed checkpoints and not row data). Write-ahead log archiving and point-in-time recovery are not configured by KingresDB; see [[Backup Restore and PITR]].
+There is no long-term archive subsystem (backups are described above). What exists: **export and import**. A table can be exported as CSV and imported again (all-or-nothing, with a commit marker), and a whole database can be exported as one zip archive (`exportDatabase`), the archive validated without touching any database (`validateDatabaseArchive`) and imported as a new database (`importDatabase`). The archive carries structure and data but no roles, grants, functions, triggers, policies or large objects, and a ledger table restarts its chain on import ([[Administrator Guide]]). Staged files expire as described above. Other things that keep data for a time: a detached time partition (kept as an ordinary table), the old copy of a moved bucket or rebuilt table (kept for the cleanup delay), and a WORM anchor target (an object store with Object Lock, written by the anchoring, which stores signed checkpoints and not row data). Write-ahead log archiving and point-in-time recovery are not configured by KingresDB; see [[Backup Restore and PITR]].
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_columnar/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/contrib/kingres_sketch/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/analytics-phase12-storage.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0020-no-bundled-metrics-store.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-storage.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md

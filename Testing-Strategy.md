@@ -1,6 +1,6 @@
 # Testing Strategy
 
-How KingresDB is tested, layer by layer, and how the layers fit with the independent reviews. The commands for running them are on [[Development and Testing]] and [[Building from Source]]; this page explains the strategy. The authority is [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md). **No check runs on GitHub**: Actions is off for the repository by decision of the project owner, so every suite runs on a developer's machine and its result is recorded in the work log.
+How KingresDB is tested, layer by layer, and how the layers fit with the independent reviews. The commands for running them are on [[Development and Testing]] and [[Building from Source]]; this page explains the strategy. The authority is [testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md). **No check runs on GitHub**: Actions is off for the repository by decision of the project owner, so every suite runs on a developer's machine and its result is recorded in the work log.
 
 ## Principles
 
@@ -27,7 +27,7 @@ How KingresDB is tested, layer by layer, and how the layers fit with the indepen
 Further points:
 
 - **Hook chaining.** Every extension has a test that loads another module using the same hook.
-- **Documented anomaly.** With two-phase commit and no global snapshot ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md)) a cross-shard read can see a partially committed distributed transaction. A test documents it so a later change is noticed.
+- **Documented anomaly.** With two-phase commit and no global snapshot ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md)) a cross-shard read can see a partially committed distributed transaction. A test documents it so a later change is noticed.
 - **Upgrade.** Each extension has a test that upgrades from the oldest supported version and compares the result with a fresh install.
 - **Failure tests.** Behaviours the architecture document marks as needing verification (simultaneous failure of the map group and a shard group, router behaviour during a switchover, in-doubt transactions after failover) get a test when their feature is built.
 - **Assertions.** C tests run on a build with assertions enabled (`build.sh` configures one); the release build recipe turns assertions off, so release artifacts are tested separately by the package tests.
@@ -39,6 +39,12 @@ An extension change is complete only when `kingres/dev/ext-majors.sh <extension>
 ## Integration tests and the shared machine
 
 The integration suite of the control plane builds the test binaries for Linux, copies them into WSL2 and runs them against a private PostgreSQL installation, using a port range of its own and throwaway directories. Because two runs of the same lane would share the staging directory, `run-integration.ps1` takes a system-wide Windows mutex per lane (`Global\kingres-cp-integration` followed by the lane's suffix); runs of the same lane on one machine queue behind it, and runs of different lanes (`-Lane`) run side by side, each with its own staging area, directory of binaries in WSL and, when its extensions differ, its own installation (`-Install`). The run roots and port slices of `run-wsl-tests.sh` keep concurrent runs apart. Tests allowed to skip in the WSL run are listed with a reason in `scripts/wsl-allowed-skips.txt` (the third-party test vectors of the anchoring packages are not in the repository). `KINGRES_TEST_KEEP=1` keeps a run's directories for a post-mortem. Each run works in a private copy of an installation; extensions are never installed into a shared one.
+
+## The gate of 0.4.0 and the correctness campaign
+
+The release gate of 0.4.0 ran, on both PostgreSQL majors from one source: the core regress suites; the suites of every extension (`kingres_shard` TAP and regress, `kingres_ledger`, `kingres_columnar`, `kingres_timepart`, `kingres_sketch`, the LDAP password library, with the install and update scripts checked byte for byte); the cluster tests of the control plane (one at a time); the package tests (Ubuntu 24.04, Debian 12 and Debian 13 packages, and the RPM targets, including an upgrade from 0.3.1 to 0.4.0 and the modes of the packaging); LDAP-enabled and GSSAPI installs; and on kind the chart's host-bit rules, the check of the image by a pod, the manual step into 0.4.0 and the upgrade of a cluster by the operator (2026-12-10, PostgreSQL 18 and 19). The record of the final checks names, for every check, the commit it ran on; after a fix only what the fix touches is run again, and the rest is carried over and said so. The Go tests of the control plane were not run on Windows for this release (they ran on Linux and passed).
+
+**Phase 17 tooling.** The release carries the benchmark and chaos harness and a recorded correctness campaign (a recorded history of client operations and a checker for the guarantees that exist, which are not serializability across groups). **No performance figures are published in 0.4.0**, because no rented machines were used; benchmarks are published only from rented dedicated machines (ADR 0056).
 
 ## Fuzzing and generated comparison
 
@@ -59,15 +65,15 @@ A change is done when it has tests at the right layer and the relevant suites pa
 
 ## Sources
 
-- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/dev/testing.md)
-- [kingres/control-plane/scripts/run-integration.ps1](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/scripts/run-integration.ps1)
-- [kingres/control-plane/scripts/wsl-allowed-skips.txt](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/control-plane/scripts/wsl-allowed-skips.txt)
-- [kingres/verifier/scripts/fuzz.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/verifier/scripts/fuzz.sh)
-- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/README.md)
-- [kingres/web/package.json](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/web/package.json)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/api/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/packaging/README.md)
-- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/dev/ext-majors.sh)
-- [kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md)
-- [kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
+- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md)
+- [kingres/control-plane/scripts/run-integration.ps1](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/scripts/run-integration.ps1)
+- [kingres/control-plane/scripts/wsl-allowed-skips.txt](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/scripts/wsl-allowed-skips.txt)
+- [kingres/verifier/scripts/fuzz.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/scripts/fuzz.sh)
+- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/README.md)
+- [kingres/web/package.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/package.json)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/ext-majors.sh)
+- [kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md)
+- [kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
