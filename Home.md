@@ -55,7 +55,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Administrator Guide]] | [[Cluster Setup]], [[Servers Databases and Roles]], [[Rebalancing]], [[High Availability]], [[Configuration]], [[Upgrades]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (warm-up of tables and the WAL move; since 0.3.0, off by default) |
 | [[REST API Reference]] | Operations, authentication, errors and versioning of the contract; see also [[Control Plane and REST API]] |
 | [[Web Console]] | A guide to every page of the console |
-| [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.2.2 image (the console of 0.4.0 has more pages: see [[Web Console]]) |
+| [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.4.0 image, including backup and restore, warm-up, clone and snapshots, adoption and the new settings (the reference of every page is [[Web Console]]) |
 | [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
 | [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
