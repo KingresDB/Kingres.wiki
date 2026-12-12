@@ -110,7 +110,7 @@ What it does not give:
 
 **After the restore:** a restored map primary ends on a new timeline, which the catalog reads as "promoted without it". Run `SELECT kingres.promote_node(<the map primary's node id>)` on the map primary (it needs the majority of the other groups, which are restored too; repeat until the answer is `already`).
 
-PITR itself is PostgreSQL's: KingresDB gives the coordinated name, not the WAL archive. Archive settings (`archive_command` and `restore_command`) are refused by name in the configuration page of the console because PostgreSQL 18 shows them to every database user.
+With the manual tools, PITR itself is PostgreSQL's: KingresDB gives the coordinated name, not the WAL archive. Since 0.4.0 the managed backup keeps the WAL archive and restores to a restore point, the end of the archive or (for a table or database in a cluster of one shard group) a time; see [Managed backup and restore (0.4.0)](#managed-backup-and-restore-040) above. Archive settings (`archive_command` and `restore_command`) are refused by name in the configuration page of the console because PostgreSQL 18 shows them to every database user.
 
 ## What a restore means for the ledger
 
