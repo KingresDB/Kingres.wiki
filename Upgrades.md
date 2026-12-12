@@ -34,13 +34,13 @@ Install the new files on every node, restart the nodes, then run `ALTER EXTENSIO
 
 | Extension | Version | Update paths | Notes |
 |---|---|---|---|
-| `kingres_shard` | 0.9 | 0.1 to 0.2 to ... to 0.9; one `ALTER EXTENSION kingres_shard UPDATE` takes any of them to 0.9 | See the order below |
+| `kingres_shard` | 0.12 | 0.1 to 0.2 to ... to 0.9 to 0.10 to 0.11 to 0.12; one `ALTER EXTENSION kingres_shard UPDATE` takes any of them to 0.12 | See the order below |
 | `kingres_ledger` | 0.3 | 0.1 to 0.2, 0.2 to 0.3, and 0.1 to 0.3 in one step | The 0.3 SQL needs the 0.3 library, and the ledger is not written until the update has run. Client keys and signature policies need 0.3 in every group |
 | `kingres_columnar` | 0.2 | 0.1 to 0.2 | One `ADD COLUMN` on the stripe catalog. Tables of 0.1 stay readable and writable before and after; **there is no way back** (0.1 refuses the format of 0.2). `pg_upgrade` is not supported for columnar tables. Update it before `kingres_timepart` converts an indexed partition |
-| `kingres_timepart` | 0.3 | 0.1 to 0.2, 0.2 to 0.3; one `UPDATE` takes any of them to 0.3 | 0.2 adds the conversion of old partitions to columnar storage; 0.3 adds policies on user-partitioned distributed tables, which need `kingres_shard` 0.9 |
+| `kingres_timepart` | 0.5 | 0.1 to 0.2, 0.2 to 0.3, 0.3 to 0.4, 0.4 to 0.5; one `UPDATE` takes any of them to 0.5 | 0.5 accepts a table with a DEFAULT partition (issue 58); 0.4 honours the feature locks of extension management (`KE007`); 0.2 adds the conversion of old partitions to columnar storage; 0.3 adds policies on user-partitioned distributed tables, which need `kingres_shard` 0.9 |
 | `kingres_sketch` | 1.0 | none (one version) | |
 
-`kingres_shard` 0.8 added splitting a bucket, weights, plans by disk size and distributed schemas; 0.9 adds columnar tables, the refusal of ledger tables by `create_distributed_table`, approximate `count(DISTINCT)`, and schemas in the rebalance plan and in `check_cluster`. The version check of a bucket move asks for 0.9 on every active primary.
+`kingres_shard` 0.11 adds `kingres.lock_table_everywhere` (clone and snapshot, phase 23) and 0.12 the objects of atomic visibility (phase 8). `kingres_shard` 0.8 added splitting a bucket, weights, plans by disk size and distributed schemas; 0.9 adds columnar tables, the refusal of ledger tables by `create_distributed_table`, approximate `count(DISTINCT)`, and schemas in the rebalance plan and in `check_cluster`. The version check of a bucket move asks for 0.9 on every active primary.
 
 ### Order for `kingres_shard`
 

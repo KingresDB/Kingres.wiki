@@ -106,7 +106,7 @@ Git Bash (MSYS) converts an argument that looks like a Unix path into a Windows 
 
 ## Is there a container image on Docker Hub?
 
-Yes: `docker pull kingres/kingres:0.3.1-pg18` (or `0.3.1-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, `0.2.3-pg18`, `0.2.3-pg19`, `0.3.0-pg18`, `0.3.0-pg19`, `0.3.1-pg18`, `0.3.1-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.3.1; there is no tag without the major. Use 0.3.1, not 0.1.0. The operator image is `kingres/operator:0.3.1`, and the images and Helm charts are also on ghcr.io. See [[Installing and Packaging]].
+Yes: `docker pull kingres/kingres:0.4.0-pg18` (or `0.4.0-pg19`). The tags are `0.1.0-pg18`, `0.1.0-pg19`, `0.1.1-pg18`, `0.1.1-pg19`, `0.2.0-pg18`, `0.2.0-pg19`, `0.2.1-pg18`, `0.2.1-pg19`, `0.2.2-pg18`, `0.2.2-pg19`, `0.2.3-pg18`, `0.2.3-pg19`, `0.3.0-pg18`, `0.3.0-pg19`, `0.3.1-pg18`, `0.3.1-pg19`, `0.4.0-pg18`, `0.4.0-pg19`, and `latest-pg18` and `latest-pg19`, which point to 0.4.0; there is no tag without the major. Use 0.4.0, not 0.1.0. The operator image is `kingres/operator:0.4.0`, and the images and Helm charts are also on ghcr.io. See [[Installing and Packaging]].
 
 ## Does it run on Fedora, RHEL, AlmaLinux or Rocky Linux?
 

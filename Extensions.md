@@ -1,5 +1,7 @@
 # Extensions
 
+**Release 0.4.0 changes little here:** the registry holds the same entries, the Debian 12 and Debian 13 packages carry the same three bundled extensions with their own digest sets (a target whose digests are not pinned ships without them; the release notes say so), and `kingres_shard` is at 0.12. The versions of release 0.4.0 are in the table "Versions in release 0.4.0" below.
+
 **Everything on this page is part of release 0.2.0 (2026-11-30) and of 0.2.1 (2026-12-02), which adds pg_cron; 0.1.0 and 0.1.1 have none of it.** It is phase 15, the management of third-party PostgreSQL extensions ([ADR 0029](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0029-third-party-extensions-come-from-a-registry-and-are-installed-cluster-wide.md), Accepted 2026-11-23; design [extension-management-phase15.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/extension-management-phase15.md)). It is built in `kingres_shard` 0.10, the REST contract 0.35.0 (14 operations added, 192 in all; additive only) and the system database migration 0046. Two real extensions are bundled in the Debian package, the image and the RPM packages: **pgvector 0.8.7** and **pgaudit** (see "The bundled extensions"). **pg_cron is not part of 0.2.0**: it was built and tested and then withheld, because it could not be switched on through the control plane; it is bundled again in 0.2.1 (the REST contract is 0.37.0 with 199 operations in 0.2.1).
 
 ## The idea
@@ -34,7 +36,7 @@ So files that are **missing** on a new node or a standby are `KE004` (a requirem
 
 ## Feature locks in every KingresDB extension
 
-An extension that cannot live next to a KingresDB feature on the same data is admitted under a lock: it can be switched on only when the features it needs free are not in use (`KE006`), and while it is on those features are refused (`KE007`) wherever they start. The locks are honoured **inside the other KingresDB extensions too**, not only at the entry points of sharding and moves: `kingres_timepart` 0.4 (`timepart_set_policy`, `create_time_partitions`, `drop_old_time_partitions`, `timepart_adopt`, `timepart_begin_run`; `ALTER EXTENSION kingres_timepart UPDATE`), `kingres_columnar` (every new columnar relation), `kingres_ledger` (`ledger_enable`), `kingres_sketch` (the functions that start a sketch and `SET kingres_shard.count_distinct_mode = approximate`) and the setting `shippable_extensions` for the pushdown. What exists keeps working (a columnar table, a ledger, a sketch that is read). A server without `kingres_shard` has no lock. The guards read the registry only when a superuser owns it, and take the shared feature lock of `kingres_shard`, so a switch-on cannot race a concurrent use; on a hot standby they take no lock. `kingres.feature_set` shows the state of each feature.
+An extension that cannot live next to a KingresDB feature on the same data is admitted under a lock: it can be switched on only when the features it needs free are not in use (`KE006`), and while it is on those features are refused (`KE007`) wherever they start. The locks are honoured **inside the other KingresDB extensions too**, not only at the entry points of sharding and moves: `kingres_timepart` 0.4 and later (`timepart_set_policy`, `create_time_partitions`, `drop_old_time_partitions`, `timepart_adopt`, `timepart_begin_run`; `ALTER EXTENSION kingres_timepart UPDATE`), `kingres_columnar` (every new columnar relation), `kingres_ledger` (`ledger_enable`), `kingres_sketch` (the functions that start a sketch and `SET kingres_shard.count_distinct_mode = approximate`) and the setting `shippable_extensions` for the pushdown. What exists keeps working (a columnar table, a ledger, a sketch that is read). A server without `kingres_shard` has no lock. The guards read the registry only when a superuser owns it, and take the shared feature lock of `kingres_shard`, so a switch-on cannot race a concurrent use; on a hot standby they take no lock. `kingres.feature_set` shows the state of each feature.
 
 ## What a table may use (`KE005`)
 
@@ -82,9 +84,25 @@ A bundled extension has one version per major; `ALTER EXTENSION ... UPDATE` of p
 
 **The RPM packages carry both extensions.** The registry keeps one set of digests per platform and major (the Debian package and the image are `ubuntu2404-amd64`; each RPM target has its own set), because an extension compiled in the container of an RPM target is another binary.
 
+## Versions in release 0.4.0
+
+| Extension | Version | Notes |
+|---|---|---|
+| `kingres_shard` | 0.12 | 0.11 and 0.12 are new in 0.4.0 (clone and snapshots, atomic visibility); one `ALTER EXTENSION ... UPDATE` takes any older version to 0.12 |
+| `kingres_ledger` | 0.3 | unchanged since 0.2.x |
+| `kingres_columnar` | 0.2 | unchanged |
+| `kingres_timepart` | 0.5 | new in 0.4.0: accepts a table with an empty default partition |
+| `kingres_sketch` | 1.0 | unchanged |
+| `vector` (pgvector) | 0.8.7 | bundled, both majors |
+| `pg_cron` | 1.6 (1.5 also listed) | bundled since 0.2.1; needs the preload, the settings and two restarts |
+| `pgaudit` | 18.1 on PostgreSQL 18, 19.0 on PostgreSQL 19 | bundled |
+| `pg_stat_statements` | 1.12 on PostgreSQL 18, 1.13 on PostgreSQL 19 | part of PostgreSQL, preloaded |
+
+The source of these versions is the registry `kingres/extensions/extensions.yaml` and the table in [[Upgrades]].
+
 ## Languages and packages (a later release)
 
-The packages and images of 0.3.0 have no PL/Python, PL/Perl or JIT and are not split (the owner moved them to a later release on 2026-12-03). The control plane already knows the mechanics: an entry of the registry can name the optional **package** that carries its files (for example PL/Python); the install is refused with `KE004` before any SQL while a server lacks the package, and `packageSetDiffers` shows a difference. An untrusted language needs a confirmation and a reason (audited), and `USAGE` on a language such as `plperl` is revoked from `PUBLIC` after the install. The registry holds no language entry until the project owner approves the list.
+The packages and images of 0.3.0 to 0.4.0 have no PL/Python, PL/Perl or JIT and are not split (the owner moved them to a later release on 2026-12-03). The control plane already knows the mechanics: an entry of the registry can name the optional **package** that carries its files (for example PL/Python); the install is refused with `KE004` before any SQL while a server lacks the package, and `packageSetDiffers` shows a difference. An untrusted language needs a confirmation and a reason (audited), and `USAGE` on a language such as `plperl` is revoked from `PUBLIC` after the install. The registry holds no language entry until the project owner approves the list.
 
 ## The escape hatch
 

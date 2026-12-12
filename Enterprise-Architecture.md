@@ -1,6 +1,6 @@
 # Enterprise Architecture
 
-The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
+The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.4.0 (2026-12-12).
 
 ## The platform in layers
 
@@ -57,27 +57,36 @@ flowchart TB
 
 ## Capability map
 
-"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.3.0 (2026-12-05).
+"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.4.0 (2026-12-12).
 
 | Capability | Phase | Component | State |
 |---|---|---|---|
 | Fork, branches, rebrand, licence | 0 | Repository | Done |
 | Hash-distributed and reference tables, routing, correct statements on several groups | 1, 2 | `kingres_shard` | Done |
-| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 and 0.2.3; 0.41.0 in 0.3.0 |
+| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 and 0.2.3; 0.41.0 in 0.3.0; 0.53.0 in 0.4.0 |
 | Moving buckets and rebalancing | 4 | `kingres_shard`, `kingresd` | Done |
 | High availability: standbys, leases, failover, automatic failover, switchover and hard failover of the map group, restore of preferred primaries, client entry point, CA key escrow (off until switched on) | 5 | `kingres_shard`, `kingresd`, `kingres-watchdog` | Done; failover is new, test your recovery procedure |
 | Ledger tables, digests, proofs, verifier | 6 | `kingres_ledger` 0.3, `kingres-verify` | Done |
 | Signing, publication, aggregate digest, client signatures, anchoring | 7 | `kingres_ledger` 0.3, `kingresd`, verifier | Done, except an external signer command, publication mirrors and the anchor probe from another server (not in the first release) |
 | Query pushdown, row router, colocated joins | 2b | `kingres_shard` | Done |
-| Atomic visibility of distributed transactions; multi-node ledger (witnesses, BFT notary) | 8 | n/a | **In design since 2026-11-28**; not built, not part of the first release |
+| Atomic visibility of distributed transactions; multi-node ledger (witnesses, BFT notary) | 8 | `kingres_shard` 0.12, `kingresd`, `kingres-notary` | **Done in 0.4.0** (off by default); not a global snapshot, write skew across shard groups remains; not part of the first release |
 | Table lifecycle: distribute existing tables, undistribute, alter, distribute with related tables | 9 | `kingres_shard` 0.9, `kingresd` | Done |
 | Elasticity: split a bucket, weights, strategy by disk size, drain a server (with the map group hand-over), automatic mode | 10 | `kingres_shard`, `kingresd` | Done |
 | Distributed schemas | 11 | `kingres_shard`, `kingresd` | Done |
-| Real-time analytics: approximate aggregates, columnar storage, time partitioning, repartitioned joins, `MERGE` | 12 | `kingres_sketch` 1.0, `kingres_timepart` 0.3, `kingres_columnar` 0.2, `kingres_shard` | Done |
+| Real-time analytics: approximate aggregates, columnar storage, time partitioning, repartitioned joins, `MERGE` | 12 | `kingres_sketch` 1.0, `kingres_timepart` 0.5, `kingres_columnar` 0.2, `kingres_shard` | Done |
 | Configuration from the console: PostgreSQL parameters at three levels, time | 13 | `kingresd`, web | Done |
 | Export and import of a table (CSV) and of a database (archive) | 14a, 14b, 14c | `kingresd`, web | Done |
 | Hardening of the extensions, `pg_stat_statements` and PL/pgSQL in every database | n/a | extensions, `kingresd` | Done |
-| Management of third-party extensions | 15 | `kingresd`, web | Designed; after 0.1.0, not part of it |
+| Management of third-party extensions | 15 | `kingresd`, web | Done in 0.2.0 (pg_cron from 0.2.1); not part of 0.1.0 |
+| Build options of the packages (GSSAPI, LDAP, PAM) | 16 | packaging, `kingresd` | Minimal scope done in 0.3.0; the stored LDAP bind password in 0.3.1 |
+| Benchmark and chaos tooling | 17 | `kingres/bench` | Tooling in 0.4.0; correctness chaos campaign only, no performance figure |
+| Upgrade of a cluster from the console | 19 | `kingresd`, web | Done in 0.3.0 |
+| Memory warm-up of tables | 20 | `kingresd`, web | Done in 0.3.0 (off by default) |
+| Kubernetes: Helm chart and operator | 21 | `kingres/deploy`, `kingres/operator` | Done in 0.3.0; the operator upgrades a cluster of images from 0.4.0 |
+| Backup and restore | 22 | `kingresd`, web | Done in 0.4.0 (off until switched on) |
+| Clone and snapshot | 23 | `kingres_shard`, `kingresd`, web | Done in 0.4.0 (off until switched on) |
+| Live transfer of a database | 24 | `kingresd`, web | The outgoing push is done in 0.4.0; the incoming direction is not built |
+| Credential store | n/a | `kingresd` | Done in 0.4.0 |
 
 ## Dependencies between phases
 
