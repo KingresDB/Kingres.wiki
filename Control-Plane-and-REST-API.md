@@ -1,6 +1,6 @@
 # Control Plane and REST API
 
-`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); 0.2.0 has **0.35.0** (14 operations added for extension management, 192 in all, additive only; released in 0.2.0, see [[Extensions]]); 0.2.1 has **0.37.0** (199 operations, additive only: six added for the ledger checks and the audit of the publication at 0.36.0, and `resumeTask` at 0.37.0; 0.2.2 and 0.2.3 keep it); 0.3.0 has **0.41.0** (257 operations on 205 paths, additive only), 0.3.1 has 0.42.0 and 0.4.0 has **0.53.0** (358 operations on 280 paths, additive in every revision), OpenAPI 3.1, base path `/api/v1`.
+`kingresd` is the control-plane server of KingresDB. It runs on every server of a cluster and serves, on one port (default `127.0.0.1:8091`), the management REST API and the embedded [[Web Console]]. The REST contract is `kingres/api/openapi.yaml`, **revision 0.34.0** in 0.1.0 and 0.1.1 (178 operations on 142 paths and 330 schemas); 0.2.0 has **0.35.0** (14 operations added for extension management, 192 in all, additive only; released in 0.2.0, see [[Extensions]]); 0.2.1 has **0.37.0** (199 operations, additive only: six added for the ledger checks and the audit of the publication at 0.36.0, and `resumeTask` at 0.37.0; 0.2.2 and 0.2.3 keep it); 0.3.0 has **0.41.0** (257 operations on 205 paths, additive only), 0.3.1 has 0.42.0, 0.4.0 has 0.53.0 and 0.4.1 has **0.54.0** (358 operations on 280 paths, additive in every revision; one behaviour changed in 0.4.1: a start of an outgoing live transfer without `targetAddresses` has to acknowledge `transfer_role_any_address`), OpenAPI 3.1, base path `/api/v1`.
 
 ## Roles of kingresd
 
@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.4.0 (2026-12-12, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.4.1 (2026-12-13, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,10 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.4.1
+
+Contract 0.54.0 (additive in its schema): the optional members `buckets.unknown` and `underReplicatedGroups` of the cluster summary (a server that does not report is never counted as 0 buckets, and a cluster with groups below `replicaCount` is `degraded`); `ShardGroup.failover` is now answered for every group of `getReplicationTopology`; the optional member `targetAddresses` of `startLiveTransfer`; the problem code `no_cluster_role` (403 at the login of a PostgreSQL role that is in no cluster role, given only after the password was proved); the 409 `server_unreachable` of `GET /servers/{id}/wal-directory` of a dead server; `resources` of `GET /servers` and `GET /servers/{id}` and `estimatedRows` and `sizeBytes` of a distributed table filled in; `progress.percent` of a rebalance task carries the progress of its run; `applyStatus` of the network access lists every server; the ledger status carries `publication` and `anchoring`; the failover and restore plans carry the state of each candidate standby; every target time of a restore is read as RFC 3339; and the OpenAPI texts of phase 8 say "released in 0.4.0". **Not additive in one behaviour:** a start of an outgoing live transfer without `targetAddresses` is refused (422 `preflight_failed`) until it acknowledges `transfer_role_any_address`. A role holds at most 20 live sessions per server, so a script that signs in at every run loses its older tokens before `expiresAt`; a token also ends at a restart of the server that issued it.
 
 ## New in 0.4.0
 

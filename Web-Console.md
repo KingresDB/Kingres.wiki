@@ -4,13 +4,17 @@ The web console (the "panel") is a single-page application written with Vue 3, T
 
 A tour with a screenshot of every area of the console of release 0.4.0 is on [[Console Tour]].
 
-Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.4.0, 2026-12-12). It follows the REST contract of its release, 0.53.0 (358 operations) in 0.4.0, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
+Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.4.1, 2026-12-13). It follows the REST contract of its release, 0.54.0 (358 operations) in 0.4.1, 0.53.0 in 0.4.0, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
 
 ## Signing in and roles
 
 The first run of a node (state `uninitialized`) shows the setup wizard; after that every server shows the sign-in page. You sign in with a PostgreSQL role that has `LOGIN` and belongs to a cluster role. **A session belongs to the server that created it**: a client signs in once per server, and a restart of that server ends the session. The sign-in page says so. If the system database is stopped, the console explains how to start the instance (for example with `pg_ctl start`) or to restart `kingresd`.
 
 Navigation and buttons follow the cluster role (`kingres_admin`, `kingres_ops`, `kingres_readonly`, `kingres_stats`; admin includes ops, ops includes readonly, readonly includes stats). A page whose operation the role may not call is not offered; a button the role may not use is disabled with its reason. The dashboard needs only the stats role, so a metrics-only account has a landing page. Values the server does not know are shown as "n/a", never as 0.
+
+## Changed in 0.4.1
+
+The console of 0.4.1 (contract 0.54.0) fixes the defects of the console check of 0.4.0; the list by page is in "What 0.4.1 changed on the pages" of [[Console Tour]]. New in it: the field for the target addresses in the start dialog of a live transfer ([[Live Transfer]]), the sentence for `no_cluster_role` at sign-in, the failover readiness of every group on the Replication page, the resources of every server, the percent of the task of a rebalance on both pages, and "Applied revision per server" for every server. A read of a dead server that answers 409 `server_unreachable` is not polled again, and a read that keeps failing is asked for at growing intervals up to one minute.
 
 ## New in 0.4.0
 

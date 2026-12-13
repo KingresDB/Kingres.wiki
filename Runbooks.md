@@ -122,6 +122,8 @@ For a table or a database that was dropped or damaged, with managed backup on ([
 
 ## Restore a whole cluster or one group (0.4.0)
 
+Since 0.4.1: a cluster of one server is restored to a restore point as well, so keep a schedule of kind `restorePoint` next to the backup schedules (the run of a backup takes one before and one after it); a backup run whose restore point could not be taken ends with a warning that it cannot be the base of a cluster restore; give a target time of a table or database restore as RFC 3339 with a zone, and not later than the newest archived WAL (`SELECT pg_switch_wal()` on the primary of the group brings the archive forward) ([[Backup Restore and PITR]]).
+
 A restore of a cluster goes to a **restore point**, the whole cluster is down for the time the plan gives, and everything written after the point is lost; a restore of an instance is for a group that lost every copy and loses what was written after the last archived segment. Do it on a copy first if you can.
 
 1. `kingres-cli backup restore plan` for the cluster (or the instance); keep the digest. Check the room: the old directories are kept beside the new ones (`pgdata.before-restore-<id>`).
