@@ -1,248 +1,318 @@
 # Console Tour
 
-A tour of the KingresDB web console in release **0.4.0**, one screenshot per area; release 0.4.1 changed the texts and data of some pages (see "What 0.4.1 changed on the pages" below) and the screenshots were not retaken. For the reference of every page, route and role see [[Web Console]]; for installing and creating the first cluster see [[Cluster Setup]].
+A tour of the KingresDB web console in release **0.5.0**, one screenshot per area. Release 0.5.0 redesigned the console (two passes) and added the pages for mirrors of other databases, incoming live transfer, step-by-step wizards, search and keyboard shortcuts. For the reference of every page, route and role see [[Web Console]]; for installing and creating the first cluster see [[Cluster Setup]].
 
-The screenshots were made with the published image `kingres/kingres:0.4.0-pg18`, started as the three-node development cluster of the project (`kingres/packaging/docker/compose.yaml`): three servers, `kingres-1` to `kingres-3`, joined into one cluster named `demo` (each in a server group of its own, `rack-a` to `rack-c`). The sample data is invented: a database `shop` with sharding on (128 buckets, synchronous durability, ledger mode opt-in per table), the distributed tables `customers`, `orders` and `order_items` (colocated on one hash column), the reference table `products`, the table `audit_events` under the ledger, and a few roles (`maria_hosseini`, `tom_baker`, `li_wei`, `app_shop`). Beside it are a second sharded database `inventory` with its clone `inventory_staging`, and `legacy_crm`, a database that was made with SQL and that the control plane does not manage yet. The pages were captured in a browser window of 1440 x 900 pixels with the light theme; the console follows the theme of the system, and the dark theme is shown once. A value the server does not know is shown as "n/a" (for example the sizes and the resources of a server in this small demo), never as 0. Where a page is longer than the window, the screenshot is scrolled to the part that is meant.
+The screenshots were made with the release image `kingres/kingres:0.5.0-pg18`, started as a three-node cluster on Docker: three servers, `kgs-1` to `kgs-3`, joined into one cluster named `demo`, with the panel on HTTPS (a self-signed certificate; the mirror and transfer operations are refused over plain HTTP). The sample data is invented: a database `shop` with sharding on (128 buckets, synchronous durability, ledger mode opt-in per table), the distributed tables `customers`, `orders` and `order_items` (colocated on one hash column), the reference table `products`, the table `audit_events` under the ledger and the plain table `legacy_notes`; a second sharded database `inventory` (ledger off) with its clone `inventory_staging`; `legacy_crm`, a database that was made with SQL and that the control plane does not manage yet; and a few roles (`maria_hosseini`, `tom_baker`, `li_wei`, `app_shop`). A second container with PostgreSQL 17 plays "another server" with the databases `erp` and `warehouse`; it is the source of the mirrors and of the incoming transfer. The pages were captured in a browser window of 1440 pixels width with the light theme (the console follows the theme of the system; the dark theme is shown once). Pages longer than the window were captured with a taller window. A value the server does not know is shown as "n/a", never as 0 (for example the row estimate of a table that was not analysed yet).
 
-Backup and restore, warm-up, clone and snapshot and the other features that are new since release 0.2.2 are switched on in the demo so that their pages show something; they are off by default in a new cluster. Contents: [Sign in](#sign-in), [Dashboard](#dashboard), [Servers](#servers), [Databases](#databases), [Adopting a database](#adopting-a-database), [Clone and snapshots](#clone-and-snapshots), [Shards](#shards), [Replication](#replication), [Rebalance](#rebalance), [Security](#security), [Ledger](#ledger), [Backup and restore](#backup-and-restore), [Warm-up](#warm-up), [Atomic visibility](#atomic-visibility), [Query workbench](#query-workbench), [Tasks and alerts](#tasks-and-alerts), [Logs](#logs), [Settings](#settings), [Upgrade](#upgrade), [Extensions](#extensions), [Configuration](#configuration), [This server](#this-server).
+Features that are off by default in a new cluster (backup, warm-up, clone and snapshots, live transfer, mirrors, automatic failover) are switched on in the demo so that their pages show something. What the demo cannot show is listed at the end.
 
-## What 0.4.1 changed on the pages
+Contents: [Sign in and first run](#sign-in-and-first-run), [Top bar, search and shortcuts](#top-bar-search-and-shortcuts), [Dashboard](#dashboard), [Servers](#servers), [Databases](#databases), [Tables](#tables), [Mirrors](#mirrors), [Incoming live transfer](#incoming-live-transfer), [Clone and snapshots](#clone-and-snapshots), [Shards](#shards), [Replication](#replication), [Rebalance](#rebalance), [Security](#security), [Ledger](#ledger), [Backup and restore](#backup-and-restore), [Warm-up](#warm-up), [Atomic visibility](#atomic-visibility), [Query workbench](#query-workbench), [Tasks and alerts](#tasks-and-alerts), [Logs](#logs), [Settings](#settings), [Upgrade](#upgrade), [Extensions](#extensions), [Configuration](#configuration), [This server](#this-server), [What the demo does not show](#what-the-demo-does-not-show).
 
-The screenshots below are those of 0.4.0 and were not retaken for 0.4.1. Where 0.4.1 changed what a page shows (the notes are on [[Release Notes]]):
+## Sign in and first run
 
-- **Sign-in:** a PostgreSQL role that is in no cluster role is told so (403 `no_cluster_role`, with a sentence that names the four cluster roles) instead of "user name or password is not correct".
-- **Dashboard:** an alert of a kind that has no title of its own is shown as the kind written as a sentence, not the raw kind; the warning about the place of the secrets key is raised only when a sealed file exists, so a new cluster no longer opens with three warnings and a banner; the Dashboard is first in the menu. With a server dead, the cluster overview counts the buckets of its groups as unavailable and the health is `degraded` (not `healthy`) when groups have fewer standbys than the replica count.
-- **Servers:** the list and the page of a server show its resources (CPU, memory, data file system) for every server that answers within 5 seconds; `sizeBytes` of a server stays empty. The table pages of a cluster with a dead server are no longer slow.
-- **Replication:** the failover readiness of every group is shown (the text "This server does not report failover readiness (it is an older revision)" is gone), the failover dialog lists the standbys, the plans show the state of each candidate standby, and the lease text no longer says "the group has no standby" for a group that lists one.
-- **Rebalance and Tasks:** one percentage for a run on both pages; a drain says how many moved buckets wait for the removal of their old copy and when the last one is due; Cancel and Stop rebalance work during the waits.
-- **Security, network access:** "Applied revision per server" lists every server with its revision, and a server that the status does not name is shown as "Not reported".
-- **Ledger:** the status shows the publication and anchoring state (off, ok or diverged; none, ok, behind or failed); the Ledger page of a database without a ledger no longer has an accessibility fault.
-- **Backup:** a partial run is shown as partial, a repository code is a sentence that points to the checkbox, a backup run without a restore point ends with a warning that it cannot be the base of a cluster restore, and the restart notes say what happens in 0.4.0 and later instead of "Failover is not available yet".
-- **Live transfer:** the start dialog has a field for the target addresses (`targetAddresses`; [[Live Transfer]]).
-- **Upgrade page:** "Managed by the Kubernetes operator" is shown only for servers that report it, and "Container image" replaces a package platform for an image.
-- **Warm-up:** the "Next pass" tab shows the warm tables after the first reading of every instance (it said "No warm table" before).
-- **Cosmetics and over http:** one form "Fail over" for the action, a scroll shadow on a table that scrolls, and Export CSV, Import CSV, Export database and Validate an archive are disabled with the reason on a console opened over http.
+The sign-in page asks for a PostgreSQL role of the cluster. On a server that is not in a cluster yet, the console opens a setup wizard that creates the first cluster (or joins the server to an existing one); the dashboard then shows a first-run checklist until the first database exists. See [[Cluster Setup]].
 
-## Sign in
+![Sign in](images/console/login.png)
 
-![The sign-in page](images/console/login.png)
+![Setup wizard of a new server](images/console/setup-wizard.png)
 
-Every server of a cluster serves its own console, and you sign in with a PostgreSQL role that has `LOGIN` and a cluster role. A sign-in belongs to the server that issued it: another server of the cluster needs its own sign-in. A node that is not yet part of a cluster shows the setup wizard instead, where you create a cluster or join an existing one with the one-time setup token of the node ([[Cluster Setup]]). The footer of every page names the version of the server and links to the licence, the source code and, since 0.4.0, to **API description (OpenAPI)**: a server serves the OpenAPI document of its own version (`GET /api/v1/openapi.yaml`), so the contract you read is the one the server keeps. See [[REST API Reference]].
+![First-run checklist on the dashboard](images/console/dashboard-first-run.png)
+
+## Top bar, search and shortcuts
+
+The top bar of every page shows the name of the cluster, a health pill (healthy, or how many servers are missing), a running-tasks pill that appears while a long operation runs (it links to Tasks), the search, the theme and the signed-in role. A banner under it counts the open alerts, and a second banner follows a running task with its progress.
+
+Search (Ctrl+K or `/`) finds pages, databases and servers. The key `?` shows the list of keyboard shortcuts: `g` followed by a letter goes to a page (`g d` dashboard, `g s` servers, `g m` mirrors, `g k` backup and so on). The shortcuts of one key can be switched off for a browser.
+
+![Search](images/console/search-palette.png)
+
+![Keyboard shortcuts](images/console/keyboard-shortcuts.png)
+
+![The running-tasks pill and the task banner while a backup runs](images/console/topbar-running-task.png)
 
 ## Dashboard
 
-![The dashboard with the health of the cluster and the charts of the last hour](images/console/dashboard.png)
+The redesigned dashboard opens with four summary cards (cluster health with the replicated buckets, servers live, open alerts, running tasks), four figures (under-replicated and unavailable buckets, the manager leader, automatic failover) and the charts of the last hour. Each card links to the page behind it. The dark theme uses the same layout.
 
-The landing page. The cards show the health of the cluster and the version of its bucket map, how many servers are live, suspect or dead, the buckets that are under-replicated, unavailable, moving or orphan, the open alerts by severity (counted over all servers; before 0.4.0 the count was always 0), the manager leader and the state of automatic failover. The bar above the page says how many alerts are open. Below the cards are charts of the last hour (CPU, transactions per second, replication lag, memory). Only the stats role is needed to see it; the cards that need a higher role are hidden for lower roles.
+![Dashboard](images/console/dashboard.png)
 
-![The dashboard in the dark theme](images/console/dashboard-dark.png)
-
-The theme switch in the top bar cycles between the system theme, light and dark. The top bar also shows the cluster name, the signed-in user with the cluster role, and the sign-out button.
+![Dashboard in the dark theme](images/console/dashboard-dark.png)
 
 ## Servers
 
-![The list of servers](images/console/servers.png)
+The servers table is compact: one row per server with its role, state, load and certificate date. The "..." button of a row opens the actions of the server (fail over, drain, renew the certificate, and so on). Below the table are the server groups and the packages and authentication of each server. "Add server" is a three-step dialog: where the new server is, how to check that it is the right one (its setup token and the fingerprint of its certificate), and where it belongs.
 
-Every server of the cluster with its status (live, suspect, dead), server group, the instances it runs (primary or standby of which shard group), the number of buckets as primary and as replica, its weight, version, uptime and the expiry of its certificate. Here an administrator adds a server (the address and the setup token of the new machine), drains or removes one, changes its weight, restores the preferred primaries, and creates server groups (racks or zones; the primary and the standbys of one shard group never share a group).
+![Servers](images/console/servers.png)
 
-![The failover dialog of a server](images/console/failover-dialog.png)
+![Row menu of a server](images/console/servers-row-menu.png)
 
-The Failover button of a server opens the dialog of a failover: graceful (hand over without loss; the server must be live) or hard (the server is down; commits that reached no standby can be lost), the groups to fail over and the standby to promote in each. The dialog then shows a plan (a dry run) with its blockers and what could be lost, and nothing changes until you confirm. See [[High Availability]].
+![Add server](images/console/servers-add-dialog.png)
 
-![The detail page of one server](images/console/server-detail.png)
+![Failover dialog](images/console/failover-dialog.png)
 
-One server in detail: status, buckets, data size and uptime, its server group, whether it should hold buckets (the first step to empty a server before it is removed), its certificate and the fingerprint recorded at first contact, the leases of the primaries on it, its instances and the buckets by database.
+![Server detail](images/console/server-detail.png)
 
 ## Databases
 
-![The list of databases](images/console/databases.png)
+The list shows every database with its sharding, ledger mode and size. "Create database" is a step-by-step wizard (name, owner, sharding, ledger mode, extensions) with a review step. A database that was made with SQL outside the control plane is listed as not managed and can be adopted ([[Adopting a Database]]). The detail page has the tabs Overview, Extensions, Clone and Snapshots, and buttons for export, validation of an archive, atomic visibility and the settings.
 
-The databases of the cluster with their status, owner, sharding (off, or on with the number of buckets), replication and durability, ledger mode, size and number of tables. An administrator creates a database here (sharding, bucket count, durability, ledger mode) or imports one. The blue panel at the top lists the databases that SQL made and that the control plane does not manage (here `legacy_crm`): see the next section. The panel at the bottom is the place for the export and import of tables; transfers are off until the cluster setting is switched on, and the page says so.
+![Databases](images/console/databases.png)
 
-![One database with its schemas and tables](images/console/database-detail.png)
+![Create database](images/console/create-database-dialog.png)
 
-One database: general data (owner, encoding, collation, size), sharding and replication (sharding can be turned on later but never off; the bucket count is fixed at creation), the ledger mode and a link to the ledger. Below are the approximate aggregates of the analytics extensions, the schemas (a schema can be distributed as a whole) and the tables with their class (distributed, reference, ledger, local), storage format and distribution column. Each table has the actions that apply to it: distribute, enable the ledger, convert the storage, time partitioning, and the CSV export and import. The buttons at the top are the export and the validation of an archive, **Atomic visibility** (see [below](#atomic-visibility)), editing the settings and dropping the database; the tabs are Overview, Extensions, Clone and Snapshots.
+![Adopt a database](images/console/adopt-dialog.png)
+
+![Database detail](images/console/database-detail.png)
+
+## Tables
+
+A table page shows its class (plain, distributed, reference, ledger), size, storage and distribution column, its snapshots, its columns and whether it is kept in memory by Warm-up. A plain table can be distributed with a dialog that explains how the rows are copied (online or blocking), checks the views and keys that stand in the way and shows the plan before it starts.
 
 ![A distributed table](images/console/table-distributed.png)
 
-A table of the database: its class, storage and distribution (here a hash of `customer_id` in 128 buckets, colocation group 1), the last change, its snapshots, its columns and its partitions. From here the table is distributed, its distribution changed, or it is made an ordinary table again.
+![A ledger table](images/console/table-ledger.png)
 
-![A table under the ledger](images/console/table-ledger.png)
+![A plain table](images/console/table-plain.png)
 
-A table under the ledger shows its ledger mode (here append only) and its home shard group. The ledger of a table cannot be removed later.
+![Distribute a table](images/console/distribute-table-dialog.png)
 
-## Adopting a database
+## Mirrors
 
-![The dialog that adopts a database](images/console/adopt-dialog.png)
+New in 0.5.0 (phase 25): a mirror is a permanent read-only copy of a database of another server, kept current by change data capture until you cut over. The Mirrors page lists the mirrors with their state and lag. A source is a saved connection to the other server (see Settings); "Set up a mirror" is a five-step wizard: the source, the tables, the choices (what to do when the source truncates a table, how each table is treated), a check of the source and a review. The detail page shows the state, the lag and position, the actions (pause, resume, stop, copy the tables again, repair the guard, release the tables, cut over) and one row per table with the rows copied and applied. The cutover page plans and carries out the switch of the writers to the cluster.
 
-New in 0.4.0. A database that was made with SQL (here `legacy_crm`, made with `CREATE DATABASE`) is listed on the Databases page as not managed, and its settings, the approximate aggregates and the table ledger do not work until it is adopted. **Adopt** opens a dialog that first says what was found: which checks refuse the adoption (none here), what is only for your information (the locale, the servers on which the database does not exist, what choosing the ledger would install) and then the choices: the ledger mode, the durability and the owner. Adopting moves no data and creates no database on any server; the registration is removed only by dropping the database through the control plane. See [[Adopting a Database]].
+![Mirrors](images/console/mirrors.png)
+
+![Source of a mirror](images/console/mirror-source-dialog.png)
+
+![Wizard, step 1: the source](images/console/mirror-wizard-1-source.png)
+
+![Wizard, step 2: the tables](images/console/mirror-wizard-2-tables.png)
+
+![Wizard, step 3: the choices](images/console/mirror-wizard-3-choices.png)
+
+![Wizard, step 4: the check](images/console/mirror-wizard-4-check.png)
+
+![Wizard, step 4: the check, acknowledged](images/console/mirror-wizard-4-check-acknowledged.png)
+
+![Wizard, step 5: the review](images/console/mirror-wizard-5-review.png)
+
+![Wizard, step 5: the review, acknowledged](images/console/mirror-wizard-5-review-acknowledged.png)
+
+![A streaming mirror](images/console/mirror-detail.png)
+
+![A failed mirror](images/console/mirror-detail-failed.png)
+
+![Cutover](images/console/mirror-cutover.png)
+
+See [[Change Data Capture]].
+
+## Incoming live transfer
+
+New in 0.5.0 (phase 24): a database of another PostgreSQL server (15 to 19) is copied into the cluster and follows its changes until the cutover, while the source keeps working. The connection to the other server is saved once (Settings, "Connections to other servers"); "Start an incoming transfer" asks for the connection, the database and the tables. A transfer in the list has Progress, Cut over, Pause and Abandon.
+
+![Connection to another server](images/console/settings-connection-dialog.png)
+
+![Start an incoming transfer](images/console/incoming-transfer-dialog.png)
+
+![Progress of a transfer](images/console/incoming-transfer-progress.png)
+
+See [[Live Transfer]].
 
 ## Clone and snapshots
 
-![The Clone tab of a database](images/console/database-clone.png)
+A database can be cloned and snapshotted from the tabs of its page; a table can be snapshotted from its page. Each action shows a plan first (strategy, closed time, disk needed). A snapshot is not a backup. See [[Clone and Snapshots]].
 
-New in 0.4.0, and off until an administrator switches each part on under Settings (see [below](#settings)). The Clone tab of a database makes a copy of it under a new name, with its data or as a structure. The source is closed to every connection while the files are copied, so **Make the plan** first shows what the copy would do on each server and how long the source would stay closed; nothing is done until you confirm. A database that has the ledger extension cannot be cloned. **Reopen the database** puts a database back into service if a failed copy left it closed.
+![Clone a database](images/console/database-clone.png)
 
-![The Snapshots tab of a database](images/console/database-snapshots.png)
+![Snapshots of a database](images/console/database-snapshots.png)
 
-The Snapshots tab keeps named copies of the database on the same servers: take one (after a plan, because the database is closed while its files are copied), go back to one, make a clone from one, change its label or note, or delete it. A snapshot is **not a backup**: a lost disk takes it too. The page shows how many snapshots exist of the allowed number and how much of the disk they may hold.
-
-![The snapshots of a table](images/console/table-snapshots.png)
-
-A table has snapshots of its own, on its detail page: a copy of the rows in the same database, taken without making the writers wait, with **Go back** to restore the rows of a snapshot. Here the reference table `products` has one, taken before a price list import. See [[Clone and Snapshots]].
+![Snapshots of a table](images/console/table-snapshots.png)
 
 ## Shards
 
-![The bucket map of a sharded database](images/console/shards.png)
+The bucket map shows which shard group owns each bucket of a database and colocation group, with moving and orphan buckets marked, and the buckets per server.
 
-Which shard group owns each bucket of a sharded database: one cell is one bucket, coloured by group, with a mark for buckets that are moving or orphan. You choose the database and the colocation group, can highlight one server or find a bucket by number, and see the buckets and the primary and replica sizes per server. Buckets can be split from this page, with a preview.
+![Shards](images/console/shards.png)
 
 ## Replication
 
-![Standbys, leases and commit rules of every shard group](images/console/replication.png)
+The topology of every shard group: its primary, its standbys, their lag and whether they are synchronous. "Restore preferred primaries" is on the Servers page.
 
-For the map group and every shard group: the preferred primary and its health, whether a commit waits for a standby, the lease of the primary, whether the group can fail over, and its instances with state, sync state and lag. Here you change the replica count (the standbys of every group), run a switchover of a group or of the map group, restore the preferred primaries, and follow the last standby task. The settings of automatic failover are on the [Settings](#settings) page.
+![Replication](images/console/replication.png)
 
 ## Rebalance
 
-![The rebalance page](images/console/rebalance.png)
+Plans and runs the move of buckets between servers and keeps the reports of earlier runs. See [[Rebalancing]].
 
-Adding a server and rebalancing are two steps: a new server holds no buckets until you rebalance. The page shows the status, the options (the strategy by bucket count or by disk size, the threshold, moves per server, the databases to include), a preview of the plan with the reason for each move, the start and stop of a run, the automatic mode (off by default) and the reports of past runs. See [[Rebalancing]].
+![Rebalance](images/console/rebalance.png)
 
 ## Security
 
-![Roles](images/console/security-roles.png)
+Tabs: Roles (with the cluster roles and the memberships), Access, Network access (the host-based rules), Certificate authority, Stored secrets and the Audit log. Stored secrets lists the sealed secrets of the credential store, among them the connections of mirrors and transfers (never their values); see [[Credential Store]] and [[Security Model]].
 
-The Security page has six tabs. Roles lists the PostgreSQL roles with their sign-in state, cluster roles (`kingres_admin`, `kingres_ops`, `kingres_readonly`, `kingres_stats`), memberships and attributes; an administrator creates, edits, disables and drops roles, and the change is made on every shard group. The Access tab holds the grants of tables and schemas.
+![Roles](images/console/security-roles.png)
 
 ![Network access](images/console/security-network-access.png)
 
-Network access is the ordered list of rules that decide which clients may connect to the database (the first match wins), with an option to require TLS. Nothing is applied until you review the change and confirm it, and the table below the rules shows the revision applied on every server. Further down are the stored LDAP bind passwords that a search-and-bind rule refers to. The Certificate authority tab manages the escrow of the CA key.
-
 ![Stored secrets](images/console/security-stored-secrets.png)
 
-New in 0.4.0: the **Stored secrets** tab is the page of the shared credential store, the one place where KingresDB keeps the secrets it holds for other systems: the access keys and the repository key of backup, the logins of data transfers and the LDAP bind password. The page shows the state of each secret, never the secret, and warns that each server seals its secrets under a key of its own, which lies on the same disk unless a key file outside the data directory is set. Here no secret is stored, because the demo console runs over plain HTTP and the login of a transfer is refused without TLS. See [[Credential Store]].
-
-![The audit log](images/console/security-audit-log.png)
-
-The audit log is merged across the servers and says who did what, when, from where and with what outcome: sign-ins, workbench statements, role and table changes, failovers. It can be filtered by actor, action and outcome. See [[Servers Databases and Roles]] and [[Security Model]].
+![Audit log](images/console/security-audit-log.png)
 
 ## Ledger
 
-![The ledger overview of a database](images/console/ledger-overview.png)
+Tamper-evident history per database: the overview with the state of each hash chain and the verification, then Digests, Anchoring (copies of a digest at an outside place), Witnesses, Notary, Client keys, Signing and Publication. In the demo nothing is anchored, so the page says so. See [[Ledger]], [[Ledger Anchoring]] and [[Ledger Signing and Publication]].
 
-The ledger is the tamper-evident history of the tables put under it. The Overview tab shows, per database, the ledger mode, the hash chain of each shard group with its latest block, and the state of the last verification, and starts a verification of the chain (and, optionally, of the publication and of the anchors). The other tabs are Digests, Anchoring, Witnesses, Notary, Client keys, Signing and Publication. See [[Ledger]], [[Ledger Signing and Publication]] and [[Ledger Anchoring]].
+![Ledger overview](images/console/ledger-overview.png)
 
-![Witnesses of the ledger](images/console/ledger-witnesses.png)
+![Digests](images/console/ledger-digests.png)
 
-New in 0.4.0 (the multi-node ledger): a witness is a separate service that follows the aggregate checkpoints of the ledger, accepts a new one only when it extends the one it saw before, and cosigns it. The Witnesses tab lists them, shows the policy (the threshold, the maximum age and skew of a cosignature) and the epoch of the aggregate log, and warns when no witness is independent of the operator of the cluster.
+![Anchoring](images/console/ledger-anchoring.png)
 
-![The notary of the ledger](images/console/ledger-notary.png)
+![Witnesses](images/console/ledger-witnesses.png)
 
-The Notary tab is the other new part: a network of validators that agrees on one ordered record of the signed checkpoints. It is off by default; **Turn on** starts the submission. A cluster that does not run a notary needs nothing here and uses only the witnesses.
+![Notary](images/console/ledger-notary.png)
+
+![Client keys](images/console/ledger-client-keys.png)
+
+![Signing](images/console/ledger-signing.png)
+
+![Publication](images/console/ledger-publication.png)
 
 ## Backup and restore
 
-![Archiving waits for a restart](images/console/backup-restart.png)
+Backup now starts with a guide: "Set up backup" walks through switch backup on, repository, schedule, first backup and restore check. The tabs are Overview, Repositories, Archive, Backups, Schedules and restore points, Restore and Settings. Switching backup on needs a restart of every instance, which the page shows as a waiting state with the list of instances. Restore plans the work first (restore point, backups, WAL, download size, time) and then restores under a new name; nothing that exists is overwritten. See [[Backup Restore and PITR]].
 
-New in 0.4.0. Backup and restore is switched on in two acts. The first, **Switch backup on**, writes the archive parameters of every instance and reloads them; because PostgreSQL reads `archive_mode` only at a restart, the Overview then shows what must restart and in which order (standbys first, then the primaries, whose groups are down while they restart) and offers **Restart these instances now**; nothing restarts by itself.
+![Set up backup](images/console/backup-setup-step1.png)
 
-![The overview of backup](images/console/backup-overview.png)
+![Switch backup on](images/console/backup-switch-on-dialog.png)
 
-Once archiving is active the Overview shows its state, the repositories and the latest runs with their state. A repository is a directory that every server can reach (here a shared volume mounted at the same path on the three servers) or an S3-compatible bucket, optionally encrypted. The list of runs in the screenshot also holds the first attempts of the demo, which failed or were partial until the repository was shared by all three servers; they stay in the history, as every run does.
+![Waiting for a restart](images/console/backup-restart.png)
 
-![The backups](images/console/backup-backups.png)
+![Restart instances](images/console/backup-restart-dialog.png)
 
-The Backups tab lists the backups of every group, full and incremental, with their parent, size and state, and **Verify now** for each: a backup counts as good only after a verification (here at the level of the repository; deeper levels also restore into a scratch place and run `pg_verifybackup`). The backup marked `verify_failed` belongs to the first, partial run.
+![Add a repository](images/console/backup-repository-dialog.png)
+
+![Overview](images/console/backup-overview.png)
+
+![Repositories](images/console/backup-repositories.png)
+
+![Archive](images/console/backup-archive.png)
+
+![Backups](images/console/backup-backups.png)
+
+![Take a backup](images/console/backup-take-dialog.png)
 
 ![Schedules and restore points](images/console/backup-schedules.png)
 
-Schedules start full and incremental backups, restore points and the expiry of old backups by a cron expression and a time zone; the restore points of the switch-on are taken every hour here, and a restore point is also taken before and after every run. Below the schedules is the list of restore points, to which a restore can go back.
+![Add a schedule](images/console/backup-schedule-dialog.png)
 
-![The plan of a table restore](images/console/backup-restore-plan.png)
+![Restore](images/console/backup-restore.png)
 
-The Restore tab restores a table, a database, an instance or the cluster, back to a restore point or to a time. A table or a database comes back from a scratch instance under a **new name** and nothing that exists is overwritten. **Make the plan** shows, before anything starts, the backups and the WAL segments that are needed (and whether there is a gap), the download, the estimate, the disk space of the scratch restore and what is not restored (owners and grants, functions, sequences, foreign keys, views and more). See [[Backup Restore and PITR]].
+![Plan of a restore](images/console/backup-restore-plan.png)
+
+![Backup settings](images/console/backup-settings.png)
 
 ## Warm-up
 
-![The overview of Warm-up](images/console/warmup-overview.png)
+Keeps chosen tables in memory: the switches, the chosen tables, the servers with their memory advice, the runs, the next pass, automatic prewarm, the databases that take part and the settings. Off by default. See [[Memory and Warm-up]].
 
-New in 0.3.0. Warm-up keeps chosen tables in memory. The Overview holds the switches: the master switch (while it is off KingresDB does nothing for Warm-up), the manual warm-up, the automatic prewarm (it shows `pg_prewarm` and lets you end a load that runs), the keeper that warms the chosen tables after a start, a promotion or a move within a budget, the memory advice, and the two switches that are off by default, memory profiles and moving the WAL to its own volume. **Pause all warming** stops every read for a time. Everything is off in a new cluster; the demo has the first five on.
+![Overview](images/console/warmup-overview.png)
 
-![The warm tables](images/console/warmup-tables.png)
+![Tables](images/console/warmup-tables.png)
 
-The Tables tab lists the tables marked warm with their priority, their target (the share of the table that should be in memory) and their state, and has **Warm now**, **Pause**, **Edit** and **Remove** for each. A table is marked warm here with **Add a table**. The other tabs are Servers (the memory of each server, the huge pages and the host, a calculator and the advice, and the WAL directory), Runs, Next pass, Automatic prewarm, Databases (Warm-up is switched on per database, which installs `pg_prewarm` and `pg_buffercache`) and Settings.
+![Servers](images/console/warmup-servers.png)
 
-![The settings of Warm-up](images/console/warmup-settings.png)
+![Runs](images/console/warmup-runs.png)
 
-The Settings tab holds the limits of reading (the read limit in MB per second, the size and time of a chunk, the lock and statement time-outs and the hours in which warming may run) and the memory budget. See [[Memory and Warm-up]].
+![Next pass](images/console/warmup-next-pass.png)
+
+![Automatic prewarm](images/console/warmup-automatic-prewarm.png)
+
+![Databases](images/console/warmup-databases.png)
+
+![Settings](images/console/warmup-settings.png)
 
 ## Atomic visibility
 
-![The dialog that changes the stage of atomic visibility](images/console/atomic-visibility-dialog.png)
+Keeps a statement from seeing a distributed transaction on one shard group and not on another. The page shows the stage, the next stage allowed and the state of every node; "Change the stage" explains what each stage costs and what the change does. See [[Atomic Visibility]].
 
-New in 0.4.0 and off by default. A page of its own, reached from the **Atomic visibility** button of a database, shows the stage of the database, whether the cluster is ready, the kill switch and the node of every shard group. **Change the stage** opens the dialog in the screenshot: the stages are Off, Record (every distributed transaction writes a small evidence row at each group), Observe (statements that read several groups also run the protocol as a shadow and count what it would have done) and Enforce (they read from validated snapshots or fail with a clear error); the dialog says what each step does, and the kill switch takes the database back to Off at once. It is not a global snapshot: write skew across shard groups remains (see [[Atomic Visibility]]). In 0.4.0 and 0.4.1 the sub-title of the page still reads "Phase 8, not released"; the feature is released, and the text is corrected in the next release.
+![Atomic visibility](images/console/atomic-visibility.png)
+
+![Change the stage](images/console/atomic-visibility-dialog.png)
 
 ## Query workbench
 
-![The query workbench with a result](images/console/workbench.png)
+Runs one statement as your own role in a database of the cluster, with a row limit and a timeout. It is read-write and says so; statements are written to the audit log.
 
-Runs one SQL statement as the signed-in role in a chosen database, with a row limit and a time limit. It is read-write: statements run for real and are written to the audit log, and a result cut at the row limit does not stop a statement that changes data. The result shows the columns with their types and the time the statement took. Here a join of two colocated distributed tables.
+![Query workbench](images/console/workbench.png)
 
 ## Tasks and alerts
 
-![The list of tasks](images/console/tasks.png)
+Tasks lists the long operations with their state and progress; they go on if the page is closed. Alerts lists the open alerts with their severity. See [[Monitoring and Alerts]].
 
-Tasks are the long-running operations of the cluster (adding a server, creating a database, distributing a table, standby changes, rebalancing and, since 0.4.0, backups, restores, clones and snapshots). Each has its steps, state and progress, and the Details button shows them; a task continues even if you close the page, and a task that stopped can be cancelled or resumed. A task that failed keeps its reason: here the clone of the ledger database `shop` was refused.
+![Tasks](images/console/tasks.png)
 
-![The list of alerts](images/console/alerts.png)
-
-Alerts are conditions that need attention, with a severity, the subject and a link to the place where it is solved. In this demo the cluster tells that the ledger of the database `shop` is not anchored, because no anchor target is set up, and, once on each server, that the key of the secrets lies beside the files that a backup carries (set `secrets.keyFile` to a file outside the data directory). An alert can be acknowledged. See [[Monitoring and Alerts]].
+![Alerts](images/console/alerts.png)
 
 ## Logs
 
-![The logs of all servers filtered by text](images/console/logs.png)
+The log of the cluster and, under "This server", of one server.
 
-The log lines of all servers, newest first, filtered by minimum level, component, server and text (here the lines that contain "checkpoint"). The page says when only some servers answered. The menu entry Local logs shows the lines of the server you are connected to.
+![Logs](images/console/logs.png)
 
 ## Settings
 
-![The cluster settings](images/console/settings.png)
+Cluster-wide settings in sections: replication, automatic failover, rebalance, features and trusted table owners, then the sections that 0.5.0 added or extended: clone and snapshots, live transfer, mirroring, connections to other servers, and the lists of outgoing and incoming transfers. Every part of a feature has its own switch and limits.
 
-Cluster-wide settings: the default replica count and the default durability of new databases, and automatic failover (off by default) with its timeout, the maximum number of automatic failovers and the counter, and what automatic failover needs: at least three servers, a standby for every shard group and a synchronous standby. Further down are the settings for sharding and the ledger of the whole cluster and for the transfer of data.
+![Settings](images/console/settings.png)
 
 ![Trusted table owners](images/console/settings-trusted-owners.png)
 
-New in 0.4.0: **Trusted table owners**. A conversion of a table between rows and columns, and the runs of a time-partitioning policy, run code of the owner of the table (an index expression, a check, a default) as the service role, which is a superuser, so by default only the tables of superusers are allowed. The list names the roles whose tables are allowed as well; a listed role is trusted together with everyone who can become it. The older global switch below it is deprecated and trusts every role. Below it are the settings of the data transfer (CSV export and import).
+![Ledger anchoring](images/console/settings-ledger-anchoring.png)
 
 ![Clone and snapshots](images/console/settings-clone-snapshots.png)
 
-The settings of clone and snapshot, in three parts that are each off by default: the clone of a database (the strategy and the file copy method, the longest time the source may stay closed, the free space to keep and the longest standby replay), the snapshots of a database and the snapshots of a table, with their limits.
-
 ![Live transfer](images/console/settings-live-transfer.png)
 
-New in 0.4.0: the settings of the live transfer of a database to another PostgreSQL server (an outgoing push, off by default): how many transfers run at once, how many tables are copied at once, the speed limits, the WAL a slot may hold back, the lag that raises an alert and the life of a finished transfer. The connections to the other servers are kept under Databases, and their logins in the credential store; both need a TLS connection to the console. See [[Live Transfer]].
+![Mirroring](images/console/settings-mirroring.png)
+
+![Connections to other servers](images/console/settings-connections.png)
+
+![Outgoing transfers](images/console/settings-outgoing-transfers.png)
+
+![Incoming transfers](images/console/settings-incoming-transfers.png)
 
 ## Upgrade
 
-![The upgrade page](images/console/upgrade.png)
+Upgrades the cluster one server at a time from the signed releases of the project: the servers with their version and trusted keys, the check for a newer release, the release keys and the runs. On a cluster that runs from the container image (the demo) the page says that the containers are replaced by hand, one server at a time and the manager leader last, and shows no run. See [[Upgrades]].
 
-The servers with their version, platform, whether the upgrade helper is installed and whether their files are verified, the check for a newer release, the release keys and, when every server runs from the container image as in this demo, the card **Managed by the Kubernetes operator**: the upgrade is not started from the console but by changing the version and the image digest in the `KingresCluster` resource, and the operator replaces the pods one at a time, the manager leader's server last. On a cluster of packages the page lists the releases, preflights and starts the upgrade, and can pause, resume and cancel it. See [[Upgrades]] and [[Kubernetes]].
+![Upgrade](images/console/upgrade.png)
 
 ## Extensions
 
-![The extension catalogue](images/console/extensions.png)
+The extensions that the cluster offers, with their versions. Since 0.5.0 this includes the procedural languages `plpython3u` and `plperl`/`plperlu`, next to `pgvector` and the others; an untrusted language can only be created by a superuser. Per-database installation is on the Extensions tab of a database. See [[Extensions]].
 
-The registry of extensions that are bundled with the release and tested with it, with their status, classes and placement, versions for PostgreSQL 18 and 19, whether their files on the servers are verified, and what is known about their compatibility with sharding. The tabs Preload (the libraries every server loads at start) and History belong to the same page; an extension is switched on or off per database on the Extensions tab of that database. See [[Extensions]].
+![Extensions](images/console/extensions.png)
 
 ## Configuration
 
-![The PostgreSQL parameters of the servers](images/console/configuration.png)
+PostgreSQL parameters of every server, the pending restarts and the history of changes, with a preview before a change is applied. See [[Configuration]].
 
-The PostgreSQL parameters of every server with their value on each of them, the default, the range and where the value comes from. An administrator edits a parameter: the change is previewed, applied as a task with a step per server, kept in the history (tab Changes) and can be reverted; a parameter that needs a restart is shown as pending, and the instances are restarted from here. The tabs Time and Extensions show the clocks and time zones and the preloaded libraries. See [[Configuration]].
+![Configuration](images/console/configuration.png)
 
 ## This server
 
-![The page of the server you are connected to](images/console/this-server.png)
+The server that answered: its instances (start, stop, restart), its resources and its settings, and "Local logs".
 
-The server that answers this console: its state, version, uptime, whether it is the manager leader, the SHA-256 fingerprint of its certificate (which you give to an administrator who joins a new server through this one), its services and its instances with start, stop and restart. The red button leaves the cluster.
+![This server](images/console/this-server.png)
+
+![Local logs](images/console/this-server-logs.png)
+
+## What the demo does not show
+
+- Approximate aggregates are not installed in the demo, so that card on the database page says "Off".
+- Mirrors of MySQL, MariaDB or SQL Server need the runner image (`-cdc`); the demo uses a PostgreSQL source, which needs no runner.
+- Ledger anchoring, witnesses and the notary are not set up (they need outside services), so those pages show their empty or "not anchored" state.
+- The upgrade page shows no upgrade run: the demo runs from the container image, which the console does not upgrade, and no newer release exists.
+- No failover was carried out; the failover dialog is shown but not confirmed.
+- Two of the three backup repositories are listed as "new": their recovery key sheet was never checked (see the notes of this round); the repository that backs the backups is "ready".
