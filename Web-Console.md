@@ -2,7 +2,7 @@
 
 The web console (the "panel") is a single-page application written with Vue 3, TypeScript and Vite. It is a client of the REST API in `kingres/api/openapi.yaml` ([[REST API Reference]]) and of nothing else ([ADR 0017](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0017-vue-for-the-web-panel.md) chose Vue; the Go backend and the OpenAPI-first contract are unchanged from ADR 0016). `kingresd` embeds the production build and serves it on every node, so every server has a console ([ADR 0014](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0014-one-package-panel-on-every-node.md)). See [[Control Plane and REST API]].
 
-A tour with a screenshot of every area of the console of release 0.4.0 is on [[Console Tour]].
+A tour with a screenshot of every area of the console of release 0.5.0 is on [[Console Tour]].
 
 Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.5.0, 2026-12-15). It follows the REST contract of its release, 0.56.0 (397 operations) in 0.5.0, 0.54.0 (358 operations) in 0.4.1, 0.53.0 in 0.4.0, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
 
@@ -14,7 +14,7 @@ Navigation and buttons follow the cluster role (`kingres_admin`, `kingres_ops`, 
 
 ## New in 0.5.0
 
-The console of 0.5.0 (contract 0.56.0) has a new design and shorter workflows. Nothing is fetched from outside: icons and type are part of the bundle. The screenshots of [[Console Tour]] are retaken separately; this page lists what changed.
+The console of 0.5.0 (contract 0.56.0) has a new design and shorter workflows. Nothing is fetched from outside: icons and type are part of the bundle. The screenshots of [[Console Tour]] are taken from the 0.5.0 image; this page lists what changed.
 
 - **Design.** New colour tokens for the light and the dark theme (a contrast of at least 4.5 to 1, kept and tested), larger radii, calmer shadows, drawn line icons instead of text glyphs in the status badges and the menu, skeleton placeholders and empty states with an icon and the next action, softer dialogs, tabs and page headers, and a **drawer menu** on narrow screens.
 - **The top bar** shows the health of the cluster and the number of running tasks on every page.
