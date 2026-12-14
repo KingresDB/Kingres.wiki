@@ -1,6 +1,6 @@
 # Building from Source
 
-KingresDB is built with meson. The autoconf build is not supported. The server and extensions build on Linux only (Ubuntu 24.04; on Windows use WSL2). The Go control plane builds on any OS and the web panel on any OS with Node.js. The Go modules (`kingres/control-plane` and `kingres/verifier`) say `go 1.27.3` in their `go.mod`, and the release build pins Go 1.27.3 and Node.js 24.22.1 with their checksums in `kingres/packaging/build/versions.env` (the `engines` field of the console's `package.json` asks for Node.js 22 or newer). The coding rules are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md).
+KingresDB is built with meson. The autoconf build is not supported. The server and extensions build on Linux only (Ubuntu 24.04; on Windows use WSL2). The Go control plane builds on any OS and the web panel on any OS with Node.js. The Go modules (`kingres/control-plane` and `kingres/verifier`) say `go 1.27.3` in their `go.mod`, and the release build pins Go 1.27.3 and Node.js 24.22.1 with their checksums in `kingres/packaging/build/versions.env` (the `engines` field of the console's `package.json` asks for Node.js 22 or newer). The coding rules are in [coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/coding-standards.md).
 
 ## Git settings
 
@@ -36,7 +36,7 @@ Check the result:
 psql -c 'select version()'                         # ... (KingresDB 0.1.0)
 ```
 
-The PostgreSQL version symbols are unchanged; only the long version string carries the KingresDB suffix (core patch KP-0001 in [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/core-patches.md)).
+The PostgreSQL version symbols are unchanged; only the long version string carries the KingresDB suffix (core patch KP-0001 in [core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/core-patches.md)).
 
 ## Build and test one extension
 
@@ -60,7 +60,7 @@ The Docker build still downloads other things (the apt snapshot or the dnf packa
 
 ## Both PostgreSQL majors
 
-Every extension must pass on 18 and 19 from one source ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)). A second major is a second installation. `ext.sh` accepts `KINGRES_PG` (a `pg_config` or an installation directory) to pick the server, and `ext-majors.sh` runs one extension against every major in turn:
+Every extension must pass on 18 and 19 from one source ([ADR 0023](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0023-one-extension-source-for-several-majors.md)). A second major is a second installation. `ext.sh` accepts `KINGRES_PG` (a `pg_config` or an installation directory) to pick the server, and `ext-majors.sh` runs one extension against every major in turn:
 
 ```
 KINGRES_PG18=<installation> KINGRES_PG19=<installation> kingres/dev/ext-majors.sh kingres_ledger
@@ -68,7 +68,7 @@ KINGRES_PG18=<installation> KINGRES_PG19=<installation> kingres/dev/ext-majors.s
 
 It runs `sync clean build install regress tap` on each configured major, builds with warnings as errors, prints one line per major and exits non-zero if any failed. `KINGRES_PG18` defaults to the installation `build.sh` makes; with no `KINGRES_PG19` only 18 runs. Each major needs an installation of its own, because `ext.sh` installs into the installation it is given.
 
-A PostgreSQL 19 installation is the one `build.sh` makes from a checkout of the branch `kingres-19`, which is on `REL_19_0` ([testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md), "Running the suites on both PostgreSQL majors"). Give it its own `KINGRES_WORK`, so the two majors do not share a work area.
+A PostgreSQL 19 installation is the one `build.sh` makes from a checkout of the branch `kingres-19`, which is on `REL_19_0` ([testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/testing.md), "Running the suites on both PostgreSQL majors"). Give it its own `KINGRES_WORK`, so the two majors do not share a work area.
 
 ## Control plane, verifier and console
 
@@ -93,11 +93,11 @@ The release build recipe (`kingres/packaging/build/build.sh`) builds all of them
 
 ## Sources
 
-- [kingres/docs/dev/getting-started.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/getting-started.md)
-- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/testing.md)
-- [kingres/dev/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/build.sh)
-- [kingres/dev/ext.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/ext.sh)
-- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/ext-majors.sh)
-- [kingres/dev/setup-ubuntu.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/dev/setup-ubuntu.sh)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
+- [kingres/docs/dev/getting-started.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/getting-started.md)
+- [kingres/docs/dev/testing.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/testing.md)
+- [kingres/dev/build.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/dev/build.sh)
+- [kingres/dev/ext.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/dev/ext.sh)
+- [kingres/dev/ext-majors.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/dev/ext-majors.sh)
+- [kingres/dev/setup-ubuntu.sh](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/dev/setup-ubuntu.sh)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/releases.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md)

@@ -89,11 +89,11 @@ All of these checks are read-only except `columnar_check(true)`, `columnar_recon
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/kingres_shard--0.9.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/kingres_columnar--0.2.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/kingres_shard--0.9.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/kingres_columnar--0.2.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/verifier/README.md

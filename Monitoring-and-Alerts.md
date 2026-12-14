@@ -1,6 +1,6 @@
 # Monitoring and Alerts
 
-What `kingresd` watches, the alerts it raises, the metrics it exposes and the logs it keeps. All of it is built and matches `kingres/control-plane/internal/monitor` and the contract (`AlertKind` has 45 kinds; the ones that nothing raises are listed below). No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)); for history, scrape `/metrics` with your own Prometheus. See [[Operations]] for the rest of the operator's pages.
+What `kingresd` watches, the alerts it raises, the metrics it exposes and the logs it keeps. All of it is built and matches `kingres/control-plane/internal/monitor` and the contract (`AlertKind` has 45 kinds; the ones that nothing raises are listed below). No metrics store is bundled ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)); for history, scrape `/metrics` with your own Prometheus. See [[Operations]] for the rest of the operator's pages.
 
 ## How alerts work
 
@@ -56,7 +56,7 @@ Raised by the failover task and the standby code. See [[High Availability]]. Fai
 | `partitionPolicyFailed` | `warning`. The last run of a time-partition policy did not succeed, or the policy is not run (subject: the table) |
 | `transferStagingLow` | `warning` when the staged files of the data transfer hold 90 percent of `dataTransfer.stagingQuotaBytes`, `critical` at 98 percent. Raised by the server that holds the files, the manager leader |
 | `extensionSchemaUntrusted` | `critical`. The schema of a KingresDB extension in a database is not owned by a superuser, holds an object that is not a member of the extension, or lets a role that is not a superuser create objects in it; the readings of that database that depend on the extension are not available until the owner and privileges are restored |
-| `extensionSkipped` | `warning`, one alert for each skipped extension (subject: server and database, aspect `extension:<name>`). An extension of a database was not installed on a server because a role of the tenant made the schema of the extension its own. Adding the server again re-applies it; see [operator guide, section 10](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md) |
+| `extensionSkipped` | `warning`, one alert for each skipped extension (subject: server and database, aspect `extension:<name>`). An extension of a database was not installed on a server because a role of the tenant made the schema of the extension its own. Adding the server again re-applies it; see [operator guide, section 10](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md) |
 
 ## Alerts of packages and external authentication
 
@@ -130,9 +130,20 @@ Release 0.4.0 (contract 0.53.0) raises 131 kinds in all. The kinds below are new
 
 **Extensions, packages and upgrades (older kinds that the contract lists):** `extensionDiffers`, `extensionUnmanaged`, `preloadDiffers`, `upgradeAvailable`, `upgradeStopped`, `releaseKeyPending`, `upgradeHelperMissing`, `clusterMixed`, `warmTableBelowTarget`, `warmBudgetExceeded`, `warmupFailing`, `walMoveIncomplete` and `walDirectoryUnrecognised`. The open-alert counts of the cluster overview now count the alerts of all servers and say when a server did not answer (issue 66).
 
+## Alerts new in 0.5.0
+
+Release 0.5.0 (contract 0.56.0) adds the kinds below. The authority is the contract (`AlertKind`) and the guide to change data capture of the tag; I did not trace each producer in the code for this page, and the guide says that some kinds of the earlier design were removed (see below).
+
+**Change data capture** ([[Change Data Capture]]): `cdcBehind` (the lag that the applier writes into the progress summary of the mirror every few seconds), `cdcRetentionRisk` (the headroom of the source's log is under half of its retention, critical under a fifth), `cdcRetentionLost` (the log is gone: the mirror stops as `position_lost`), `cdcBroken`, `cdcStructureChanged` (a table of the source changed its structure), `cdcTableBlocked`, `cdcCutoverBlocked` (a cutover waits on a code), `mirrorGuardBroken` (the write guard of a mirrored table was changed; the keeper starts `cdc.guard.repair` once for each set of findings), `cdcRunnerFailing` (the runner failed with a code that a restart cannot cure, or more than `cdc.runnerMaxRestarts` times in an hour), `cdcPackageMissing` (a server that holds a mirror of a kind its package set cannot run), `cdcSlotBehind` (the slot of a PostgreSQL source holds back WAL), `cdcSecretUnsealed`, `cdcConnectionHint` and `cdcReferenceWritable` (a role other than the applier can write a mirrored reference table). The settings are the `cdc` block of the cluster settings (`kingres-cli cdc settings`). The alerts `mirrorDiverged`, `cdcSourceLag`, `cdcDriverMissing` and `cdcDriverDiffers` of the design are **not in 0.5.0**.
+
+**Incoming live transfer** ([[Live Transfer]]): `liveTransferBehind`, `liveTransferStructureChanged`, `liveTransferSlotBehind` and `liveTransferCleanupLeft` are now also raised for incoming transfers (subject `transfer:<id>`).
+
+**High availability** ([[High Availability]]): `unavailableBuckets` is raised since 0.5.0 (critical, one per group, by the manager leader, for a group whose primary does not accept connections; held 70 seconds after the primary answers). It was in the list of kinds that nothing raises up to 0.4.1.
+
+
 ## Kinds in the contract that nothing raises
 
-The enumeration `AlertKind` in the contract also lists `underReplicatedBuckets`, `unavailableBuckets`, `rebalanceNeeded`, `mapGroupUnavailable`, `ledgerVerificationFailed` and `ledgerPublicationBehind`. The control plane code contains no place that raises them. Clients must tolerate kinds they do not know.
+The enumeration `AlertKind` in the contract also lists `underReplicatedBuckets`, `rebalanceNeeded`, `mapGroupUnavailable`, `ledgerVerificationFailed` and `ledgerPublicationBehind`. The control plane code contains no place that raises them. (`unavailableBuckets` was in this list up to 0.4.1; 0.5.0 raises it.) Clients must tolerate kinds they do not know.
 
 ## Metrics
 
@@ -159,20 +170,20 @@ This is a reading of the tables above, not a rule from the sources: `serverDown`
 
 ## Sources
 
-- [kingres/control-plane/internal/monitor/alerts.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/alerts.go)
-- [kingres/control-plane/internal/monitor/kinds.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/kinds.go)
-- [kingres/control-plane/internal/monitor/leases.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/leases.go)
-- [kingres/control-plane/internal/monitor/liveness.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/liveness.go)
-- [kingres/control-plane/internal/monitor/replication.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/replication.go)
-- [kingres/control-plane/internal/monitor/metrics.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/metrics.go)
-- [kingres/control-plane/internal/monitor/runner_checks.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/monitor/runner_checks.go)
-- [kingres/control-plane/internal/standby/agent_primary.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/standby/agent_primary.go)
-- [kingres/control-plane/internal/standby/leader.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/standby/leader.go)
-- [kingres/control-plane/internal/pgconfig/time.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/pgconfig/time.go)
-- [kingres/control-plane/internal/membership/certjob.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/membership/certjob.go)
-- [kingres/control-plane/internal/failover/steps.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/failover/steps.go)
-- [kingres/control-plane/internal/failover/auto.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/failover/auto.go)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
-- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)
+- [kingres/control-plane/internal/monitor/alerts.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/alerts.go)
+- [kingres/control-plane/internal/monitor/kinds.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/kinds.go)
+- [kingres/control-plane/internal/monitor/leases.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/leases.go)
+- [kingres/control-plane/internal/monitor/liveness.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/liveness.go)
+- [kingres/control-plane/internal/monitor/replication.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/replication.go)
+- [kingres/control-plane/internal/monitor/metrics.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/metrics.go)
+- [kingres/control-plane/internal/monitor/runner_checks.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/monitor/runner_checks.go)
+- [kingres/control-plane/internal/standby/agent_primary.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/standby/agent_primary.go)
+- [kingres/control-plane/internal/standby/leader.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/standby/leader.go)
+- [kingres/control-plane/internal/pgconfig/time.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/pgconfig/time.go)
+- [kingres/control-plane/internal/membership/certjob.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/membership/certjob.go)
+- [kingres/control-plane/internal/failover/steps.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/failover/steps.go)
+- [kingres/control-plane/internal/failover/auto.go](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/failover/auto.go)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md)
+- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)

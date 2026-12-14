@@ -5,16 +5,16 @@
 ## Roles of kingresd
 
 - **Agent.** On each server it creates, configures, starts and stops the PostgreSQL instances (`initdb`, `postgresql.conf`, `pg_hba.conf`, `pg_ctl`), holds the server's certificates, and sends heartbeats.
-- **Manager (leader).** One server is the manager leader: the server that runs the primary of the map group ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)). It runs tasks and the recurring jobs. A mutating cluster operation that reaches another server is forwarded to the leader, and the response is the leader's.
+- **Manager (leader).** One server is the manager leader: the server that runs the primary of the map group ([ADR 0018](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)). It runs tasks and the recurring jobs. A mutating cluster operation that reaches another server is forwarded to the leader, and the response is the leader's.
 - **Client router.** An optional TCP entry point that forwards client connections to the current primary, or to a local standby for lag-tolerant reads (see [[High Availability]]).
 
 `kingres-cli`, the command-line client of the API, is part of release 0.2.0 (2026-11-30) (`kingres/control-plane/cmd/kingres-cli`); 0.1.0 and 0.1.1 have only `kingresd` and `kingres-watchdog`, so with them use the REST API or the console. See [[Command Line Client]].
 
-State that belongs to the control plane (tasks, cluster settings, server groups, alerts, managed network rules) lives in a system database, `kingres_system`, schema `kingres_cp`, with embedded migrations ([ADR 0019](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)). There is no bundled metrics store: `kingresd` samples and exports metrics itself ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)). Panel accounts are PostgreSQL roles ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)).
+State that belongs to the control plane (tasks, cluster settings, server groups, alerts, managed network rules) lives in a system database, `kingres_system`, schema `kingres_cp`, with embedded migrations ([ADR 0019](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)). There is no bundled metrics store: `kingresd` samples and exports metrics itself ([ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)). Panel accounts are PostgreSQL roles ([ADR 0015](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)).
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.4.1 (2026-12-13, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.0 (2026-12-15, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -84,6 +84,17 @@ GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
 
+## New in 0.5.0
+
+- **Contract 0.56.0** with 397 operations on 312 paths (0.54.0 and 358 in 0.4.1): 0.55.0 added the six operations of the incoming live transfer, 0.56.0 the 33 operations of the tag `Cdc`, the Db2 options of a mirror, `passwordVerifier` of roles and `lease.enforcedBy` ([[REST API Reference]]).
+- **Task kinds.** `transfer.in.prepare`, `transfer.in.postcopy` and the finish steps (`in.fin.quiet` and others) for the incoming transfer, and for a mirror `cdc.preflight`, `cdc.prepare`, `cdc.snapshot.table`, `cdc.stop`, `cdc.guard.repair`, `cdc.resumeAfterRestore`, `cdc.release`, `cdc.abandon`, `cdc.cutover.plan`, `cdc.cutover`, `cdc.cutover.cancel` and `cdc.finish`: one unfinished task per mirror (the mirror is a record with a state and a keeper; a task is a short list of steps around it). None of them is in a row against a failover.
+- **Settings added.** The `cdc` block of the cluster settings (`cdc.maxMirrors`, `cdc.runnerMaxRestarts`, `cdc.guardRepair`, `cdc.guardAuditSeconds`, `cdc.heartbeatSeconds`, `cdc.applyGroupTx`, `cdc.applyBatchRows`, `cdc.applyMaxTps`, `cdc.structurePollSeconds`, `cdc.frameMaxBytes`, `cdc.inflightBytes`, `cdc.snapshot.chunkRows`, `cdc.cutover.quietSeconds`, `cdc.cutover.sequenceMargin`; off until `cdc enable`), and for the live transfer `liveTransfer.enabled`, `liveTransfer.paused`, `liveTransfer.copyWorkers`, `liveTransfer.cutoverWaitMinutes`, `liveTransfer.maxRetainedWalBytes`, `liveTransfer.spoolQuotaBytes` and `liveTransfer.retentionDays`. Per mirror: `onTruncate`, `nameCase` and the Db2 `heartbeatTable` options. The settings that the design named and the guide lists as not in 0.5.0 are not accepted ([[Change Data Capture]]).
+- **The supervisor.** `kingresd` looks at the primary instances of its server every two seconds and starts a crashed one again through the lease manager ([[High Availability]]).
+- **Exclusion rules.** `KX031` to `KX033` for mirrors (migration 0062, [[Data Model System Database]]): an active mirror refuses the tasks that close or copy its database or load into it, and a table operation on a table it mirrors (409 `mirror_active`); no rule refuses a failover.
+- **Role verifier.** `passwordVerifier` makes or changes a role with a ready SCRAM-SHA-256 verifier; md5 and other formats are refused and the value is never returned, logged or audited.
+- **Fixes.** The issues 73 to 82 ([[Release Notes]]).
+
+
 ## New in 0.4.1
 
 Contract 0.54.0 (additive in its schema): the optional members `buckets.unknown` and `underReplicatedGroups` of the cluster summary (a server that does not report is never counted as 0 buckets, and a cluster with groups below `replicaCount` is `degraded`); `ShardGroup.failover` is now answered for every group of `getReplicationTopology`; the optional member `targetAddresses` of `startLiveTransfer`; the problem code `no_cluster_role` (403 at the login of a PostgreSQL role that is in no cluster role, given only after the password was proved); the 409 `server_unreachable` of `GET /servers/{id}/wal-directory` of a dead server; `resources` of `GET /servers` and `GET /servers/{id}` and `estimatedRows` and `sizeBytes` of a distributed table filled in; `progress.percent` of a rebalance task carries the progress of its run; `applyStatus` of the network access lists every server; the ledger status carries `publication` and `anchoring`; the failover and restore plans carry the state of each candidate standby; every target time of a restore is read as RFC 3339; and the OpenAPI texts of phase 8 say "released in 0.4.0". **Not additive in one behaviour:** a start of an outgoing live transfer without `targetAddresses` is refused (422 `preflight_failed`) until it acknowledges `transfer_role_any_address`. A role holds at most 20 live sessions per server, so a script that signs in at every run loses its older tokens before `expiresAt`; a token also ends at a restart of the server that issued it.
@@ -105,7 +116,7 @@ Contract 0.54.0 (additive in its schema): the optional members `buckets.unknown`
 
 ## Internal API
 
-Servers talk to each other over a separate TLS 1.3 listener (`internal-listen`, mutual TLS under the cluster certificate authority; the public listener never accepts a client certificate and the internal listener never accepts a session or token). It is not part of the public contract, carries the header `X-Kingres-Internal-Version` and a server answers 409 `version_mismatch` to a peer of another version. The certificate is checked at every request, and a revoked or expired certificate is refused. The calls are authorised by a fixed table: leader-only calls (instances, trust, certificates, globals, apply) cannot be made by a server that is not the leader. See [[Cluster Setup]] and [[Security Model]]. Reference: [internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal-api.md).
+Servers talk to each other over a separate TLS 1.3 listener (`internal-listen`, mutual TLS under the cluster certificate authority; the public listener never accepts a client certificate and the internal listener never accepts a session or token). It is not part of the public contract, carries the header `X-Kingres-Internal-Version` and a server answers 409 `version_mismatch` to a peer of another version. The certificate is checked at every request, and a revoked or expired certificate is refused. The calls are authorised by a fixed table: leader-only calls (instances, trust, certificates, globals, apply) cannot be made by a server that is not the leader. See [[Cluster Setup]] and [[Security Model]]. Reference: [internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal-api.md).
 
 ## Headers and cookies
 
@@ -113,7 +124,7 @@ Every response of the listener, including errors, the console files and `/metric
 
 ## Observability
 
-Structured logs (text or JSON, no query strings, headers or bodies), the audit log `audit.jsonl`, alerts (`GET /alerts`), cluster-wide log search, and metrics: a short in-memory history for the console charts and a Prometheus-format `/metrics` endpoint for an external store (no bundled metrics store, [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)). The alert kinds and their meaning are on [[Monitoring and Alerts]].
+Structured logs (text or JSON, no query strings, headers or bodies), the audit log `audit.jsonl`, alerts (`GET /alerts`), cluster-wide log search, and metrics: a short in-memory history for the console charts and a Prometheus-format `/metrics` endpoint for an external store (no bundled metrics store, [ADR 0020](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)). The alert kinds and their meaning are on [[Monitoring and Alerts]].
 
 ## The settings of kingresd
 
@@ -129,17 +140,17 @@ Flags, environment variables and defaults are on [[Configuration]]; they are def
 
 ## Sources
 
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal-api.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
-- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-2.md)
-- [kingres/docs/design/control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-3.md)
-- [kingres/docs/design/shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase4.md)
-- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase10.md)
-- [kingres/docs/adr/0014-one-package-panel-on-every-node.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0014-one-package-panel-on-every-node.md)
-- [kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)
-- [kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md)
-- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
-- [kingres/docs/adr/0019-cluster-state-in-a-system-database.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)
-- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal-api.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/README.md)
+- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-2.md)
+- [kingres/docs/design/control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-3.md)
+- [kingres/docs/design/shard-phase4.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase4.md)
+- [kingres/docs/design/shard-phase10.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase10.md)
+- [kingres/docs/adr/0014-one-package-panel-on-every-node.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0014-one-package-panel-on-every-node.md)
+- [kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md)
+- [kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0016-go-backend-react-frontend-openapi-first.md)
+- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
+- [kingres/docs/adr/0019-cluster-state-in-a-system-database.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0019-cluster-state-in-a-system-database.md)
+- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)

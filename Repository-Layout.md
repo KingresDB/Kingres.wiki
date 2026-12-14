@@ -1,6 +1,6 @@
 # Repository Layout
 
-KingresDB lives in one repository. The root of the repository is the PostgreSQL source tree (the fork); KingresDB's own code is added next to it and is never mixed into upstream directories except through registered core patches ([ADR 0003](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0003-single-repository-layout.md)). The current layout is described in [repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/repository-layout.md); the sketch with a `postgres/` subdirectory in the architecture document is superseded by it.
+KingresDB lives in one repository. The root of the repository is the PostgreSQL source tree (the fork); KingresDB's own code is added next to it and is never mixed into upstream directories except through registered core patches ([ADR 0003](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0003-single-repository-layout.md)). The current layout is described in [repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/repository-layout.md); the sketch with a `postgres/` subdirectory in the architecture document is superseded by it.
 
 ## Directory tree
 
@@ -88,8 +88,8 @@ Other placement rules: test code lives next to the code it tests (`sql/`, `expec
 
 ## Sources
 
-- [kingres/docs/dev/repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/repository-layout.md)
-- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/documentation.md)
-- [kingres/docs/adr/0003-single-repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0003-single-repository-layout.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
-- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/core-patches.md)
+- [kingres/docs/dev/repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/repository-layout.md)
+- [kingres/docs/dev/documentation.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/documentation.md)
+- [kingres/docs/adr/0003-single-repository-layout.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0003-single-repository-layout.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
+- [kingres/docs/dev/core-patches.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/core-patches.md)

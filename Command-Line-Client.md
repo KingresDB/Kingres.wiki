@@ -2,7 +2,7 @@
 
 `kingres-cli` is the command-line client of the KingresDB REST API. **It is part of release 0.2.0 (2026-11-30); it is not in 0.1.0 or 0.1.1.** From 0.2.0 it is in the Debian package as `/usr/bin/kingres-cli` (with the man page `kingres-cli(1)`), in the container image, and in the RPM, and it builds for Windows and macOS with `go build ./cmd/kingres-cli` in `kingres/control-plane` (no package is made for them). Until then, use the REST API ([[REST API Reference]]) or the console ([[Web Console]]).
 
-It calls only the REST API that the console uses. Everything it does is subject to the cluster roles of the signed-in PostgreSQL role and is written to the audit log ([[Security Model]], [[Control Plane and REST API]]). It is one static binary with the standard library only (plus `golang.org/x/term` for the password prompt). The reference is the [README of `kingres-cli`](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/cmd/kingres-cli/README.md); the operator guide, section 2a, shows it in use.
+It calls only the REST API that the console uses. Everything it does is subject to the cluster roles of the signed-in PostgreSQL role and is written to the audit log ([[Security Model]], [[Control Plane and REST API]]). It is one static binary with the standard library only (plus `golang.org/x/term` for the password prompt). The reference is the [README of `kingres-cli`](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/cmd/kingres-cli/README.md); the operator guide, section 2a, shows it in use.
 
 ## First steps
 
@@ -32,7 +32,7 @@ kingres-cli table distribute sales/public.orders --column customer_id --wait
 
 ## New commands in 0.4.0
 
-The commands follow the REST contract 0.54.0 (0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
+The commands follow the REST contract 0.56.0 (0.5.0; 0.54.0 in 0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
 
 - **Backup and restore** ([[Backup Restore and PITR]]): `backup enable`, `disable`, `status [--local]`, `settings show|set`, `server-settings show|set`; `backup repository list|show|create|create-s3|credentials|check-key|probe`; `backup retention show|set`; `backup lineage list`, `backup list|show|run|expire|verify`, `backup run list|show`; `backup schedule list|show|create|update|delete`; `backup restore-point list|show|create`; `backup catalog rebuild`; `backup restore plan|table|database|instance|cluster|resume|rollback|takeover|cleanup|list|show`. Four commands work on the server with no sign-in, as the service user: `backup archive abandon --local`, `backup summaries off --local`, `backup status --local` and `backup restore rollback-local`.
 - **Stored secrets** ([[Credential Store]]): `secret list`, `show`, `discard`, `confirm-rotated` and `rekey`.
@@ -45,6 +45,18 @@ The commands follow the REST contract 0.54.0 (0.4.1). `kingres-cli live-transfer
 - **The OpenAPI document:** `kingres-cli openapi [--format yaml|json] [--out FILE] [--check]` fetches the document that the server serves for its own version; `--check` compares its revision with the one the program was built against.
 - **Upgrade of a cluster of images:** `upgrade start` refuses a cluster that runs from the container image and says to change the resource ([[Kubernetes]]); `upgrade status` shows the image run and the server it waits for.
 - **`cluster status`** counts the open alerts of all servers and says `(partial: no count from SERVER)` when a server did not answer (issue 66).
+
+## New commands in 0.5.0
+
+The commands follow the REST contract 0.56.0. The authority is `kingres-cli --help` of the tag and the [README of kingres-cli](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/cmd/kingres-cli/README.md); I did not run the help for this page.
+
+- **`kingres-cli cdc`** (change data capture, [[Change Data Capture]]; off until `cdc enable`): `cdc settings`, `enable`, `disable`, `set`; `cdc source list|show|create|update|delete|test` (a password is read from `--password-file`, keys and certificates from files, never from an argument); `cdc mirror list|show|create|update|delete|preflight|start|pause|resume|stop|resnapshot|repair-guard|resume-after-restore|release` and `cdc mirror settings get|set`; `cdc table list|retry|exclude|apply-truncate`; `cdc events`; `cdc servers`; `cdc driver confirm`; `cdc cutover plan|run|cancel|show`; `cdc finish`. `cdc mirror create` and `update` take `--heartbeat-table SCHEMA.TABLE` and `--heartbeat-seconds` for a Db2 source. The commands that end or change a mirror ask for a typed confirmation ("stop the mirror", "copy the tables again", "repair the guard", "release the tables", "the writers of the source are stopped", "finish the mirror: this cannot be undone"), or take `--yes`.
+- **`kingres-cli live-transfer`** gains the incoming commands `preview-incoming`, `start-incoming`, `report`, `cutover`, `pause` and `resume` ([[Live Transfer]]).
+- **`kingres-cli role create --password-verifier-file`** and the new **`kingres-cli role update`** (a ready SCRAM-SHA-256 verifier, so that a migrated role keeps its password; [[Migrating from PostgreSQL]]).
+- **`kingres-cli cluster topology`** has the columns `lease enforced` and `enforced by`.
+- **`kingres-cli upgrade upload add`** sends the signed checksum parts first ([[Upgrades]]).
+- **`kingres-cli config set jit on`** switches JIT on after the `kingres-jit` package is installed, and `kingres-cli database extension install ... --acknowledge-untrusted-language ID --reason TEXT` switches an untrusted language on ([[Optional Packages and Images]]).
+
 
 ## Authentication and packages (0.3.0)
 

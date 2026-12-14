@@ -118,11 +118,11 @@ All integers are little-endian; the bytes are a function of the content, so equa
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/kingres_columnar--0.2.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/kingres_timepart--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/kingres_sketch--1.0.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-storage.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/kingres_columnar--0.2.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/kingres_timepart--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_sketch/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_sketch/kingres_sketch--1.0.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-storage.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingres-columnar-c5-c8.md

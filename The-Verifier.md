@@ -40,7 +40,7 @@ kingres-verify release verify --sums SHA256SUMS --note SHA256SUMS.note \
     --binary kingres-verify-linux-amd64
 ```
 
-The line you want is `VERIFIED`. The same values are printed in [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md) ("The release key"); do not trust a key that is not in both places. The key has no expiry date; if it is ever replaced, the new key is announced on this page and in the README before a release is signed with it.
+The line you want is `VERIFIED`. The same values are printed in [kingres/verifier/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/verifier/README.md) ("The release key"); do not trust a key that is not in both places. The key has no expiry date; if it is ever replaced, the new key is announced on this page and in the README before a release is signed with it.
 
 ## What it can and cannot prove
 
@@ -123,9 +123,9 @@ The verifier is built (phase 7): digests, inclusion proofs, block headers, signe
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (section 8)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingres-verifier-publication-and-client-signatures.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-verifier-seventh-fixes.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (section 8)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-19-kingres-verifier-publication-and-client-signatures.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-18-kingres-verifier-seventh-fixes.md

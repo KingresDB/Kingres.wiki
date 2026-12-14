@@ -61,13 +61,18 @@ Back up the key directory and the passphrase separately, off the cluster ([[Back
 
 The publication holds hashes only (design 4.9). A third party learns that a chain exists (its `chain_id`), the number of blocks, the time of each block, the number of transactions per block and the previous-block hash chain, so it learns when the database is busy and roughly how busy, and from the number of chains of one aggregate the number of shard groups of a database. It does not learn table names, user names, row contents, row hashes, the database name (hidden in the aggregate id) or shard group ids. An operator who does not want the activity pattern published keeps the listener off and exports bundles on demand.
 
+## What 0.5.0 adds
+
+- The source of a mirror is a secret of the credential store (kind `cdc-source`); the spool of a large source transaction is **not encrypted** (a file of mode 0600 in the state directory of `kingresd`); the JDBC drivers are checked by SHA-256 when added; a mirrored reference table is read-only by privileges only. See [[Security Model]] and [[Change Data Capture]].
+- A migrated role can keep its password through a SCRAM-SHA-256 verifier, which is never returned, logged or audited ([[Migrating from PostgreSQL]]).
+
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-3.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-3.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0015-panel-accounts-are-postgresql-roles.md

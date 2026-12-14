@@ -1,6 +1,6 @@
 # Credential Store
 
-Since release 0.4.0 (2026-12-12) KingresDB keeps the secrets of other systems in one **credential store**: the access key of an object store, the key of an encrypted backup repository, the login of another PostgreSQL server, the replication password of a live transfer, and the bind password of an LDAP rule. KingresDB uses these secrets without a person, so it must hold them. This page says what protects them, what does not, and what you do. The guide is [credential-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/credential-store.md); the decision is [ADR 0067](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0067-one-credential-store-sealed-per-server-and-bound-to-where-a-secret-may-be-sent.md). Related pages: [[Security Model]], [[Backup Restore and PITR]], [[Live Transfer]], [[Upgrades]].
+Since release 0.4.0 (2026-12-12) KingresDB keeps the secrets of other systems in one **credential store**: the access key of an object store, the key of an encrypted backup repository, the login of another PostgreSQL server, the replication password of a live transfer, and the bind password of an LDAP rule. KingresDB uses these secrets without a person, so it must hold them. This page says what protects them, what does not, and what you do. The guide is [credential-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/credential-store.md); the decision is [ADR 0067](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0067-one-credential-store-sealed-per-server-and-bound-to-where-a-secret-may-be-sent.md). Related pages: [[Security Model]], [[Backup Restore and PITR]], [[Live Transfer]], [[Upgrades]].
 
 ## The kinds
 
@@ -61,5 +61,5 @@ A live transfer hands the replication password to the target in the connection s
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/credential-store.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/credential-store-040.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/credential-store.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/credential-store-040.md

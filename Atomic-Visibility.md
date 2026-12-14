@@ -1,6 +1,6 @@
 # Atomic Visibility
 
-Since release 0.4.0 (2026-12-12; phase 8, [ADR 0074](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0074-release-0-4-0-also-carries-phase-8-after-phase-23.md); REST contract 0.51.0, migrations 0056 to 0058, `kingres_shard` 0.12) KingresDB can make a read of several shard groups see a distributed transaction whole. It is **off by default**, set **per database**, and has a cluster-wide kill switch. The guide is section 20 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md); the design is [phase8-atomic-visibility.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/phase8-atomic-visibility.md). It makes no change to the PostgreSQL core ([ADR 0032](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0032-phase-8-makes-no-core-patch.md)).
+Since release 0.4.0 (2026-12-12; phase 8, [ADR 0074](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0074-release-0-4-0-also-carries-phase-8-after-phase-23.md); REST contract 0.51.0, migrations 0056 to 0058, `kingres_shard` 0.12) KingresDB can make a read of several shard groups see a distributed transaction whole. It is **off by default**, set **per database**, and has a cluster-wide kill switch. The guide is section 20 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md); the design is [phase8-atomic-visibility.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/phase8-atomic-visibility.md). It makes no change to the PostgreSQL core ([ADR 0032](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0032-phase-8-makes-no-core-patch.md)).
 
 ## What it gives, and what it does not
 
@@ -29,5 +29,5 @@ Part 2 of phase 8 adds independent witnesses (k-of-n cosignatures of the aggrega
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (section 20)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/phase8-multinode-ledger.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (section 20)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/phase8-multinode-ledger.md

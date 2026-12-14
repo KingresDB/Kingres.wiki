@@ -6,7 +6,7 @@ Phase 2b of `kingres_shard` (now version 0.9) makes common statements fast by le
 
 A `SELECT` that spans groups is planned by PostgreSQL as if all the data were on the originating node. Each distributed table is read by a "Kingres Distributed Scan": the local buckets plus one cursor per other group, read in batches of `kingres_shard.scan_fetch_size` rows (default 1000). Only restrictions are sent; every restriction is applied again to the rows that come back. Joins, aggregates, sorts and subqueries run on the originating node.
 
-[ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md) makes this permanent:
+[ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md) makes this permanent:
 
 1. A statement that no faster path accepts is answered by the scan.
 2. A faster path that cannot prove its conditions does not raise an error; it leaves the statement to the scan.
@@ -95,17 +95,17 @@ The README lists these differences from a single node that pushdown makes visibl
 
 ## Status
 
-Phase 2b (all thirteen steps) is built, and so are the repartitioned join, `MERGE` and the approximate `count(DISTINCT)` of phase 12, all in `kingres_shard` 0.9. The complete scan stays the fallback for every statement ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)). A global snapshot is not built (phase 8, in design, not built). See [[Status and Roadmap]] and [[Limitations and Known Issues]].
+Phase 2b (all thirteen steps) is built, and so are the repartitioned join, `MERGE` and the approximate `count(DISTINCT)` of phase 12, all in `kingres_shard` 0.9. The complete scan stays the fallback for every statement ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md)). A global snapshot is not built (phase 8, in design, not built). See [[Status and Roadmap]] and [[Limitations and Known Issues]].
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase2b.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-queries.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-shard-phase2b-steps-1-2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-steps-3-4.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-step-5.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-step-13.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase2b.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-queries.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-18-kingres-shard-phase2b-steps-1-2.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-steps-3-4.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-19-kingres-shard-phase2b-step-5.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-steps-6-12.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingres-shard-phase2b-step-13.md

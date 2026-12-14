@@ -40,7 +40,7 @@ The standalone verifier re-checks anchors from the auditor's own inputs (`kingre
 
 ## The check `anchors` and the scheduled audit (since 0.2.1)
 
-**This section describes work that is in release 0.2.1 and is not in release 0.2.0.** It is phase 18, task 1 ([ADR 0059](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0059-the-server-checks-its-own-anchors-and-audits-its-own-publication-and-says-what-that-does-not-prove.md), REST contract 0.36.0). In 0.2.0 the check answers 422 `unsupported_operation` and there is no scheduled audit.
+**This section describes work that is in release 0.2.1 and is not in release 0.2.0.** It is phase 18, task 1 ([ADR 0059](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0059-the-server-checks-its-own-anchors-and-audits-its-own-publication-and-says-what-that-does-not-prove.md), REST contract 0.36.0). In 0.2.0 the check answers 422 `unsupported_operation` and there is no scheduled audit.
 
 - **The check `anchors`.** `startLedgerVerification` with `"checks": ["anchors"]` (`kingres-cli ledger verify --checks anchors`) verifies on the server every anchor record of the database (the newest 200 per run): it recomputes the digest from the stored checkpoint and compares it with the record and with the publication; reads a WORM version back from the store; verifies an RFC 3161 token against the roots of its target; and recomputes an OpenTimestamps proof from the digest and checks it against a Bitcoin block header that the evidence carries. The result is stored as a report with its evidence (`listLedgerCheckReports`, `getLedgerCheckReport`; `kingres-cli ledger check-reports` and `check-report`; the console shows the reports).
 - **Three results.** `ok`, `failed` or `incomplete`. **Incomplete is never shown as ok**: a store that cannot be reached, no CA bundle, no Bitcoin header, an anchor that is not final, a checkpoint thinned out of the publication, or no anchor target at all. `failed` means that evidence and publication differ (a changed object, a token that does not verify, a checkpoint that an anchor names and the publication no longer holds).
@@ -60,12 +60,12 @@ The Ledger page of the console has an anchoring tab (targets, their test, the re
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (section 8)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingresd-anchoring-libraries-fifth.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (section 8)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-18-kingresd-anchoring-libraries-fifth.md

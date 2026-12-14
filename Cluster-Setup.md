@@ -23,7 +23,7 @@ curl -s http://127.0.0.1:8091/api/v1/setup/state      # follow setupTask until i
 
 The setup operations accept calls from loopback addresses only, unless `allow-remote-setup` is true (the container image sets it, because a published port reaches `kingresd` from the Docker bridge). The setup token is still required.
 
-If setup is interrupted, the task resumes at its first step not done, except the step that needs the administrator password (it exists only in the memory of the request): then the task fails with `secret_unavailable` and you call `init-cluster` again with the same data directory and token. See the data directory notes in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md).
+If setup is interrupted, the task resumes at its first step not done, except the step that needs the administrator password (it exists only in the memory of the request): then the task fails with `secret_unavailable` and you call `init-cluster` again with the same data directory and token. See the data directory notes in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md).
 
 ## What every server of a cluster needs
 
@@ -97,11 +97,11 @@ When `kingresd` stops, the instances keep running and `kingresd` re-adopts them 
 
 ## Sources
 
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal-api.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-2.md)
-- [kingres/docs/design/control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-3.md)
-- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/web/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/control-plane/internal-api.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal-api.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-2.md)
+- [kingres/docs/design/control-plane-3.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-3.md)
+- [kingres/web/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/web/README.md)

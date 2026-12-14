@@ -108,9 +108,9 @@ Load the new library on every node, then run `ALTER EXTENSION kingres_shard UPDA
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase9.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-19-kingres-shard-phase9-increments-1-2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase9.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-19-kingres-shard-phase9-increments-1-2.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingres-shard-phase9-rebuild.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md

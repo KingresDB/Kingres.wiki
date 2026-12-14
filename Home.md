@@ -13,9 +13,18 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 ## Status
 
-**The current release is 0.4.1, published on 2026-12-13** (for PostgreSQL 18.7 and 19.0). It supersedes 0.4.0 (2026-12-12), 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.4.1. There is one release per PostgreSQL major: [kingres-0.4.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.1-pg18) and [kingres-0.4.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.4.1-pg19), each with the Debian packages (Ubuntu 24.04, Debian 12 and Debian 13), the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the image archive, the signed checksums and the signed image digests. The pages of the earlier releases are marked as superseded.
+**The current release is 0.5.0, published on 2026-12-15** (for PostgreSQL 18.7 and 19.0). It supersedes 0.4.1 (2026-12-13), 0.4.0 (2026-12-12), 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.5.0. There is one release per PostgreSQL major: [kingres-0.5.0-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.0-pg18) and [kingres-0.5.0-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.0-pg19), each with the Debian packages (Ubuntu 24.04, Debian 12 and Debian 13), the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the optional packages, the image archives, the signed checksums (in several signed parts) and the signed image digests. The pages of the earlier releases are marked as superseded.
 
-**What 0.4.1 changes** (the first patch release of the 0.4 line; the notes are on [[Release Notes]]):
+**What 0.5.0 changes** (the first release of the 0.5 line, made from the main branches; the notes are on [[Release Notes]]):
+
+- **Change data capture** (phase 25): a table or a database of PostgreSQL 15 to 19, MySQL, MariaDB, SQL Server, Oracle or Db2 is mirrored into the cluster, read-only, transaction by transaction, and a cutover turns the mirror into a finished migration. The four non-PostgreSQL sources need the optional package `kingres-cdc` (or the `-cdc` image). Off until an administrator starts a mirror. See [[Change Data Capture]].
+- **Live transfer, incoming** (phase 24): a database of another PostgreSQL (15 to 19) is read into a new database of the cluster, with a cutover that checks counts or checksums. Off with `liveTransfer.enabled`. See [[Live Transfer]].
+- **Optional packages and images** (phase 16, finished): `kingres-plpython`, `kingres-plperl`, `kingres-jit`, `kingres-dev` and `kingres-cdc`, and the images `-full` and `-cdc`. **JIT is off by default.** See [[Optional Packages and Images]].
+- **A primary whose postmaster was killed is started again by `kingresd`**, a new design and shortcuts in the console, a role can be made with a ready SCRAM-SHA-256 verifier, and the fixes of the issues 73 to 82. REST contract 0.56.0, migrations 0060 to 0062, `kingres_shard` 0.13 ([[Upgrades]]).
+- **The comparison campaign of phase 17 was not run**: the benchmark and chaos tooling is built, and 0.5.0 publishes no performance figure ([[Benchmark and Chaos Tooling]]).
+
+
+**What 0.4.1 changed** (the first patch release of the 0.4 line; the notes are on [[Release Notes]]):
 
 - **Fixes for the issues 68 to 72** (a single server that could not reach its own node, a backup run without a restore point, the plan of a restore, the target time of a restore, `archive.timeoutSeconds`) and for the defects of the console check of 0.4.0: servers added at the same time, a warm-up that never started, a cluster overview that missed a dead server, the failover readiness, the sign-in of a role that is in no cluster role. See [[Backup Restore and PITR]].
 - **Live transfer: the replication login is limited to the addresses of the target** (`--target-address`). **A start without addresses has to acknowledge `transfer_role_any_address`**, so a script or an older `kingres-cli` that started a transfer by the plain call of 0.4.0 is refused (422 `preflight_failed`) until it adds the addresses or the acknowledgement. See [[Live Transfer]].
@@ -34,9 +43,9 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 The step from 0.3.x into 0.4.x is by hand and restarts the instances; the step from 0.4.0 to 0.4.1 needs no restart of the instances ([[Upgrades]]). Nothing new is switched on by the upgrade. The earlier releases, in short: 0.2.0 added the management of third-party extensions (pgvector and pgaudit bundled), more repartitioned joins and `UPDATE ... FROM` / `DELETE ... USING` on the groups, `kingres-cli`, RPM packages, images on Docker Hub and signed checksums. 0.2.1 brought pg_cron back (bundled, off until it is switched on) and added the check `anchors` of a ledger verification and the scheduled audit of the publication. 0.2.2 and 0.2.3 fixed the failover of a server that vanished and adding a server after a failover. **0.3.0** added a rolling upgrade of the whole cluster from the console and `kingres-cli` (phase 19), Warm-up of tables in memory and the WAL on a device of its own (phase 20, off by default), KingresDB on Kubernetes with a Helm chart and an operator (phase 21), and the authentication methods GSSAPI, LDAP and PAM (phase 16). **0.3.1** made the stored LDAP bind password available, added the setting `kingres_shard.serializable_across_groups` and fixed the faults of the issues 55, 56, 60, 62, 63, 64 and 65.
 
-The download and the check of the files are on [[Installing and Packaging]]. The REST contract is 0.54.0 (358 operations). Not built yet: the incoming direction of live transfer, phase 25 (change data capture from other databases) and the other parts named on [[Status and Roadmap]]. One limit to know before you rely on `SERIALIZABLE` in a sharded database: it does not detect write skew across shard groups, and atomic visibility is not a global snapshot ([[Limitations and Known Issues]]).
+The download and the check of the files are on [[Installing and Packaging]]. The REST contract is 0.56.0 (397 operations). Not built yet: the parts named on [[Status and Roadmap]] (the comparison campaign of phase 17 was not run). One limit to know before you rely on `SERIALIZABLE` in a sharded database: it does not detect write skew across shard groups, and atomic visibility is not a global snapshot ([[Limitations and Known Issues]]).
 
-The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.4.1-pg18` (or `0.4.1-pg19`; `latest-pg18` and `latest-pg19` point to 0.4.1; there is no tag without the major); the operator image `kingres/operator:0.4.1` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`, where the images, the operator and the two charts as OCI artifacts are public packages). From 0.4.0 the signed file `kingres-image-digests` and the table `IMAGE-DIGESTS.md` on the release pages give the registry digest of every image. See [[Installing and Packaging]].
+The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.5.0-pg18` (or `0.5.0-pg19`; each major also has the tags `-full` and `-cdc`, for example `0.5.0-pg18-full`; `latest-pg18` and `latest-pg19` point to 0.5.0; there is no tag without the major); the operator image `kingres/operator:0.5.0` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`, where the images, the operator and the two charts as OCI artifacts are public packages). From 0.4.0 the signed file `kingres-image-digests` and the table `IMAGE-DIGESTS.md` on the release pages give the registry digest of every image. See [[Installing and Packaging]].
 
 Some boundaries stay and are stated plainly:
 
@@ -65,7 +74,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
 | [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
-| [[Release Notes]] | Every release, 0.1.0 to 0.4.1 (2026-11-28 to 2026-12-13): what each contains and its known limitations |
+| [[Release Notes]] | Every release, 0.1.0 to 0.5.0 (2026-11-28 to 2026-12-15): what each contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 
@@ -81,7 +90,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 ### 5. Operations
 
-[[Operations]] is the entry. [[Installing and Packaging]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (since 0.3.0), [[Upgrades]], [[Backup Restore and PITR]], [[Clone and Snapshots]], [[Live Transfer]], [[Adopting a Database]], [[Credential Store]], [[Atomic Visibility]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
+[[Operations]] is the entry. [[Installing and Packaging]], [[Kubernetes]] (since 0.3.0), [[Memory and Warm-up]] (since 0.3.0), [[Upgrades]], [[Backup Restore and PITR]], [[Clone and Snapshots]], [[Live Transfer]], [[Change Data Capture]], [[Optional Packages and Images]], [[Adopting a Database]], [[Credential Store]], [[Atomic Visibility]], [[Monitoring and Alerts]], [[Runbooks]] and [[Troubleshooting]].
 
 ### 6. Glossary and FAQ
 
@@ -100,7 +109,11 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | Run a cluster on Kubernetes (since 0.3.0) | [[Kubernetes]] |
 | Back up and restore a table, a database or the cluster (since 0.4.0; off by default) | [[Backup Restore and PITR]] |
 | Copy a database or a table, keep a snapshot, go back (since 0.4.0; off by default) | [[Clone and Snapshots]] |
-| Move a database to another PostgreSQL server while it is in use (since 0.4.0) | [[Live Transfer]] |
+| Move a database to another PostgreSQL server while it is in use (outgoing since 0.4.0, incoming since 0.5.0) | [[Live Transfer]] |
+| Mirror a table or a database of PostgreSQL, MySQL, MariaDB, SQL Server, Oracle or Db2 into the cluster and cut over (since 0.5.0) | [[Change Data Capture]] |
+| Read a database of another PostgreSQL into the cluster (the incoming live transfer, since 0.5.0) | [[Live Transfer]] |
+| Install PL/Python, PL/Perl, JIT, the development kit or the capture runner (since 0.5.0) | [[Optional Packages and Images]] |
+| Know what phase 17 built and why there is no benchmark figure | [[Benchmark and Chaos Tooling]] |
 | Bring a database that SQL made under the control plane (since 0.4.0) | [[Adopting a Database]] |
 | Know how stored secrets are protected (since 0.4.0) | [[Credential Store]] |
 | Read distributed transactions whole across shard groups (since 0.4.0; off by default) | [[Atomic Visibility]] |
@@ -113,7 +126,7 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 
 - Source: <https://github.com/KingresDB/Kingres> (default branch `kingres-18`; `kingres-19` builds the same extensions against PostgreSQL 19).
 - The KingresDB-specific code and documentation are in `kingres/` and `contrib/kingres_*`. Everything else in the tree is the PostgreSQL source it is based on.
-- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md), which holds the phase table and the repository map, and the [user guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/README.md) (quickstart, installation, operator guide, upgrade, limitations).
+- Start with the [README of the project](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md), which holds the phase table and the repository map, and the [user guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/README.md) (quickstart, installation, operator guide, upgrade, limitations).
 
 ## Licence
 
@@ -121,7 +134,7 @@ KingresDB's own code is released under the GNU Affero General Public License, ve
 
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
-- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/releases.md)
-- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/architecture.md)
+- [kingres/docs/dev/releases.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/releases.md)
+- [kingres/docs/adr/0024-agpl-for-kingresdb-code.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0024-agpl-for-kingresdb-code.md)

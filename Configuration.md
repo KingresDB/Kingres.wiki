@@ -21,7 +21,7 @@ The package's default file:
 }
 ```
 
-The main settings (the full table, with timeouts and limits, is in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)):
+The main settings (the full table, with timeouts and limits, is in the [control-plane README](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)):
 
 | File key | Environment variable | Default | Meaning |
 |---|---|---|---|
@@ -100,7 +100,7 @@ The role in the `pg-dsn` is the service role; it needs `CONNECT`, `SELECT` on th
 
 ## PostgreSQL parameters from the console
 
-Configuration from the console is built. The design is [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/config-phase13.md).
+Configuration from the console is built. The design is [config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/config-phase13.md).
 
 Every parameter that the control plane does not own can be set at four levels: the whole cluster, a server group, one server, and a database. The server, group and cluster levels are rendered into one file per instance; a narrower level beats a wider one (`server` over `serverGroup` over `cluster` over `postgresql.conf` over the built-in default). The database level is `ALTER DATABASE ... SET` with PostgreSQL's own precedence.
 
@@ -109,6 +109,9 @@ A change is validated against what PostgreSQL says about the parameter (type, ra
 Some parameters are **managed** by `kingresd` and are refused with `config_parameter_managed`: addresses and ports, `shared_preload_libraries`, the TLS files, `password_encryption`, the log settings, the standby connection parameters, `synchronous_commit` (kept per database), `wal_level` and the file locations. A value below a floor that protects `kingresd` is refused with `config_value_below_floor` (for example `max_prepared_transactions` below 1). Superuser-only parameters are refused.
 
 The REST operations are `/config/parameters`, `/config/parameters/{name}`, `/config/changes/preview`, `/config/changes`, `/config/changes/{changeId}/revert`, `/config/servers`, `/config/summary`, `/config/time`, `/config/time-zones` and `/config/restarts`. The console has a Configuration page with a Time tab. The control plane does not set the system clock: it measures and reports the difference between the servers' clocks and alerts when it is too large; time synchronization is the job of NTP or chrony. See [[Control Plane and REST API]] and [[Web Console]].
+
+**Per-instance managed parameters (issue 80, fixed in 0.5.0).** `kingresd` sets `synchronous_standby_names` for each primary, and the same holds for `primary_conninfo`, `primary_slot_name`, the port, the socket, the TLS files and the other per-instance managed parameters. Up to 0.4.1 the configuration summary reported them as differing inside a server group on every multi-server cluster; from 0.5.0 the summary (the Dashboard and `kingres-cli config summary`) leaves them out. **JIT** is `off` in the managed configuration from 0.5.0 ([[Optional Packages and Images]]). The preload plan reports a shortage of worker slots (`preloadWorkerSlots`) and reads the value of the next start ([[Memory and Warm-up]]).
+
 
 ## Settings of the extensions
 
@@ -120,10 +123,10 @@ Every GUC of an extension carries the extension's prefix.
 
 ## Sources
 
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.json)
-- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/deb/kingresd.env)
-- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/config-phase13.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
-- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/dev/coding-standards.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/packaging/deb/kingresd.json](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/deb/kingresd.json)
+- [kingres/packaging/deb/kingresd.env](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/deb/kingresd.env)
+- [kingres/docs/design/config-phase13.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/config-phase13.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md)
+- [kingres/docs/dev/coding-standards.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/dev/coding-standards.md)

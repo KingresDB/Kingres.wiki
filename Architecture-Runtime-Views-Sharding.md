@@ -6,7 +6,7 @@ All three flows below are built. The limits that remain are on [[Architecture Ri
 
 ## 1. A distributed read and its pushdown
 
-Every node can receive any statement. The planner hook of `kingres_shard` looks at it; without distributed tables, or on a cluster with one shard group, PostgreSQL plans it as usual. Otherwise there are four outcomes, tried from the cheapest to the most general. The last one, the row-moving distributed scan, is permanent: it answers every query shape, and a faster path that cannot prove its conditions leaves the statement to it ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)).
+Every node can receive any statement. The planner hook of `kingres_shard` looks at it; without distributed tables, or on a cluster with one shard group, PostgreSQL plans it as usual. Otherwise there are four outcomes, tried from the cheapest to the most general. The last one, the row-moving distributed scan, is permanent: it answers every query shape, and a faster path that cannot prove its conditions leaves the statement to it ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md)).
 
 ```mermaid
 sequenceDiagram
@@ -45,7 +45,7 @@ What decides the branch, from the extension README and [[Sharding Query Pushdown
 - **Stale map.** Before a cursor is opened and again after, the scan asks every node for the hash of the placement of its colocation group and for the identity of its partitions. A difference raises `KS001`; the origin reloads the catalog from the map group and retries once when no earlier statement of the transaction ran on that node. Otherwise the client repeats the statement.
 - **Trust in a fragment.** A group parses the fragment again and checks it against its own rules; a forged text or a marker the statement does not fit is refused with `0A000`; a stale placement or a different extension version is `KS001`. A fragment runs with the rights of the session role, never of the node.
 
-Known limits that the flow cannot remove: no global snapshot, so each group reads at its own snapshot and a cross-group read can see a partially committed distributed transaction ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md); atomic visibility of covered read-only statements is phase 8, in design and not built).
+Known limits that the flow cannot remove: no global snapshot, so each group reads at its own snapshot and a cross-group read can see a partially committed distributed transaction ([ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md); atomic visibility of covered read-only statements is phase 8, in design and not built).
 
 ## 2. A distributed write with two-phase commit
 
@@ -135,10 +135,10 @@ Elasticity (phase 10) is built on top of this: the strategies by bucket count an
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase2b.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase4.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase2b.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase4.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md

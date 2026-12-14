@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.4.1 (2026-12-13); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.5.0 (2026-12-15); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 
@@ -43,16 +43,25 @@ One package, `kingres`, installs the server of the built major, the clients (pre
 - **Live transfer and atomic visibility** ([[Live Transfer]], [[Atomic Visibility]]): both are off by default; size `pg_wal` before a push; raise an atomic visibility stage one step at a time and know where the kill switch is.
 - **Upgrade of a Kubernetes cluster by the operator** ([[Kubernetes]]).
 
+## New operations in 0.5.0
+
+- **Change data capture** ([[Change Data Capture]]): off until `kingres-cli cdc enable`. Install `kingres-cdc` (or use the `-cdc` image) on **every** server for a MySQL, MariaDB, SQL Server, Oracle or Db2 source. Add the MySQL, Oracle and Db2 JDBC drivers on every server with `kingres-cdc-driver add --kind <oracle|db2|mysql> <jar> --sha256 <sum>` (as root; `kingres-cdc-driver list` shows them; a mirror refuses to start where the digest differs until `cdc driver confirm`). A mirror is made with `cdc source create` (a password from a file), `cdc mirror create`, `cdc mirror preflight` (it prints the statements you must run at the source) and `cdc mirror start`; `pause`, `resume`, `stop` and `resnapshot` follow, and `cdc cutover plan|run|cancel|show` and `cdc finish` end it. A Db2 mirror needs a heartbeat table (`--heartbeat-table`, `--heartbeat-seconds`).
+- **The spool and the runner.** A large source transaction goes to a spool file in the state directory of `kingresd`, counted against `liveTransfer.spoolQuotaBytes`; size that directory and the quota for your largest transaction. The runner restarts by itself with a growing pause and pauses the mirror after `cdc.runnerMaxRestarts` (10) restarts in an hour. `HEAP_MB` in `/etc/kingres/cdc-runner.conf` is between 128 and 1024. Removing the package keeps the drivers you added. A server whose resolver is a loopback address other than `127.0.0.53` cannot resolve a source by name: give the IP address.
+- **Incoming live transfer** ([[Live Transfer]]): the same switch as the outgoing push; size `pg_wal` of the source for `liveTransfer.maxRetainedWalBytes`.
+- **Optional packages** ([[Optional Packages and Images]]): install them on every server at the exact version of the main package; JIT is off by default.
+- **A crashed primary is started again by `kingresd`** ([[High Availability]]); watch `unavailableBuckets`.
+
+
 ## What is not provided
 
 No Patroni, etcd or bundled metrics store (by decision); backup and restore are built in 0.4.0 but off until switched on, and a cluster is restored to a restore point, not to a time of day ([[Backup Restore and PITR]]); no major-version upgrade path and no rollback; no signature on the packages themselves and no apt or dnf repository (the checksums are signed since 0.1.1); `kingres-cli` is part of release 0.2.0 (2026-11-30; [[Command Line Client]]), not in 0.1.0 or 0.1.1. Rotation of the cluster certificate authority is not built. Packages in 0.1.0 and 0.1.1 are `.deb` and a container image (amd64, Ubuntu 24.04); 0.1.0 and 0.1.1 have no RPM, and since 0.2.0 there are RPM packages for the RHEL 9 and 10 families and Fedora ([[Installing and Packaging]]); there is no arm64.
 
 ## Sources
 
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
-- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0020-no-bundled-metrics-store.md)
-- [kingres/docs/adr/0021-failover-in-kingresd.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0021-failover-in-kingresd.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
+- [kingres/docs/adr/0020-no-bundled-metrics-store.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0020-no-bundled-metrics-store.md)
+- [kingres/docs/adr/0021-failover-in-kingresd.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0021-failover-in-kingresd.md)

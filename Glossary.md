@@ -28,9 +28,9 @@
 
 **Colocation group.** A set of tables with the same bucket count and placement, so equal keys are in the same shard group.
 
-**Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
+**Complete scan.** The distributed scan that moves rows to the originating node and evaluates the statement there. It answers every query and stays in every version ([ADR 0022](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md)). See [[Sharding Query Pushdown]].
 
-**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in releases 0.2.2 and 0.2.3; 0.41.0 in 0.3.0; 0.53.0 in 0.4.0; 0.54.0 in 0.4.1), against which the backend and the console are checked. See [[REST API Reference]].
+**Contract (REST contract).** `kingres/api/openapi.yaml`, versioned by a revision number (0.37.0 in releases 0.2.2 and 0.2.3; 0.41.0 in 0.3.0; 0.53.0 in 0.4.0; 0.54.0 in 0.4.1; 0.56.0 in 0.5.0), against which the backend and the console are checked. See [[REST API Reference]].
 
 **Control plane.** `kingresd` on every server: agent, manager, client router and REST API. See [[Control Plane and REST API]].
 
@@ -140,14 +140,33 @@
 
 **Unmanaged database.** A database that exists on a server but has no registry row in the control plane, for example one made with SQL `CREATE DATABASE` ([[Adopting a Database]]).
 
+## New terms in 0.5.0
+
+**Mirror.** A table or a database of another database server kept in the cluster as read-only tables, first as one consistent snapshot and then by following the source's change log one source transaction at a time ([[Change Data Capture]]).
+
+**Cutover.** The end of a mirror (or of an incoming live transfer) that turns it into a finished migration: the writers of the source stop, the last change is proved (or, for Db2, a quiet window passes), the target is compared with the source, counters are set, foreign keys are made and the guard is removed.
+
+**Quiet window.** The time after the writers of a source stop in which no transaction of a selected table may arrive. A Db2 cutover waits it out and then compares checksums, because the level of a Db2 mirror cannot be proved.
+
+**Heartbeat table.** A small table that the administrator of a Db2 source makes, with capture on, so that the runner can update a row every few seconds and so end the newest transaction of a quiet source. It is never mirrored and never compared.
+
+**Runner.** The Java program of `kingres-cdc` (Debezium with its own Java 21 runtime) that reads MySQL, MariaDB, SQL Server, Oracle and Db2 for the applier in `kingresd`. A PostgreSQL source needs no runner.
+
+**Spool.** The file in the state directory of `kingresd` that holds a large source transaction until it is acknowledged; not encrypted, counted against `liveTransfer.spoolQuotaBytes`.
+
+**Snapshot cursor.** The position inside a table that a first copy has reached; chunks are read again after a crash (idempotent).
+
+**Optional package.** `kingres-plpython`, `kingres-plperl`, `kingres-jit`, `kingres-dev` or `kingres-cdc`: installed only when wanted, at the exact version of the main package ([[Optional Packages and Images]]).
+
+
 ## Sources
 
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5.md)
-- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/README.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/architecture.md)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/ha-phase5.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ha-phase5.md)
+- [kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0018-manager-leader-follows-the-map-group-primary.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/docs/adr/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/README.md)

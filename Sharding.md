@@ -5,12 +5,12 @@ Sharding is provided by the extension `kingres_shard` (version 0.9, built on Pos
 ## Concepts
 
 - **Node and shard group.** A node is one PostgreSQL instance. Nodes are grouped into shard groups: a group has one primary and, optionally, standbys. A new primary added with `add_node` is a new group.
-- **Bucket.** A bucket is a hash partition. A distributed table is, on every node, an ordinary table partitioned `BY HASH (<distribution column>)` with one partition `<table>_b<NNNN>` per bucket. A node holds only the partitions of the buckets its group owns. The bucket of a key is `compute_partition_hash_value(key) % bucket_count`, the value PostgreSQL itself uses to store the row, so routing and storage cannot disagree ([ADR 0007](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0007-fixed-hash-buckets.md)). The bucket count of a group is chosen at creation (a bucket can later be split, see below); the setting `kingres_shard.default_bucket_count` (default 128, range 1 to 4096) gives the count of a new group. The ADR text still mentions 1024 as the default (the ADR says so itself in a later note); the README of the extension is the reference for the code. After a split the bucket of a key is looked up in the layout of the group (each bucket is a hash partition `(MODULUS m, REMAINDER r)`), and `kingres.bucket_for` and every router use that lookup.
+- **Bucket.** A bucket is a hash partition. A distributed table is, on every node, an ordinary table partitioned `BY HASH (<distribution column>)` with one partition `<table>_b<NNNN>` per bucket. A node holds only the partitions of the buckets its group owns. The bucket of a key is `compute_partition_hash_value(key) % bucket_count`, the value PostgreSQL itself uses to store the row, so routing and storage cannot disagree ([ADR 0007](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0007-fixed-hash-buckets.md)). The bucket count of a group is chosen at creation (a bucket can later be split, see below); the setting `kingres_shard.default_bucket_count` (default 128, range 1 to 4096) gives the count of a new group. The ADR text still mentions 1024 as the default (the ADR says so itself in a later note); the README of the extension is the reference for the code. After a split the bucket of a key is looked up in the layout of the group (each bucket is a hash partition `(MODULUS m, REMAINDER r)`), and `kingres.bucket_for` and every router use that lookup.
 - **Colocation group.** Tables of one colocation group have the same bucket count and the same placement, so rows with the same key are on the same group. A join of colocated tables on their distribution keys can be done inside each group.
 - **Distributed table.** Hash-distributed over the groups.
 - **Distributed schema.** A schema whose tables all live in one shard group (one tenant per schema); see below.
 - **Reference table.** An ordinary table that every node holds in full. Reads are local. A write runs on every node, node after node in node-id order, in one distributed transaction. A write is accepted only if every expression in it is a built-in immutable function or operator on built-in types (so `now()`, `random()`, `nextval()` and user functions are rejected).
-- **Catalog.** The tables `kingres.node`, `colocation`, `dist_table`, `bucket_map`, `map_version` and `local_node` are authoritative on the primary of the **map group** (group 0, node 1) and are copied to every other node ([ADR 0008](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0008-map-group-source-of-truth.md)). Changes are made on all nodes in one two-phase transaction. Two node-local tables are not copied: `kingres.dtx_log` (commit decisions) and `kingres.pending_node`.
+- **Catalog.** The tables `kingres.node`, `colocation`, `dist_table`, `bucket_map`, `map_version` and `local_node` are authoritative on the primary of the **map group** (group 0, node 1) and are copied to every other node ([ADR 0008](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0008-map-group-source-of-truth.md)). Changes are made on all nodes in one two-phase transaction. Two node-local tables are not copied: `kingres.dtx_log` (commit decisions) and `kingres.pending_node`.
 
 ## Quick start
 
@@ -58,7 +58,7 @@ The planner hook looks at every statement. With no distributed tables, or a clus
 ## Guarantees and limits of transactions
 
 - **Atomic commit across nodes.** A transaction that writes on two or more nodes commits with two-phase commit: remote writers are prepared, the decision is written to `kingres.dtx_log`, and then the remote ones are committed. A crash is resolved by `kingres.recover_prepared_transactions()` and the recovery background worker. Every node needs `max_prepared_transactions` greater than zero.
-- **No global snapshot.** Each node commits at its own moment, and a reader can see a distributed transaction on one group before another. In `READ COMMITTED` a statement that scans two distributed tables can see the same node in two states. Every row read is committed. `SERIALIZABLE` is serializable per node only. This is [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md): phase 8 (in design, not built) designs atomic visibility for covered read-only statements, which is not a global snapshot. A join of colocated tables on the key is routed to one group when one state of several tables is needed.
+- **No global snapshot.** Each node commits at its own moment, and a reader can see a distributed transaction on one group before another. In `READ COMMITTED` a statement that scans two distributed tables can see the same node in two states. Every row read is committed. `SERIALIZABLE` is serializable per node only. This is [ADR 0009](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md): phase 8 (in design, not built) designs atomic visibility for covered read-only statements, which is not a global snapshot. A join of colocated tables on the key is routed to one group when one state of several tables is needed.
 - **Distributed deadlocks** are detected by the recovery worker of the map group primary and the youngest transaction is cancelled with SQLSTATE `40P01`. Waits that are not lock waits are not seen; set `lock_timeout` for them.
 - **Sequences are per node.** A serial or identity column hands out numbers from the sequence of the node that runs the statement.
 - A foreign key to a reference table is supported (README of the extension, "Foreign keys that point at a reference table"); other foreign keys are subject to the rules in that README.
@@ -198,16 +198,16 @@ Not built: a global snapshot across shard groups (atomic visibility of phase 8 i
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-mvp.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase2a.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase4.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase10.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/shard-phase11.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0006-sharding-mvp-first.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0007-fixed-hash-buckets.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0008-map-group-source-of-truth.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0010-writes-on-any-node.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-mvp.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase2a.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase4.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase10.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/shard-phase11.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0006-sharding-mvp-first.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0007-fixed-hash-buckets.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0008-map-group-source-of-truth.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0010-writes-on-any-node.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md

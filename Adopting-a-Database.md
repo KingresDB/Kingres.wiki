@@ -1,6 +1,6 @@
 # Adopting a Database
 
-Since release 0.4.0 (2026-12-12; issue 59, REST contract 0.46.0) the control plane can **adopt** a database that SQL made. The control plane keeps the settings of a database (sharding, the ledger mode, durability, the approximate aggregates) in a row of its own system database, written when the database is made with `POST /databases`. A database that SQL `CREATE DATABASE` made, or that was restored with `pg_restore --create`, has no such row, so the approximate aggregates, the ledger of a table and the settings of durability answered 409 for it. Adoption writes the row for a database that already exists. The other way, to make the database through the control plane and restore the dump into it, stays valid ([[Migrating from PostgreSQL]]). The guide is section 18 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md).
+Since release 0.4.0 (2026-12-12; issue 59, REST contract 0.46.0) the control plane can **adopt** a database that SQL made. The control plane keeps the settings of a database (sharding, the ledger mode, durability, the approximate aggregates) in a row of its own system database, written when the database is made with `POST /databases`. A database that SQL `CREATE DATABASE` made, or that was restored with `pg_restore --create`, has no such row, so the approximate aggregates, the ledger of a table and the settings of durability answered 409 for it. Adoption writes the row for a database that already exists. The other way, to make the database through the control plane and restore the dump into it, stays valid ([[Migrating from PostgreSQL]]). The guide is section 18 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md).
 
 ## What adoption does and does not do
 
@@ -24,5 +24,5 @@ The Databases page shows a band "Databases not managed by the control plane" wit
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (section 18)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/migrate-from-postgresql.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (section 18)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/migrate-from-postgresql.md

@@ -1,6 +1,6 @@
 # Clone and Snapshots
 
-Since release 0.4.0 (2026-12-12; phase 23, REST contract 0.50.0) a database can be copied under a new name (a **clone**), kept as it is (a **snapshot**) and put back later (**going back**), and the rows of one table can be kept as a **snapshot of the table**. **Everything here is off until an administrator turns it on**: the Settings page (group "Clone and snapshots") or `PUT /api/v1/settings/clone-snapshot` has one switch for each of the three parts (`clone.enabled`, `databaseSnapshots.enabled`, `tableSnapshots.enabled`) and the limits of each. With a part off nothing is asked of a server, and what already exists can still be listed, changed and deleted. The guide is section 19 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md); the design is [clone-snapshot-phase23.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/clone-snapshot-phase23.md).
+Since release 0.4.0 (2026-12-12; phase 23, REST contract 0.50.0) a database can be copied under a new name (a **clone**), kept as it is (a **snapshot**) and put back later (**going back**), and the rows of one table can be kept as a **snapshot of the table**. **Everything here is off until an administrator turns it on**: the Settings page (group "Clone and snapshots") or `PUT /api/v1/settings/clone-snapshot` has one switch for each of the three parts (`clone.enabled`, `databaseSnapshots.enabled`, `tableSnapshots.enabled`) and the limits of each. With a part off nothing is asked of a server, and what already exists can still be listed, changed and deleted. The guide is section 19 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md); the design is [clone-snapshot-phase23.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/clone-snapshot-phase23.md).
 
 **A snapshot is not a backup.** It is a copy kept on the same servers, in the same file systems, and on every standby. A lost disk, a deleted data directory or a `DROP DATABASE` of the cluster takes it too. For a backup see [[Backup Restore and PITR]].
 
@@ -32,5 +32,5 @@ Read the plan of a real database first, and decide the closed time that the clus
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (section 19)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md ("Clone and snapshots")
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (section 19)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md ("Clone and snapshots")

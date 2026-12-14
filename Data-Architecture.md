@@ -1,6 +1,6 @@
 # Data Architecture
 
-This page is the entry to the data documentation of KingresDB. It shows where data lives, how it moves, and which page describes each part. Everything is taken from the SQL scripts of the extensions, the migrations of the system database and the READMEs. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.4.1 (2026-12-13). The install scripts of the default versions (`kingres_shard` 0.12, `kingres_ledger` 0.3, `kingres_columnar` 0.2, `kingres_timepart` 0.5, `kingres_sketch` 1.0) and the migrations 0001 to 0059 of the system database are the sources of the data model pages.
+This page is the entry to the data documentation of KingresDB. It shows where data lives, how it moves, and which page describes each part. Everything is taken from the SQL scripts of the extensions, the migrations of the system database and the READMEs. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.5.0 (2026-12-15). The install scripts of the default versions (`kingres_shard` 0.13, `kingres_ledger` 0.3, `kingres_columnar` 0.2, `kingres_timepart` 0.5, `kingres_sketch` 1.0) and the migrations 0001 to 0062 of the system database are the sources of the data model pages.
 
 ## Conceptual model
 
@@ -68,12 +68,12 @@ flowchart LR
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/kingres_shard--0.9.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/kingres_ledger--0.3.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0022-the-complete-scan-stays.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/kingres_shard--0.9.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/kingres_ledger--0.3.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/internal/sysdb/migrations/0001_init.sql
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0019-cluster-state-in-a-system-database.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0009-two-phase-commit-no-global-snapshot.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0022-the-complete-scan-stays.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md

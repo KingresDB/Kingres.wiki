@@ -153,16 +153,37 @@ A restore of a cluster goes to a **restore point**, the whole cluster is down fo
 
 If covered statements fail or wait longer than you can accept, lower the stage (`kingres-cli atomic-visibility set DB --mode observe`) or press the kill switch (`atomic-visibility kill`); recording goes on, so taking the switch off again is safe. After a failover a promoted group is not ready for a few seconds ([[Atomic Visibility]]).
 
+## A primary was killed and the group is unavailable (0.5.0)
+
+Alert `unavailableBuckets` (critical): the primary of a group does not accept connections. **Since 0.5.0** `kingresd` starts a crashed primary again by itself, within a few seconds and while it holds the lease of the group; a primary that dies again is started after 5, 10, 20, 40 and 60 seconds, and the alert stays open for as long as the loop lasts and for 70 seconds after the primary answers. Look at the log of `kingresd` on that server for the reason the instance dies (memory, disk, a bad setting). If `kingresd` itself cannot start the instance, the group has no failover while its server answers: that case is not built ([[High Availability]]). On 0.4.1 and earlier nothing starts the instance: restart `kingresd` on that server, which starts the primaries of its server at its start.
+
+## A mirror stopped (0.5.0)
+
+Read the state text of the mirror (`kingres-cli cdc mirror show ID`, the Mirrors page): it starts with a code. `position_lost` (the source purged its log, or a PostgreSQL slot was lost) cannot be resumed; copy the tables again (`cdc mirror resnapshot`, which asks for a confirmation and empties the tables first). `structure_changed` blocks one table: make the target table fit by hand, then `cdc table retry` or a re-snapshot of the table. `runner_failing`, `target_data_error`, `target_structure_error`, `unrepresentable_value`, `conversion_failed`, `row_too_large` and `plan_error` pause the mirror with the code and the last error; mend the cause (a value, a missing primary key, a frame bound `cdc.frameMaxBytes`) and `cdc mirror resume`. A truncate of a source table pauses the mirror by default; apply it (`cdc table apply-truncate`) or exclude the table (`cdc table exclude`). An alert `cdcRetentionRisk` means the source will purge a log that the mirror has not read: resume or speed up the mirror, or lengthen the retention at the source (the product never changes it). `cdcPackageMissing` means a server lacks `kingres-cdc`. After a restore of the system database use `cdc mirror resume-after-restore`. See [[Change Data Capture]].
+
+## A Db2 mirror misses its newest transaction (0.5.0)
+
+On a quiet Db2 source the newest transaction is not delivered until another one starts. Make the heartbeat table on the source (the statements are in [[Change Data Capture]]), name it with `kingres-cli cdc mirror update ID --heartbeat-table SCHEMA.TABLE --heartbeat-seconds 5`, and give the acknowledgement `connector_writes:db2`; the preflight says what is missing. A `TRUNCATE` of a Db2 source table is invisible: acknowledge `truncate_not_visible:db2` or switch the comparison on.
+
+## A cutover refuses (0.5.0)
+
+For a mirror: `writers_active` (a foreign key violation or a transaction of a selected table arrived in the quiet window) means a writer of the source is not stopped; stop every writer, cancel the cutover (`cdc cutover cancel`) and begin again. A failed comparison cannot be finished over: read the differing tables, repair, and run the cutover again. A Db2 mirror needs the acknowledgement `level_by_quiet_window` and at least `checksums`. For an incoming live transfer: `cutover_not_level` with the reason `writers_active` (a writer of the source committed above the proven level or is still open: stop it and ask again; changes already committed send the transfer back to the cutover), `transfer_not_ready` (the stream has not reached the state the cutover needs), `acknowledgement_missing` (send the acknowledgement the answer names), and `verification_failed` (the transfer stays in `cutover`; the stream goes on; abandon or ask again).
+
+## An incoming transfer is behind, paused or abandoned (0.5.0)
+
+`liveTransferBehind`: the stream lags; read `kingres-cli live-transfer report ID` for the path of each table (a table written one row at a time is slower). `liveTransferSlotBehind`: the slot holds WAL at the source; at `liveTransfer.maxRetainedWalBytes` the slot is dropped and the transfer is `broken` with `retention_cap`. A pause for `structure_changed` or `change_not_carried` is not resumable: abandon and start again. `pause` and `resume` stop and restart the copy or the stream. `abandon` drops the slot, the publication the transfer made, the private database and the rule; whatever cannot be removed is kept as `left` and repeated by the janitor (`liveTransferCleanupLeft`). See [[Live Transfer]].
+
+
 ## Sources
 
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md)
-- [kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md)
-- [kingres/docs/design/ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ha-phase5-part2.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
-- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
-- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md)
-- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md)
+- [kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/docs/design/ledger-phase7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md)
+- [kingres/docs/design/ha-phase5-part2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ha-phase5-part2.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingresd-failover-increments-4-7.md)
+- [kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-20-kingresd-anchoring-wiring-and-publication-fixes.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
+- [kingres/packaging/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md)
+- [contrib/kingres_shard/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md)

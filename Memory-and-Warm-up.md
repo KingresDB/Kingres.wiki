@@ -4,7 +4,7 @@ How KingresDB uses the memory of a server, how a table can be kept in memory, an
 
 > **Released in 0.3.0 (2026-12-05); REST contract 0.41.0.** Phase 20 is in no 0.2.x release: releases up to 0.2.3 have no Warm-up page, no `kingres-cli warmup` command and no WAL directory. It is **off by default and every part of it is a setting**, in a new cluster and in a cluster upgraded from 0.2.x, so a cluster that does not switch it on behaves as before.
 
-The authorities are the chapter 17 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md), the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md), the design [memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/memory-warmup-phase20.md) and the ADRs [0047](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md), [0048](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md), [0049](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0049-a-memory-calculator-bounds-the-shared-buffers-of-a-server-by-a-ceiling-of-its-physical-memory.md) , [0050](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0050-kingresd-prepares-the-wal-directory-itself-with-cap-chown-below-a-fixed-list-of-mount-roots.md) (superseded) and [0051](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0051-the-wal-of-a-server-lives-below-one-fixed-root-and-the-service-gets-no-new-access.md).
+The authorities are the chapter 17 of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md), the section "Phase 20" of [architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/architecture.md), the design [memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/memory-warmup-phase20.md) and the ADRs [0047](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0047-tables-are-kept-in-memory-by-warming-them-and-the-feature-is-off-until-an-administrator-switches-it-on.md), [0048](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0048-the-mark-of-a-warm-table-is-a-policy-in-the-system-database-of-the-control-plane.md), [0049](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0049-a-memory-calculator-bounds-the-shared-buffers-of-a-server-by-a-ceiling-of-its-physical-memory.md) , [0050](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0050-kingresd-prepares-the-wal-directory-itself-with-cap-chown-below-a-fixed-list-of-mount-roots.md) (superseded) and [0051](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0051-the-wal-of-a-server-lives-below-one-fixed-root-and-the-service-gets-no-new-access.md).
 
 
 
@@ -140,6 +140,10 @@ The first wordings of some rules promised more than PostgreSQL can deliver. Afte
 
 Open: the ratios of the profiles, after the measurements. The owner has answered every other choice of behaviour (M19 to M29).
 
+## Fixed in 0.5.0: the preload plan and worker slots (issue 77)
+
+In 0.4.1 adding `pg_prewarm` to the preload list was `allowed` in the plan and then refused by the task with `preload_worker_slots`, and after `config apply --set cluster:max_worker_processes=16` the check still read the running value of 8. From 0.5.0 the preload plan has the blocker `preloadWorkerSlots` for every server that would run too few worker slots, and the plan and the check read the value of the next start (the last entry of the configuration files), so one restart applies the staged `max_worker_processes` and the list together.
+
 ## Related pages
 
 - [[Status and Roadmap]]
@@ -153,10 +157,10 @@ Open: the ratios of the profiles, after the measurements. The owner has answered
 
 ## Sources
 
-- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/architecture.md), "Phase 20: memory warm-up of tables from the console"
-- [kingres/docs/design/memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/memory-warmup-phase20.md)
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md), chapter 17
+- [kingres/docs/architecture.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/architecture.md), "Phase 20: memory warm-up of tables from the console"
+- [kingres/docs/design/memory-warmup-phase20.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/memory-warmup-phase20.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md), chapter 17
 - ADRs 0047 to 0051 (linked at the top)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/extensions/extensions.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/extensions/extensions.yaml)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/extensions/extensions.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/extensions/extensions.yaml)

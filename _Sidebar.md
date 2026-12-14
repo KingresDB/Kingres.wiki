@@ -29,6 +29,7 @@
 - [[Ledger Signing and Publication]]
 - [[Ledger Anchoring]]
 - [[The Verifier]]
+- [[Benchmark and Chaos Tooling]] (phase 17; no figures)
 - [[Analytics Extensions]]
 
 **Administration**
@@ -40,6 +41,8 @@
 - [[Credential Store]]
 - [[Clone and Snapshots]]
 - [[Live Transfer]]
+- [[Change Data Capture]] (since 0.5.0)
+- [[Optional Packages and Images]] (since 0.5.0)
 - [[Configuration]]
 - [[Memory and Warm-up]] (warm-up and WAL move; since 0.3.0)
 - [[Control Plane and REST API]]

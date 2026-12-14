@@ -1,6 +1,6 @@
 # Backup Restore and PITR
 
-Since release 0.4.0 (2026-12-12) KingresDB has **managed backup and restore** (phase 22): incremental physical backups with a WAL archive, repositories, schedules, retention, verification, restore points and the restore of a table, a database, an instance or a whole cluster. **It is off in every cluster until an administrator switches it on.** The first release, 0.1.0, shipped none of it; the manual tools of that time (the PostgreSQL tools under a `kingres-` prefix that you run by hand, the restore-point function of `kingres_shard`, the export and import of a database and of a table) stay and are described in the sections below the managed part. The operator steps are in [[Runbooks]] and [[Operations]]; the guide text is section 7 and section 7a of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md). A **snapshot** ([[Clone and Snapshots]]) is not a backup, and the credentials of a repository are in the [[Credential Store]].
+Since release 0.4.0 (2026-12-12) KingresDB has **managed backup and restore** (phase 22): incremental physical backups with a WAL archive, repositories, schedules, retention, verification, restore points and the restore of a table, a database, an instance or a whole cluster. **It is off in every cluster until an administrator switches it on.** The first release, 0.1.0, shipped none of it; the manual tools of that time (the PostgreSQL tools under a `kingres-` prefix that you run by hand, the restore-point function of `kingres_shard`, the export and import of a database and of a table) stay and are described in the sections below the managed part. The operator steps are in [[Runbooks]] and [[Operations]]; the guide text is section 7 and section 7a of the [operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md). A **snapshot** ([[Clone and Snapshots]]) is not a backup, and the credentials of a repository are in the [[Credential Store]].
 
 ## Managed backup and restore (0.4.0)
 
@@ -47,6 +47,12 @@ The old data directories are always kept beside the new ones until `backup resto
 
 An archive that cannot be drained fills `pg_wal` and then stops the instance. Repair the repository; if you cannot, `kingres-cli backup archive abandon --local` drops what the archive could not push and breaks the chain of that instance's lineage, and `kingres-cli backup summaries off --local` switches the WAL summaries off; both run on the server, as the service user, with no sign-in. The alerts are listed in [[Monitoring and Alerts]] (`archiveBehind`, `archiveFailing`, `backupOverdue`, `repositoryFull`, `noVerifiedBackup`, `restoreNeedsAttention`, `restoreRunning` and others); the metrics start with `kingres_backup_`: alert on the age of the newest complete backup and of the newest verified one.
 
+### What 0.5.0 fixed (issues 73 and 74)
+
+- **Issue 73: the configuration restart left out a promoted standby, and a backup could not plan a restore after it.** After a graceful switchover the promoted instance has no standby record and is not instance 1, and the restart that `archive_mode` needs skipped it: only part of the instances restarted, a second restart said "Nothing to restart" while the backup status still said a restart was needed. The restart order is now built from every instance that the servers report (standbys of a group before its primary), and both the restart and the backup status read the same state. PostgreSQL archives the history file of a timeline at the promotion only when archiving is on then, so an instance that was promoted before backup was switched on never sent `00000002.history` and a cluster restore could not be planned (`409 archive_gap`); every backup now puts the history files of the timelines in `pg_wal` that the archive lacks into the archive (the same content is left alone) before it is published. Tested on PG18 with a unit test, an instance test of the backup engine and a cluster test.
+- **Issue 74: the archive status of an S3 repository was refused** (500 "an S3 repository needs its endpoint, region and bucket"); `GET /api/v1/backup/archive` (`kingres-cli backup archive status`) now builds the repository as every other call does. No change of the contract.
+
+
 ### What 0.4.1 fixed (issues 68 to 72)
 
 Release 0.4.1 (2026-12-13) changes these parts of backup and restore; the settings and the four restores above are as in 0.4.0.
@@ -92,7 +98,7 @@ The sections below describe what can be done by hand, with or without the manage
 
 ## Export and import of a database (and of a table)
 
-The product has its own export and import, built in phases 14a to 14c ([operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md), sections 12 and 13). They are off by default (cluster setting `dataTransfer.enabled`), need TLS and `kingres_admin`, and are a way to copy a database, not a scheduled backup:
+The product has its own export and import, built in phases 14a to 14c ([operator guide](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md), sections 12 and 13). They are off by default (cluster setting `dataTransfer.enabled`), need TLS and `kingres_admin`, and are a way to copy a database, not a scheduled backup:
 
 - `POST /api/v1/databases/{db}/export` writes one zip archive (structure, a catalog of what KingresDB adds, one CSV entry per table, a manifest with SHA-256 sums), staged and sealed on the manager leader (`transfer-dir`) for a limited time. The archive is checked (`validateDatabaseArchive`) and imported (`POST /api/v1/database-imports`) as a **new** database, in this cluster or another.
 - It carries no roles, grants, functions, triggers, policies or large objects. Plan to make them again by hand.
@@ -159,15 +165,15 @@ flowchart TD
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md (sections 7 and 7a)
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/backup-restore-phase22.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/packaging/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_shard/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/verifier/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md (sections 7 and 7a)
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/backup-restore-phase22.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/packaging/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_shard/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/verifier/README.md

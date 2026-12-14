@@ -1,6 +1,6 @@
 # REST API Reference
 
-A summary of the management REST API of `kingresd`. **Release 0.4.1 (2026-12-13) has contract revision 0.54.0, with 358 operations on 280 paths** (0.4.0 had 0.53.0; see "Revisions 0.43.0 to 0.54.0" below). The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; **0.41.0 in release 0.3.0 (2026-12-05), not in 0.2.x** (including 0.2.3, which keeps 0.37.0), has 257 operations on 205 paths: 20 new at 0.39.0 for the upgrade of a cluster (phase 19), 7 new at 0.40.0 for external authentication and package state (phase 16) and 31 new at 0.41.0 for Warm-up (phase 20); its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
+A summary of the management REST API of `kingresd`. **Release 0.5.0 (2026-12-15) has contract revision 0.56.0, with 397 operations on 312 paths** (0.4.1 had 0.54.0 and 358 operations, 0.4.0 had 0.53.0; see "Revisions 0.43.0 to 0.56.0" below). The contract is [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml) (OpenAPI 3.1), **revision 0.34.0** in 0.1.0 and 0.1.1 (0.2.0 has 0.35.0, with 14 operations for [[Extensions]]; 0.2.1 has **0.37.0** with 199 operations, six of them new for the ledger checks at 0.36.0 and one, `resumeTask`, at 0.37.0), with 178 operations on 142 paths and 330 schemas at 0.34.0; **0.41.0 in release 0.3.0 (2026-12-05), not in 0.2.x** (including 0.2.3, which keeps 0.37.0), has 257 operations on 205 paths: 20 new at 0.39.0 for the upgrade of a cluster (phase 19), 7 new at 0.40.0 for external authentication and package state (phase 16) and 31 new at 0.41.0 for Warm-up (phase 20); its conventions are written in [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/README.md). This page does not repeat the spec: it names the groups, the rules that hold for all operations, and the errors. The service itself is described in [[Control Plane and REST API]]; the console is a client of this API only ([[Web Console]]).
 
 ## Rules for every operation
 
@@ -49,7 +49,7 @@ The full closed list is the enum `ProblemCode` (99 values at 0.34.0). Others in 
 
 The contract has a revision number, **0.34.0** in 0.1.0 and 0.1.1, **0.35.0** in release 0.2.0 and **0.37.0** in releases 0.2.1 and 0.2.2 (0.36.0 added the ledger checks of phase 18, 0.37.0 adds `resumeTask` and the instances of a preload change; release 0.2.3 keeps 0.37.0). In release 0.3.0 (not in 0.2.x), 0.38.0 adds the descriptions of the extensions (no operation) and **0.39.0** adds the 20 operations of the upgrade of a cluster (phase 19; 219 operations on 175 paths), two task kinds (`cluster.upgrade`, `upgrade.fetch`), ten problem codes, five alert kinds and fourteen audit actions in the README of the contract, all additive; **0.40.0** adds the 7 operations of phase 16 (the stored LDAP bind password and the package state of the servers; 226 operations on 180 paths), also additive; **0.41.0** adds the 31 operations of Warm-up and the WAL move (phase 20, the tag `Warm-up`; 257 operations on 205 paths), four task kinds (`memory.run`, `memory.apply`, `warmup.install`, `wal.move`), five alert kinds, twenty audit actions and thirty problem codes, and lets `resumeTask` take a paused `wal.move` (no new operation), all additive (see [[Memory and Warm-up]]); and a changelog in the README of `kingres/api` from 0.2.0 on. Each entry says whether the revision is breaking or additive. The revision is part of the first release (0.1.0, published on 2026-11-28). 0.34.0 added no operation and one audit action (`releaseMapGroupHold`, written by the local command `kingresd -release-map-hold`, which is not a REST operation). Rules that clients should follow: tolerate unknown enum values (for example alert kinds and audit actions), branch on `code`, and treat a missing optional property as "absent from a server of an older revision". `kingresd -version` prints the contract revision it was built from. The contract is the source of the operation table generated into `kingresd` and of the console's types; both are checked against it.
 
-### Revisions 0.43.0 to 0.54.0 (releases 0.4.0 and 0.4.1)
+### Revisions 0.43.0 to 0.56.0 (releases 0.4.0, 0.4.1 and 0.5.0)
 
 0.3.1 has 0.42.0 (257 operations on 205 paths). Every revision to 0.53.0 is additive (nothing is removed, nothing that was required becomes stricter); the one permission that is stricter is that `expireBackups` needs `kingres_admin`. Revision 0.54.0 (release 0.4.1) is additive in its schema too, with one behaviour that is not: a start of an outgoing live transfer without `targetAddresses` has to acknowledge `transfer_role_any_address`, otherwise it is refused with 422 `preflight_failed`. The README of `kingres/api` has the full text of each revision; the summary:
 
@@ -67,6 +67,8 @@ The contract has a revision number, **0.34.0** in 0.1.0 and 0.1.1, **0.35.0** in
 | 0.52.0 | Phase 24: 12 operations (358) in the tag `LiveTransfer`: the transfers, `rotateLiveTransferSecret`, `setLiveTransferSequences` and the connections ([[Live Transfer]]) |
 | 0.53.0 | Issue 66: `getCluster` and `getClusterSummary` answer real open-alert counts, with `openAlerts.partial` and `missingServers` |
 | 0.54.0 | Release 0.4.1: the optional members `buckets.unknown` and `underReplicatedGroups`, `targetAddresses` of `startLiveTransfer`, the problem code `no_cluster_role`, the 409 of the WAL directory, `ShardGroup.failover` answered for every group, and corrected texts (phase 8 "released in 0.4.0") |
+| 0.55.0 | Release 0.5.0, phase 24 incoming: 6 operations (364): `previewIncomingTransfer` (`POST /live-transfers/incoming/preview`), `startIncomingTransfer` (`POST /live-transfers/incoming`), `getIncomingTransferReport` (`GET /live-transfers/{transferId}/report`), `cutoverIncomingTransfer` (`POST /live-transfers/{transferId}/cutover`), `pauseLiveTransfer` and `resumeLiveTransfer`; the table choice has `ledger`, the cutover body has `acknowledge`; the problem codes `transfer_not_ready` (409), `cutover_not_level` (409) and `acknowledgement_missing` (422) ([[Live Transfer]]) |
+| 0.56.0 | Release 0.5.0, phase 25 and issues 76 and 81: 33 operations (397 on 312 paths) in the tag `Cdc` ([[Change Data Capture]]); the Db2 options `heartbeatTable` and `heartbeatTableSeconds` of a mirror; `passwordVerifier` in `POST /roles` and `PATCH /roles/{roleName}`; `lease.enforcedBy` in `GET /replication/topology` (additive, nullable). Nothing is removed and nothing that was required becomes stricter |
 
 **The document of the server.** Every server serves the contract of its own version at `GET /api/v1/openapi.yaml` and `/api/v1/openapi.json`, and each release page carries the same file as `openapi-<version>.yaml`. `kingres-cli openapi --check` compares the revision a server serves with the one the program was built against; the console shows a link to the document in its footer.
 
@@ -255,9 +257,9 @@ The roles below are the minimum role (`none` means no authentication). The table
 |---|---|---|
 | `GET /cluster-roles` | readonly | List built-in cluster roles |
 | `GET /roles` | admin | List roles |
-| `POST /roles` | admin | Create a role |
+| `POST /roles` | admin | Create a role (since 0.5.0 with `password` or `passwordVerifier`) |
 | `GET /roles/{roleName}` | admin | Get a role |
-| `PATCH /roles/{roleName}` | admin | Update a role |
+| `PATCH /roles/{roleName}` | admin | Update a role (since 0.5.0 also `passwordVerifier`, a ready `SCRAM-SHA-256$<iterations>:<salt>$<StoredKey>:<ServerKey>` value; md5 and other formats are refused and the value is never returned, logged or audited) |
 | `DELETE /roles/{roleName}` | admin | Drop a role |
 | `PUT /roles/{roleName}/memberships` | admin | Replace the role membership |
 | `PUT /roles/{roleName}/cluster-roles` | admin | Replace the cluster roles of a role |
@@ -429,6 +431,24 @@ While the cluster state is `mixed`, rebalance, table operations, bucket moves, e
 | `DELETE /data-exports/{exportId}` | admin | Delete an export |
 | `GET /data-exports/{exportId}/content` | admin | Download an export file |
 
+### Live transfer (since 0.4.0; the incoming operations since 0.5.0)
+
+The tag `LiveTransfer`: the transfers (`listLiveTransfers`, `getLiveTransfer`, `startLiveTransfer`, `abandonLiveTransfer`, which serve both directions), `rotateLiveTransferSecret`, `setLiveTransferSequences`, the connections, and from 0.5.0 `previewIncomingTransfer`, `startIncomingTransfer`, `getIncomingTransferReport`, `cutoverIncomingTransfer`, `pauseLiveTransfer` and `resumeLiveTransfer` ([[Live Transfer]]).
+
+### Change data capture (contract 0.56.0, release 0.5.0)
+
+The tag `Cdc` has 33 operations ([[Change Data Capture]]). Reading needs `kingres_ops`; every change needs `kingres_admin`.
+
+| Operation | Purpose |
+|---|---|
+| `GET` and `POST /cdc/sources`; `GET`, `PUT` and `DELETE /cdc/sources/{sourceId}`; `POST /cdc/sources/{sourceId}/test` | The sources (`listCdcSources`, `createCdcSource`, `getCdcSource`, `updateCdcSource`, `deleteCdcSource`, `testCdcSource`) |
+| `GET` and `POST /cdc/mirrors`; `GET`, `PUT` and `DELETE /cdc/mirrors/{mirrorId}`; `PATCH /cdc/mirrors/{mirrorId}/settings` | The mirrors and their settings |
+| `POST /cdc/mirrors/{mirrorId}/preflight`, `start`, `pause`, `resume`, `stop`, `resnapshot` | Run a mirror |
+| `GET /cdc/mirrors/{mirrorId}/tables`; `POST .../tables/{schemaName}/{tableName}/retry`, `exclude` and `apply-truncate` | The tables of a mirror |
+| `GET /cdc/mirrors/{mirrorId}/events`; `POST .../guard/repair`; `POST .../resume-after-restore`; `POST /cdc/release`; `GET /cdc/servers`; `POST .../drivers/confirm` | Events, guard repair, resume after a restore, release of the tables, the servers with their package and drivers, confirmation of a driver digest |
+| `POST /cdc/mirrors/{mirrorId}/cutover/plan`; `POST` and `GET .../cutover`; `POST .../cutover/cancel`; `POST .../finish` | The cutover and the finish |
+
+
 ## Notes on some groups
 
 - **Setup.** `GET /setup/state` (no authentication) shows `uninitialized`, `standalone` or `clustered`; `setupTask` follows an accepted init or join. `POST /setup/token-check` validates a token without consuming it. See [[Cluster Setup]].
@@ -458,9 +478,9 @@ POST /api/v1/databases/shop/ledger/inclusion-proofs   {"schema":"app","table":"a
 
 ## Sources
 
-- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/openapi.yaml)
-- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/README.md)
-- [kingres/api/scripts/check-contract.mjs](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/api/scripts/check-contract.mjs)
-- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/control-plane/README.md)
-- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/control-plane-2.md)
-- [kingres/docs/design/data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/data-export-import.md)
+- [kingres/api/openapi.yaml](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/openapi.yaml)
+- [kingres/api/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/README.md)
+- [kingres/api/scripts/check-contract.mjs](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/api/scripts/check-contract.mjs)
+- [kingres/control-plane/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/control-plane/README.md)
+- [kingres/docs/design/control-plane-2.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/control-plane-2.md)
+- [kingres/docs/design/data-export-import.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/data-export-import.md)

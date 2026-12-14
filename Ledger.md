@@ -161,20 +161,20 @@ Policy: a table can be switched from `optional` to `required`, never back. With 
 - Phase 6 (the ledger) and phase 7 (signing, anchoring, publication, aggregate digest; design `ledger-phase7.md`) are built. Phase 7 step 24 (an external signer command, publication mirrors and the anchor probe from another server) is not in the first release. The extension's work in 0.3 is the read functions and the client signatures.
 - `ledger_verify` does not verify client signatures; the standalone verifier does.
 - Server signatures, anchoring and the aggregate digest are in `kingresd`, not in the extension ([[Ledger Signing and Publication]], [[Ledger Anchoring]]).
-- A database export and import carry a ledger table as data and start a new chain, which is verified ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
-- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)).
+- A database export and import carry a ledger table as data and start a new chain, which is verified ([ADR 0028](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0028-ledger-tables-are-carried-as-data-and-restart-their-chain.md)).
+- After a restore of the system database the aggregate log and the events cannot be re-derived: the operator accepts the loss, and the logs fork against what was published ([ADR 0025](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0025-restore-of-the-system-database-is-accepted-by-an-operator.md)).
 - The guard and the client signatures were reviewed in several rounds; the review files are in the repository.
 
 See also [[Security Model]] and [[Configuration]].
 
 ## Sources
 
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_ledger/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-mvp.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-0.2.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/ledger-phase7.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-guard-seventh-and-client-signatures.md
-- https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-client-signatures-second.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_ledger/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-mvp.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-0.2.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/ledger-phase7.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0013-ledger-tables-and-anchoring-first.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-guard-seventh-and-client-signatures.md
+- https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/reviews/2026-11-18-kingres-ledger-0.3-client-signatures-second.md

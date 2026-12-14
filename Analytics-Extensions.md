@@ -1,6 +1,6 @@
 # Analytics Extensions
 
-Phase 12 adds three extensions: `kingres_sketch` 1.0 (approximate aggregates), `kingres_timepart` 0.3 (time partitioning) and `kingres_columnar` 0.2 (columnar storage). Phase 12 is built: the extensions, the parts in `kingres_shard` 0.9 (repartitioned joins, `MERGE`, columnar and time-partitioned distributed tables, approximate `count(DISTINCT)`; see [[Sharding Query Pushdown]]), and the control-plane and console parts (approximate aggregates per database, conversion of a table or partition between row and columnar storage with a preview, time-partitioning policies with a plan, runs and a scheduler, and the preload of `kingres_columnar`; REST contract 0.18.0 and later). The aggregates of `kingres_sketch` are computed in part by the shard groups (see [[Sharding]]). Designs: [queries](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-queries.md) and [storage](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-storage.md). All three build for PostgreSQL 18 and 19 from one source ([[Building from Source]]).
+Phase 12 adds three extensions: `kingres_sketch` 1.0 (approximate aggregates), `kingres_timepart` 0.3 (time partitioning) and `kingres_columnar` 0.2 (columnar storage). Phase 12 is built: the extensions, the parts in `kingres_shard` 0.9 (repartitioned joins, `MERGE`, columnar and time-partitioned distributed tables, approximate `count(DISTINCT)`; see [[Sharding Query Pushdown]]), and the control-plane and console parts (approximate aggregates per database, conversion of a table or partition between row and columnar storage with a preview, time-partitioning policies with a plan, runs and a scheduler, and the preload of `kingres_columnar`; REST contract 0.18.0 and later). The aggregates of `kingres_sketch` are computed in part by the shard groups (see [[Sharding]]). Designs: [queries](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-queries.md) and [storage](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-storage.md). All three build for PostgreSQL 18 and 19 from one source ([[Building from Source]]).
 
 ## kingres_sketch
 
@@ -144,11 +144,11 @@ Settings (README, "Settings"): `kingres_columnar.compression` (`auto`), `compres
 
 ## Sources
 
-- [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_sketch/README.md)
-- [contrib/kingres_timepart/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_timepart/README.md)
-- [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/contrib/kingres_columnar/README.md)
-- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/operator-guide.md) (section 11)
-- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/guide/limitations.md)
-- [kingres/docs/design/analytics-phase12-queries.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-queries.md)
-- [kingres/docs/design/analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/docs/design/analytics-phase12-storage.md)
-- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.4/kingres/README.md)
+- [contrib/kingres_sketch/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_sketch/README.md)
+- [contrib/kingres_timepart/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_timepart/README.md)
+- [contrib/kingres_columnar/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/contrib/kingres_columnar/README.md)
+- [kingres/docs/guide/operator-guide.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/operator-guide.md) (section 11)
+- [kingres/docs/guide/limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/limitations.md)
+- [kingres/docs/design/analytics-phase12-queries.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-queries.md)
+- [kingres/docs/design/analytics-phase12-storage.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/design/analytics-phase12-storage.md)
+- [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md)
