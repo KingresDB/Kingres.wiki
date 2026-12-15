@@ -86,6 +86,8 @@ A bundled extension has one version per major; `ALTER EXTENSION ... UPDATE` of p
 
 ## Versions in release 0.5.0
 
+Release 0.5.1 changes no extension script, so no extension has a new version: the versions below are those of 0.5.0 and of 0.5.1. What 0.5.1 changes is how they are updated (issue 90): the console and `updateDatabaseExtension` with the default version of the package update `kingres_shard`, `kingres_ledger`, `kingres_columnar`, `kingres_timepart` and `kingres_sketch` on every server (they answered 422 `extension_refused` before), `getDatabaseExtensions` reports `targetVersion` and `updateAvailable` for them, a version other than the package default is refused (KE003), and so is an update while the servers offer different default versions of the package (a rolling upgrade). Done by hand, `ALTER EXTENSION kingres_shard UPDATE` must run as a superuser of the instance or the owner of the extension, which the console admin role is not. The alerts `extensionDiffers` and `extensionUnmanaged` are re-read when an extension task ends.
+
 | Extension | Version | Notes |
 |---|---|---|
 | `kingres_shard` | 0.13 | 0.13 is new in 0.5.0: the move of a distributed schema (`kingres.move_schema`) keeps a table with the read-only guard of a mirror (the subscription of the move is made with `run_as_owner = true` and the old copy is emptied with `session_replication_role = replica` inside the move; no other role gets any right); 0.11 and 0.12 came in 0.4.0 (clone and snapshots, atomic visibility); one `ALTER EXTENSION ... UPDATE` takes any older version to 0.13 |

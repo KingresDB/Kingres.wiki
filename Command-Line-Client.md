@@ -32,7 +32,7 @@ kingres-cli table distribute sales/public.orders --column customer_id --wait
 
 ## New commands in 0.4.0
 
-The commands follow the REST contract 0.56.0 (0.5.0; 0.54.0 in 0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
+The commands follow the REST contract 0.56.0 in 0.5.0 and 0.57.0 in 0.5.1 (0.54.0 in 0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
 
 - **Backup and restore** ([[Backup Restore and PITR]]): `backup enable`, `disable`, `status [--local]`, `settings show|set`, `server-settings show|set`; `backup repository list|show|create|create-s3|credentials|check-key|probe`; `backup retention show|set`; `backup lineage list`, `backup list|show|run|expire|verify`, `backup run list|show`; `backup schedule list|show|create|update|delete`; `backup restore-point list|show|create`; `backup catalog rebuild`; `backup restore plan|table|database|instance|cluster|resume|rollback|takeover|cleanup|list|show`. Four commands work on the server with no sign-in, as the service user: `backup archive abandon --local`, `backup summaries off --local`, `backup status --local` and `backup restore rollback-local`.
 - **Stored secrets** ([[Credential Store]]): `secret list`, `show`, `discard`, `confirm-rotated` and `rekey`.
@@ -57,6 +57,11 @@ The commands follow the REST contract 0.56.0. The authority is `kingres-cli --he
 - **`kingres-cli upgrade upload add`** sends the signed checksum parts first ([[Upgrades]]).
 - **`kingres-cli config set jit on`** switches JIT on after the `kingres-jit` package is installed, and `kingres-cli database extension install ... --acknowledge-untrusted-language ID --reason TEXT` switches an untrusted language on ([[Optional Packages and Images]]).
 
+
+## Changed in 0.5.1
+
+- **`kingres-cli server add` has no `--group` flag any more.** The server has always refused a group on add and join (422 `unsupported`), and the example and the field description of `AddServerRequest` in the contract now say that `serverGroup` must be null. Add the server, then set its group with `kingres-cli server update <server> --group <name>` (`updateServer`). A script that passed `--group` fails with an unknown-flag error from this `kingres-cli` on ([[Upgrades]]).
+- The command line follows contract 0.57.0; `upgrade status` also says `mixed` when the servers run different versions and no run was recorded.
 
 ## Authentication and packages (0.3.0)
 

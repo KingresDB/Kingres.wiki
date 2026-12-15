@@ -141,6 +141,14 @@ Release 0.5.0 (contract 0.56.0) adds the kinds below. The authority is the contr
 **High availability** ([[High Availability]]): `unavailableBuckets` is raised since 0.5.0 (critical, one per group, by the manager leader, for a group whose primary does not accept connections; held 70 seconds after the primary answers). It was in the list of kinds that nothing raises up to 0.4.1.
 
 
+## Alerts new in 0.5.1
+
+Release 0.5.1 (contract 0.57.0) adds one kind and changes when some failover alerts end or are raised; the authority is the `[0.5.1]` section of the CHANGELOG and the contract (`AlertKind`).
+
+- **`systemMigrationPending`** (critical, subject `server:<id>`): the system database of a server could not be migrated for three minutes, so the tables of the new migrations are missing there (issue 87; for example the warnings `relation "kingres_cp.cdc_mirror" does not exist` every ten seconds after a move from 0.4.1 to 0.5.0 one server at a time). `kingresd` keeps a migration loop and clears the alert when the migration works. The alert is written through the writable system database of the server (the map primary, else the home instance). Clients must tolerate kinds they do not know, and a client built for 0.56.0 keeps working.
+- **`failoverNeedsDecision`** now ends when no failover waits for a decision any more, and **`failoverBlocked`** is raised, with the reason, for an automatic failover that is wanted and does not start; a new leader ends the ones that are not wanted (issue 86). See [[High Availability]].
+- **Known issue of 0.5.1: a false critical alert while a server is down.** While a server of the cluster is stopped, the alert "write guard broken" with the reason `table_missing` can show for that server; it clears when the server is back. The write guard itself is not broken. A fix is planned for 0.5.2 ([[Limitations and Known Issues]]).
+
 ## Kinds in the contract that nothing raises
 
 The enumeration `AlertKind` in the contract also lists `underReplicatedBuckets`, `rebalanceNeeded`, `mapGroupUnavailable`, `ledgerVerificationFailed` and `ledgerPublicationBehind`. The control plane code contains no place that raises them. (`unavailableBuckets` was in this list up to 0.4.1; 0.5.0 raises it.) Clients must tolerate kinds they do not know.

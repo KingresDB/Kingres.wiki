@@ -15,6 +15,8 @@ Since release 0.4.0 (2026-12-12) KingresDB has **managed backup and restore** (p
 3. The task asks every server whether it can take part, probes the repository from every server, writes the archive parameters into the managed settings of every instance and reloads every instance. It restarts nothing.
 4. **Restart.** `archive_mode` is read only at a restart, so archiving does not work until each instance has been restarted once. The Overview shows the card "Archiving needs a restart of N instances" and a button (`kingres-cli config restart`); until then the alert `backupRestartPending` is open.
 
+A repository cannot be deleted: the contract has no operation that removes one (`DELETE /backup/repositories/{repositoryId}` answers 405 `method_not_allowed`) and the console offers none. What it holds is removed by expiring its backups, and the directory or the bucket is removed by the administrator outside the product.
+
 Switching off (`kingres-cli backup disable --confirm disable --acknowledge-chain-break`) stops the archive, cancels the running backup tasks and breaks the chain of every lineage: switching on again needs a new full backup. Nothing in a repository is deleted.
 
 ### Repositories, keys and the recovery sheet

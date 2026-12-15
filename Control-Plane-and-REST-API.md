@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.0 (2026-12-15, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.1 (2026-12-16, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,16 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.1
+
+- **Contract 0.57.0** (397 operations on 312 paths, as in 0.5.0): one new alert kind, `systemMigrationPending`, and the upgrade state `mixed` also when the servers run different builds and no run was recorded; `serverGroup` of `addServer` and `joinCluster` must be null or left out (the server always refused a group; `updateServer` sets it afterwards). A client built for 0.56.0 keeps working ([[REST API Reference]]).
+- **A migration loop.** `kingresd` applies every pending migration of the system database as soon as the system database of the server is writable, tries again every five seconds until it works and checks again every minute (a system database that moves to the server in a failover is migrated too). When the migration fails for three minutes it raises the critical alert `systemMigrationPending` and clears it when the migration works (issue 87; [[Monitoring and Alerts]]).
+- **Failover while the leader is gone.** A server that has not heard the manager leader for `leader-loss-bound` answers the failover status, the repeated request with `allowDataLoss` and the abandon from its own copy of the roles (task 0 only, the map group); other tasks are still read from the leader. Two new internal peer calls, `POST /failover/map/attempt` and `GET /failover/map/status`, are not part of the public contract; a 0.5.0 server answers them 404 and a 0.5.1 server handles that (issues 83 and 86; [[High Availability]]).
+- **Reads of the upgrade are answered by the leader** (`GET /upgrade` and the releases, the keys and the settings of the upgrade), the preflight and the start count the open critical alerts of the whole cluster, and a key that every server lists from its image files is recorded as trusted (issues 88, 89 and 91; [[Upgrades]]).
+- **Databases and extensions.** A database create or drop is made on the primaries a server runs and skips a server that runs none; the extensions of KingresDB itself are updated on every server by `updateDatabaseExtension`; a failed step of the sharding or ledger setting on another server answers 409 with the server and the reason (issue 90; [[Extensions]]).
+- **Registration of primaries.** Enabling sharding registers every primary of the cluster in the catalog of the database, and the leader's reconcile repairs a catalog that lacks some (issue 84).
+- **Fixes.** The issues 83 to 91 ([[Release Notes]]).
 
 ## New in 0.5.0
 

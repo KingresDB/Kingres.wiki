@@ -153,6 +153,18 @@ A restore of a cluster goes to a **restore point**, the whole cluster is down fo
 
 If covered statements fail or wait longer than you can accept, lower the stage (`kingres-cli atomic-visibility set DB --mode observe`) or press the kill switch (`atomic-visibility kill`); recording goes on, so taking the switch off again is safe. After a failover a promoted group is not ready for a few seconds ([[Atomic Visibility]]).
 
+## A failover is paused while the manager leader is gone (0.5.1)
+
+Alert `failoverNeedsDecision` (critical): the failover of the map group paused and waits for a decision while the manager leader is gone. A server that has not heard the leader for `leader-loss-bound` answers 503 `leader_unavailable` for most calls. **Since 0.5.1** the failover status, the repeated request with `allowDataLoss` and the abandon of a paused bootstrap of the map group are answered by any server from its own copy of the roles (task 0 only); the status lists the decision that is needed. Read the failover status, decide, then repeat the request with `allowDataLoss` or abandon the failover. These calls work fully when every server runs 0.5.1: a 0.5.0 candidate does not know the new internal status call and the server answers as before. The alert ends when no failover waits for a decision any more ([[High Availability]]).
+
+## The alert systemMigrationPending is open (0.5.1)
+
+Critical, subject `server:<id>`: the system database of that server could not be migrated for three minutes, so the tables of the new migrations are missing there. `kingresd` tries again every five seconds and checks again every minute, so look first at its log for the reason (the system database is not writable on that server, for example because its group lease is not held yet or the instance is down). The alert clears when the migration works; a cluster that is on 0.5.0 without the migrations 0060 to 0062 is repaired when its servers run 0.5.1 ([[Upgrades]], [[Monitoring and Alerts]]).
+
+## A planned switch-over takes much longer than its plan says (known issue of 0.5.1)
+
+ In one test the plan estimated about 10 seconds and the switch-over took 136 seconds; the old primary was then brought back as a standby with `pg_rewind`, and no acknowledged write was lost. Plan for a longer pause of writes than the plan shows, and check the old primary after the task as in "A planned switchover" above; it is being investigated for 0.5.2 ([[Limitations and Known Issues]]).
+
 ## A primary was killed and the group is unavailable (0.5.0)
 
 Alert `unavailableBuckets` (critical): the primary of a group does not accept connections. **Since 0.5.0** `kingresd` starts a crashed primary again by itself, within a few seconds and while it holds the lease of the group; a primary that dies again is started after 5, 10, 20, 40 and 60 seconds, and the alert stays open for as long as the loop lasts and for 70 seconds after the primary answers. Look at the log of `kingresd` on that server for the reason the instance dies (memory, disk, a bad setting). If `kingresd` itself cannot start the instance, the group has no failover while its server answers: that case is not built ([[High Availability]]). On 0.4.1 and earlier nothing starts the instance: restart `kingresd` on that server, which starts the primaries of its server at its start.

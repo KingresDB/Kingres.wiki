@@ -65,7 +65,7 @@ ADR 0000 is the template. Each ADR cites an "open decision" number of the table 
 - Licence (0004, 0024) moved from the PostgreSQL License to AGPL-3.0-only for own code on 2026-11-15.
 - Data safety of the control plane (0025 to 0028): a restored system database is accepted by an operator as a signed event; a map group failover candidate receives the proof of the operator's session; exports are staged encrypted files and transfers run as the role that asked; ledger tables are carried as data and an imported ledger starts a new chain.
 
-## ADRs 0062 to 0082 (releases 0.3.1, 0.4.0 and 0.5.0)
+## ADRs 0062 to 0083 (releases 0.3.1, 0.4.0, 0.5.0 and 0.5.1)
 
 ADR 0066 is not used. Each line is a title; the files are in [kingres/docs/adr](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/README.md).
 
@@ -91,6 +91,7 @@ ADR 0066 is not used. Each line is a title; the files are in [kingres/docs/adr](
 | [0080](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0080-a-server-that-runs-from-an-image-reads-the-release-keys-of-its-image-for-the-key-state-of-the-cluster.md) | A server that runs from an image reads the release keys of its image for the key state of the cluster |
 | [0081](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0081-phase-16-is-finished-in-0-5-0-one-build-five-packages-two-images-and-jit-off-by-default.md) | Phase 16 is finished in 0.5.0: one build, five packages, two images, the language entries, and JIT off by default (accepted 2026-12-13) |
 | [0082](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0082-the-comparison-campaign-of-0-5-0-runs-on-the-developer-machine-and-every-figure-says-so.md) | The comparison campaign of 0.5.0 runs on the developer machine, and every figure says so; changes 0056 (P17-B1) for 0.5.0 (accepted 2026-12-13) |
+| [0083](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/adr/0083-the-key-of-the-image-files-is-recorded-when-every-server-lists-it.md) | The key of the image files is recorded as trusted when every server lists it; amends 0080, decision 5 (for 0.5.1, issues 88 and 89) |
 
 ADR 0063 (change data capture is one release for six sources, with a bundled Java runtime and a cutover for every source, accepted 2026-12-05) is built in 0.5.0 ([[Change Data Capture]]); 0081 finishes phase 16 ([[Optional Packages and Images]]) and 0082 records that no figure is published without its setup ([[Benchmark and Chaos Tooling]]).
 
