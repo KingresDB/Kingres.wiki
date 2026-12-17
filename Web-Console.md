@@ -4,13 +4,24 @@ The web console (the "panel") is a single-page application written with Vue 3, T
 
 A tour with a screenshot of every area of the console of release 0.5.0 is on [[Console Tour]].
 
-Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.5.1, 2026-12-16). It follows the REST contract of its release, 0.57.0 (397 operations) in 0.5.1, 0.56.0 (397 operations) in 0.5.0, 0.54.0 (358 operations) in 0.4.1, 0.53.0 in 0.4.0, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
+Status: the console is part of the first release, 0.1.0, published on 2026-11-28, and of every release since (the current one is 0.5.2, 2026-12-17). It follows the REST contract of its release, 0.58.0 (398 operations) in 0.5.2, 0.57.0 (397 operations) in 0.5.1, 0.56.0 (397 operations) in 0.5.0, 0.54.0 (358 operations) in 0.4.1, 0.53.0 in 0.4.0, 0.42.0 (257 operations) in 0.3.1, 0.41.0 in 0.3.0, 0.37.0 (199 operations) in 0.2.2 and 0.2.3 and 0.34.0 (178 operations) in 0.1.0: the generated types and the operation table are checked against the contract by `npm run api:check`. Phase 3 (panel) was independently reviewed twice; the pages added later (failover, ledger, configuration, analytics, transfers) were checked against the server code by their authors. The end-to-end script that drives a real `kingresd` has not been run against a current cluster; the README says so.
 
 ## Signing in and roles
 
 The first run of a node (state `uninitialized`) shows the setup wizard; after that every server shows the sign-in page. You sign in with a PostgreSQL role that has `LOGIN` and belongs to a cluster role. **A session belongs to the server that created it**: a client signs in once per server, and a restart of that server ends the session. The sign-in page says so. If the system database is stopped, the console explains how to start the instance (for example with `pg_ctl start`) or to restart `kingresd`.
 
 Navigation and buttons follow the cluster role (`kingres_admin`, `kingres_ops`, `kingres_readonly`, `kingres_stats`; admin includes ops, ops includes readonly, readonly includes stats). A page whose operation the role may not call is not offered; a button the role may not use is disabled with its reason. The dashboard needs only the stats role, so a metrics-only account has a landing page. Values the server does not know are shown as "n/a", never as 0.
+
+## Changed in 0.5.2
+
+The console of 0.5.2 calls the reads and operations it did not call before ([[Release Notes]]). The screenshots of [[Console Tour]] are still those of 0.5.0.
+
+- **Replication** shows the history of failovers (each opens its report). The banner and the title of the failover card say "Switchover of server X" for a planned switchover, and a shard group is "Shard group N" in the failover dialogs, plan tables and restore plans.
+- **Upgrade.** The page uploads the files of a release for a cluster that cannot reach GitHub (the sums and their notes first, each file in resumable chunks; Pause, a broken connection and the end of the session go on from the offset the server holds; a name that is not a release file name or a file above 1 GiB is refused before a byte is sent), restores the preferred primaries while the cluster is mixed, and does not offer the release already running.
+- **Databases and extensions.** A database lists its installed extensions and plans the removal of one; database snapshots, table snapshots, anchor targets and entries of the extension registry open their details; an LDAP bind secret is checked on the servers.
+- **Mirrors and connections.** The page of a mirror of a source that is not PostgreSQL acknowledges a changed driver ("Acknowledge driver") and goes on from the restored position after a restore of the target; "Edit settings" of a mirror that is a draft, ready or paused and "Edit" of a connection to another server are new (the password is asked again when the host, the port or the user changes). An outgoing live transfer sets the sequences on the target and rotates its replication password.
+- **Ledger and backup.** "Start a new epoch" of the aggregate log of a database (a box where the name is typed to confirm); the Backups tab lists the lineages and loads further pages.
+- **Other.** Alerts filter by severity; focus goes to the field to fix after a refused sign-in or setup; the Security page opens for `kingres_ops`; the servers, snapshots and schemas no longer poll at a fixed rate through an outage; the read rate of a restore estimate is rounded by the server.
 
 ## Changed in 0.5.1
 

@@ -141,13 +141,22 @@ Release 0.5.0 (contract 0.56.0) adds the kinds below. The authority is the contr
 **High availability** ([[High Availability]]): `unavailableBuckets` is raised since 0.5.0 (critical, one per group, by the manager leader, for a group whose primary does not accept connections; held 70 seconds after the primary answers). It was in the list of kinds that nothing raises up to 0.4.1.
 
 
+## Alerts new in 0.5.2
+
+Release 0.5.2 (contract 0.58.0) adds one kind and changes when some alerts are raised and ended; the authority is the `[0.5.2]` section of the CHANGELOG and the contract (`AlertKind`).
+
+- **`archiveAwaitingGroup`** (new): a server joined while backup is on and its archive waits for the catalogue to name its group. `kingresd` completes that at its start and every 5 minutes. The clock restarts when the instance was stopped; the alert turns critical after 15 minutes or when the WAL file system passes its critical level ([[Backup Restore and PITR]]).
+- **The false alert "The write guard of a mirror is broken: table_missing" is fixed** (the known issue of 0.5.1 below). While a group has no primary, the audit of the guard of the mirrors is unknown for that pass and the alerts stay as they were, instead of reading the servers that are left, none of which holds a local table of the mirror.
+- **`failoverBlocked` no longer outlives its failover.** A bootstrap of the map group that is given up or that ends well, and a failover task that fails or is cancelled, end these warnings, also the ones raised earlier in it (an old "a majority still hear the holder" stayed open after `failover abandon`), unless a newer unfinished task of the same server owns the alert. The sweep of the manager leader ends the warnings of a failover that ended on another server, but never the alert `group:0` of a bootstrap of the map group: only the server that runs it ends it ([[High Availability]]).
+- **The lease renewal** forgets the lease state of a group another server runs, so there is no false "group lease lost" alert.
+
 ## Alerts new in 0.5.1
 
 Release 0.5.1 (contract 0.57.0) adds one kind and changes when some failover alerts end or are raised; the authority is the `[0.5.1]` section of the CHANGELOG and the contract (`AlertKind`).
 
 - **`systemMigrationPending`** (critical, subject `server:<id>`): the system database of a server could not be migrated for three minutes, so the tables of the new migrations are missing there (issue 87; for example the warnings `relation "kingres_cp.cdc_mirror" does not exist` every ten seconds after a move from 0.4.1 to 0.5.0 one server at a time). `kingresd` keeps a migration loop and clears the alert when the migration works. The alert is written through the writable system database of the server (the map primary, else the home instance). Clients must tolerate kinds they do not know, and a client built for 0.56.0 keeps working.
 - **`failoverNeedsDecision`** now ends when no failover waits for a decision any more, and **`failoverBlocked`** is raised, with the reason, for an automatic failover that is wanted and does not start; a new leader ends the ones that are not wanted (issue 86). See [[High Availability]].
-- **Known issue of 0.5.1: a false critical alert while a server is down.** While a server of the cluster is stopped, the alert "write guard broken" with the reason `table_missing` can show for that server; it clears when the server is back. The write guard itself is not broken. A fix is planned for 0.5.2 ([[Limitations and Known Issues]]).
+- **Known issue of 0.5.1, fixed in 0.5.2: a false critical alert while a server is down.** While a server of the cluster is stopped, the alert "write guard broken" with the reason `table_missing` can show for that server; it clears when the server is back. The write guard itself is not broken. It is fixed in 0.5.2 ([[Limitations and Known Issues]]).
 
 ## Kinds in the contract that nothing raises
 

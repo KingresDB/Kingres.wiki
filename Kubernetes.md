@@ -1,6 +1,6 @@
 # Kubernetes
 
-> **Released in 0.3.0 (2026-12-05); current in 0.5.1 (2026-12-16; the operator code is unchanged, its version is 0.5.1). Two things to know first: the operator image `kingres/operator:0.5.1` is on Docker Hub and on ghcr.io, and the two Helm charts are published as OCI artifacts on ghcr.io; and from 0.4.0 the operator upgrades a cluster of pods (the step into 0.4.0 from 0.3.x is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.5.1-pg18` and `-pg19` and, since 0.3.1, also at `oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator` (version 0.4.1; there is no classic chart repository). The server images are `kingres/kingres:0.4.1-pg18` and `kingres/kingres:0.4.1-pg19` on Docker Hub (and `ghcr.io/kingresdb/kingres` with the same tags).
+> **Released in 0.3.0 (2026-12-05); current in 0.5.2 (2026-12-17; the operator code is unchanged, its version is 0.5.2). Two things to know first: the operator image `kingres/operator:0.5.2` is on Docker Hub and on ghcr.io, and the two Helm charts are published as OCI artifacts on ghcr.io; and from 0.4.0 the operator upgrades a cluster of pods (the step into 0.4.0 from 0.3.x is a manual procedure, below).** This page is the short guide. The long one, with every value and field, a troubleshooting table and the full commands, is [kubernetes-howto.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/kubernetes-howto.md) in the repository, and the reference is [kubernetes.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/docs/guide/kubernetes.md). The charts are in the source tree of the tags `kingres-0.5.2-pg18` and `-pg19` and, since 0.3.1, also at `oci://ghcr.io/kingresdb/charts/kingres-cluster` and `oci://ghcr.io/kingresdb/charts/kingres-operator` (version 0.5.2; there is no classic chart repository). The server images are `kingres/kingres:0.5.2-pg18` and `kingres/kingres:0.5.2-pg19` on Docker Hub (and `ghcr.io/kingresdb/kingres` with the same tags).
 
 Phase 21 gives KingresDB a Helm chart (`kingres-cluster`) and an operator (`kingres-operator`, with the resource `KingresCluster`). In 0.3.x it changes no REST contract (the contract is 0.42.0 in 0.3.1, the same as without Kubernetes); the operator upgrade of 0.4.0 adds optional fields to the contract (0.48.0, additive). The files are in `kingres/deploy/helm/kingres-cluster/`, `kingres/deploy/helm/kingres-operator/` and `kingres/operator/`. For the phase and its place in the plan see [[Status and Roadmap]].
 
@@ -45,7 +45,7 @@ Use the operator path unless you must have no controller in the cluster. A clust
 Since 0.3.1 you do not need to build the operator image: `docker pull kingres/operator:0.4.1` (Docker Hub, amd64 and arm64; also `ghcr.io/kingresdb/operator:0.4.1`) and the charts default to it. For a kind cluster, load it with `kind load docker-image kingres/operator:0.4.1 --name kingres`, or let the nodes pull it. The source tree is still needed to install the charts from files, and to build the image yourself (the only way for 0.3.0, whose image is `kingres/operator:0.3.0`):
 
 ```
-git clone --branch kingres-0.5.1-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
+git clone --branch kingres-0.5.2-pg18 --depth 1 https://github.com/KingresDB/Kingres.git && cd Kingres
 bash kingres/operator/scripts/build-image.sh --arch amd64      # optional, only to build the image yourself
 docker tag kingres/operator:0.4.1-amd64 kingres/operator:0.4.1
 ```
@@ -66,7 +66,7 @@ kubectl -n db create secret generic kdb-admin-bootstrap \
 or, without the source tree, from the published chart (0.3.1 and later):
 
 ```
-helm install kop oci://ghcr.io/kingresdb/charts/kingres-operator --version 0.5.1 -n kingres-system \
+helm install kop oci://ghcr.io/kingresdb/charts/kingres-operator --version 0.5.2 -n kingres-system \
   --set 'managedClusters[0].name=kdb' --set 'managedClusters[0].namespace=db'
 ```
 
@@ -161,6 +161,8 @@ The first server holds the key of the certificate authority of the cluster. With
 **Other changes in 0.4.0.** The PostgreSQL server certificate on port 5432 names the client Service (`<name>-client` and its namespace forms), so `sslmode=verify-full` works through the Service. The chart and the operator refuse a network with host bits set (`10.1.2.3/16`) and the formation Job names the refused field. The operator's Role gains `delete` on `pods`, and its CRD gains status fields. The operator image is `kingres/operator:0.4.0`.
 
 **What was run.** On kind (kind v0.33.0, Kubernetes v1.37.0) on 2026-12-10, on PostgreSQL 18 and 19: the operator upgrade by an image run (the refusals, the approval, a pod deleted once and only once with the operator killed after each deletion) and the manual step from 0.3.1. A pod deleted by hand was run on PostgreSQL 19 only, and the image check pod and its reasons on PostgreSQL 18 only. The message of the formation Job for a refused host-bits field was proved by a unit test only, the rendered Ingress with the masked network was not seen on kind, and the pulls of the 0.4.0 images and the clone of its tag were not run on kind.
+
+**From 0.5.1 to 0.5.2.** Upgrade the operator chart first (`kingres-operator` 0.5.2; the CRD, the Role and the operator do not change in content, only the version), then change `spec.version` to `0.5.2` and `spec.image.digest` to the digest of the 0.5.2 image of your major, approve the staged revision (`spec.update.approve`), and the operator replaces the pods in its order. The guide does not claim that this path was run on kind for 0.5.2. Read the Breaking list of 0.5.2 first ([[Upgrades]]).
 
 **From 0.5.0 to 0.5.1.** Upgrade the operator chart first (`kingres-operator` 0.5.1; the operator code is unchanged), then change `spec.version` to `0.5.1` and `spec.image.digest` to the digest of the 0.5.1 image of your major, approve the staged revision (`spec.update.approve`), and the operator replaces the pods in its order. The guide does not claim that this path was run on kind for 0.5.1. Servers of 0.5.0 and 0.5.1 work together while it lasts ([[Upgrades]]).
 

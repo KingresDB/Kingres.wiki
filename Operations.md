@@ -1,6 +1,6 @@
 # Operations
 
-The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.5.1 (2026-12-16); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
+The entry page for running KingresDB: installing a node, upgrading, backing up, watching, reacting and troubleshooting. The first release, 0.1.0, was published on 2026-11-28 ([[Installing and Packaging]] says where to download it); the current release is 0.5.2 (2026-12-17); everything here describes the packaging and the control plane of the current release, and the checks run on developer machines (there is no CI). The boundaries of the first release are collected in [[Limitations and Known Issues]].
 
 ## Map
 
@@ -43,12 +43,20 @@ One package, `kingres`, installs the server of the built major, the clients (pre
 - **Live transfer and atomic visibility** ([[Live Transfer]], [[Atomic Visibility]]): both are off by default; size `pg_wal` before a push; raise an atomic visibility stage one step at a time and know where the kill switch is.
 - **Upgrade of a Kubernetes cluster by the operator** ([[Kubernetes]]).
 
+## New operations in 0.5.2
+
+- **Read the Breaking list before you upgrade** ([[Upgrades]]): S3 endpoints in shared address space, `DELETE /databases/{databaseName}` with `confirm`, stricter requests, the headers of `kingres-cli query`, and `--yes` for scripts.
+- **An MCP server for AI agents** (`kingres-cli mcp serve`; [[MCP Server]]).
+- **A planned switchover** takes about the time its plan quotes, and the old primary can come back without `pg_rewind` ([[High Availability]], [[Runbooks]]).
+- **New alert `archiveAwaitingGroup`**, and the false alert "write guard broken" while a server is down is gone ([[Monitoring and Alerts]]).
+- **A backup repository that nothing needs can be deleted** (`deleteBackupRepository`; [[Backup Restore and PITR]]).
+
 ## New operations in 0.5.1
 
 - **A cluster moved to a new image one server at a time is migrated by `kingresd` itself**; watch the alert `systemMigrationPending` (critical) ([[Monitoring and Alerts]], [[Runbooks]]).
 - **While the manager leader is gone** a paused failover of the map group can be answered, repeated with `allowDataLoss` or abandoned on any server ([[Runbooks]], [[High Availability]]).
 - **The upgrade of an image cluster** verifies releases by the project key of the image, and the extensions of KingresDB itself are updated from the console ([[Upgrades]]).
-- **Known issues:** a planned switch-over can take much longer than its plan, and a false alert "write guard broken" can show while a server is down ([[Limitations and Known Issues]]).
+- **Known issues of 0.5.1, both fixed in 0.5.2:** a planned switch-over that took much longer than its plan, and a false alert "write guard broken" while a server is down ([[Limitations and Known Issues]]).
 
 ## New operations in 0.5.0
 

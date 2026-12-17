@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.1 (2026-12-16, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.2 (2026-12-17, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,15 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.2
+
+- **Contract 0.58.0** (398 operations on 312 paths; **not only additive**, see the Breaking list on [[Upgrades]]): the REST server refuses what the contract refuses, and the contract says what the server answers. One operation is added, `deleteBackupRepository`.
+- **An MCP server** for AI agents is part of `kingres-cli`; it calls this REST API with the sign-in of the person and changes neither `kingresd` nor the contract ([[MCP Server]]).
+- **Planned switchover** without the long pause and without a needless rebuild of the other standby ([[High Availability]]).
+- **Sign-in and metrics.** Failed sign-ins fill the bucket of the role and address; `GET /setup/state` of an initialized server tells a caller without a session nothing about its address or host name; `/metrics` counts refused scrape tokens per client address (429 after ten in a minute; `-trusted-proxies` makes the client named by `X-Forwarded-For` the key; `kingresd` warns at start when `-metrics-token` is shorter than 32 characters).
+- **Extensions after an image-only roll** are brought to the package version in the system database by the leader's job `extension.update` ([[Upgrades]]).
+- **Fixes** of the review of the server: backup, restore, change data capture (a changed driver waits for an administrator, 409 `driver_changed`), warm policy (partial `options`), cluster and failover ([[Release Notes]]).
 
 ## New in 0.5.1
 

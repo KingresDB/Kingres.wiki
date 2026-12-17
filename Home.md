@@ -13,13 +13,21 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 
 ## Status
 
-**The current release is 0.5.1, published on 2026-12-16** (for PostgreSQL 18.7 and 19.0). It supersedes 0.5.0 (2026-12-15), 0.4.1 (2026-12-13), 0.4.0 (2026-12-12), 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.5.1. There is one release per PostgreSQL major: [kingres-0.5.1-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.1-pg18) and [kingres-0.5.1-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.1-pg19), each with the Debian packages (Ubuntu 24.04, Debian 12 and Debian 13), the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the optional packages, the image archives, the signed checksums (in several signed parts) and the signed image digests. The pages of the earlier releases are marked as superseded.
+**The current release is 0.5.2, published on 2026-12-17** (for PostgreSQL 18.7 and 19.0). It supersedes 0.5.1 (2026-12-16), 0.5.0 (2026-12-15), 0.4.1 (2026-12-13), 0.4.0 (2026-12-12), 0.3.1 (2026-12-07), 0.3.0 (2026-12-05), 0.2.3 (2026-12-04), 0.2.2 (2026-12-02), 0.2.1 (2026-12-02), 0.2.0 (2026-11-30), the first release 0.1.0 and its patch release 0.1.1 (both 2026-11-28); 0.1.0 has a wrong answer of the pushdown of some outer joins, which every later release fixes, so install 0.5.2. There is one release per PostgreSQL major: [kingres-0.5.2-pg18](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.2-pg18) and [kingres-0.5.2-pg19](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.5.2-pg19), each with the Debian packages (Ubuntu 24.04, Debian 12 and Debian 13), the RPM packages (RHEL 9 and 10 families, Fedora 44 and 45), the optional packages, the image archives, the signed checksums (in several signed parts) and the signed image digests. The pages of the earlier releases are marked as superseded.
 
-**What 0.5.1 changes** (the first patch release of the 0.5 line, 2026-12-16; the notes are on [[Release Notes]]):
+**What 0.5.2 changes** (the second patch release of the 0.5 line, 2026-12-17; the notes are on [[Release Notes]]). **It has a Breaking list: read it on [[Upgrades]] before you upgrade.**
+
+- **An MCP server for AI agents** (new): `kingres-cli mcp serve` lets an AI agent work with the cluster as the person who signed in, never with more than that sign-in may do, and every change needs the person's confirmation except a short safe list. See [[MCP Server]].
+- **A planned switchover without the long pause**: on a cluster with two standbys per group it stopped the writes for 134 s and rebuilt a server that needed no rebuild; the measured time is now 9 s to 16 s in all, and the old primary comes back by a plain start when the shutdown checkpoint is proven. The false critical alert "write guard broken" while a server is down is fixed. See [[High Availability]].
+- **A stricter REST server and command line** (contract 0.58.0, one operation added, not only additive): S3 endpoints in shared address space (Tailscale) are refused, `DELETE /databases/{databaseName}` needs `confirm`, `kingres-cli query` keeps the case of column names, and nine commands will need `--yes` from 0.6.0. 41 new `kingres-cli` commands cover administration that needed `api call`. See [[Command Line Client]] and [[REST API Reference]].
+- No migration and no extension script changes. See [[Upgrades]].
+
+**What 0.5.1 changed** (the first patch
+**What 0.5.1 changed** (the first patch release of the 0.5 line, 2026-12-16; the notes are on [[Release Notes]]):
 
 - **Fixes of the issues 83 to 91.** A paused failover of the map group can be answered while the manager leader is gone, a sharded database gets the primaries of every group in its catalog, a failover of a crashed primary gives a clearer verdict and leaves alerts and reports, a cluster moved to a new image one server at a time is migrated by a loop of `kingresd` (alert `systemMigrationPending`), the upgrade of an image cluster verifies releases, and the extensions of KingresDB itself can be updated from the console. See [[High Availability]] and [[Upgrades]].
 - **REST contract 0.57.0** (additive: one alert kind and the upgrade state `mixed`); no migration and no extension change. `kingres-cli server add --group` is removed (`server update --group` sets the group). See [[Control Plane and REST API]] and [[Command Line Client]].
-- **Two known issues were found after the freeze** (a planned switch-over that can take much longer than its plan, and a false critical alert while a server is down); a fix is planned for 0.5.2. See [[Limitations and Known Issues]].
+- **Two known issues were found after the freeze** (a planned switch-over that can take much longer than its plan, and a false critical alert while a server is down); both are fixed in 0.5.2. See [[Limitations and Known Issues]].
 
 **What 0.5.0 changes** (the first release of the 0.5 line, made from the main branches; the notes are on [[Release Notes]]):
 
@@ -27,7 +35,7 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 - **Live transfer, incoming** (phase 24): a database of another PostgreSQL (15 to 19) is read into a new database of the cluster, with a cutover that checks counts or checksums. Off with `liveTransfer.enabled`. See [[Live Transfer]].
 - **Optional packages and images** (phase 16, finished): `kingres-plpython`, `kingres-plperl`, `kingres-jit`, `kingres-dev` and `kingres-cdc`, and the images `-full` and `-cdc`. **JIT is off by default.** See [[Optional Packages and Images]].
 - **A primary whose postmaster was killed is started again by `kingresd`**, a new design and shortcuts in the console, a role can be made with a ready SCRAM-SHA-256 verifier, and the fixes of the issues 73 to 82. REST contract 0.56.0, migrations 0060 to 0062, `kingres_shard` 0.13 ([[Upgrades]]).
-- **The comparison campaign of phase 17 was not run**: the benchmark and chaos tooling is built, and 0.5.0 and 0.5.1 publish no performance figure ([[Benchmark and Chaos Tooling]]).
+- **The comparison campaign of phase 17 was not run**: the benchmark and chaos tooling is built, and 0.5.0, 0.5.1 and 0.5.2 publish no performance figure ([[Benchmark and Chaos Tooling]]).
 
 
 **What 0.4.1 changed** (the first patch release of the 0.4 line; the notes are on [[Release Notes]]):
@@ -51,7 +59,7 @@ The step from 0.3.x into 0.4.x is by hand and restarts the instances; the step f
 
 The download and the check of the files are on [[Installing and Packaging]]. The REST contract is 0.57.0 (397 operations). Not built yet: the parts named on [[Status and Roadmap]] (the comparison campaign of phase 17 was not run). One limit to know before you rely on `SERIALIZABLE` in a sharded database: it does not detect write skew across shard groups, and atomic visibility is not a global snapshot ([[Limitations and Known Issues]]).
 
-The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.5.1-pg18` (or `0.5.1-pg19`; each major also has the tags `-full` and `-cdc`, for example `0.5.1-pg18-full`; `latest-pg18` and `latest-pg19` point to 0.5.1; there is no tag without the major); the operator image `kingres/operator:0.5.1` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`, where the images, the operator and the two charts as OCI artifacts are public packages). From 0.4.0 the signed file `kingres-image-digests` and the table `IMAGE-DIGESTS.md` on the release pages give the registry digest of every image. See [[Installing and Packaging]].
+The container images are public on [Docker Hub](https://hub.docker.com/r/kingres/kingres): `docker pull kingres/kingres:0.5.2-pg18` (or `0.5.2-pg19`; each major also has the tags `-full` and `-cdc`, for example `0.5.2-pg18-full`; `latest-pg18` and `latest-pg19` point to 0.5.2; there is no tag without the major); the operator image `kingres/operator:0.5.2` and the Helm charts are published too (Docker Hub and `ghcr.io/kingresdb`, where the images, the operator and the two charts as OCI artifacts are public packages). From 0.4.0 the signed file `kingres-image-digests` and the table `IMAGE-DIGESTS.md` on the release pages give the registry digest of every image. See [[Installing and Packaging]].
 
 Some boundaries stay and are stated plainly:
 
@@ -78,9 +86,10 @@ The wiki follows the standard documentation set. The sidebar groups the same pag
 | [[Web Console]] | A guide to every page of the console |
 | [[Console Tour]] | A tour of the console with a screenshot of every area, made from the 0.5.0 image, including mirrors and their wizard, the incoming transfer, search and shortcuts, backup and restore, warm-up, clone and snapshots, adoption and the settings (the reference of every page is [[Web Console]]) |
 | [[Command Line Client]] | `kingres-cli`, the command-line client of the REST API: login, tables or JSON, waiting for tasks, transfers, exit codes; part of release 0.2.0 |
+| [[MCP Server]] | `kingres-cli mcp serve`, the Model Context Protocol server for AI agents: access levels, confirmations, secret files; since 0.5.2 |
 | [[Extensions]] | Management of third-party extensions (phase 15): the registry, refusals, cluster-wide statements, feature locks; part of release 0.2.0 |
 | [[Limitations and Known Issues]] | Stated limits, by area |
-| [[Release Notes]] | Every release, 0.1.0 to 0.5.1 (2026-11-28 to 2026-12-16): what each contains and its known limitations |
+| [[Release Notes]] | Every release, 0.1.0 to 0.5.2 (2026-11-28 to 2026-12-17): what each contains and its known limitations |
 
 ### 2. Architecture (arc42, with C4 diagrams)
 

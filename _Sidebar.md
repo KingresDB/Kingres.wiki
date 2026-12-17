@@ -14,6 +14,7 @@
 - [[Web Console]]
 - [[Console Tour]]
 - [[Command Line Client]]
+- [[MCP Server]] (since 0.5.2)
 - [[Extensions]]
 - [[Limitations and Known Issues]]
 - [[Release Notes]]

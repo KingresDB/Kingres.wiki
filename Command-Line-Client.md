@@ -32,7 +32,7 @@ kingres-cli table distribute sales/public.orders --column customer_id --wait
 
 ## New commands in 0.4.0
 
-The commands follow the REST contract 0.56.0 in 0.5.0 and 0.57.0 in 0.5.1 (0.54.0 in 0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
+The commands follow the REST contract 0.56.0 in 0.5.0, 0.57.0 in 0.5.1 and 0.58.0 in 0.5.2 (0.54.0 in 0.4.1). `kingres-cli live-transfer start` has `--target-address` (addresses or networks in CIDR notation, comma separated, at most 16) and `--acknowledge` takes `transfer_role_any_address` for a start without addresses and `wide_target_network` for a wide network ([[Live Transfer]]); a `kingres-cli` built for 0.53.0 has neither, so a script that started a transfer by the plain call is refused by a 0.4.1 server until it adds one of them. The commands of 0.4.0 are: `kingres-cli help GROUP` lists them. A secret is never an argument: it is read from a file (`-` is the standard input) or the environment.
 
 - **Backup and restore** ([[Backup Restore and PITR]]): `backup enable`, `disable`, `status [--local]`, `settings show|set`, `server-settings show|set`; `backup repository list|show|create|create-s3|credentials|check-key|probe`; `backup retention show|set`; `backup lineage list`, `backup list|show|run|expire|verify`, `backup run list|show`; `backup schedule list|show|create|update|delete`; `backup restore-point list|show|create`; `backup catalog rebuild`; `backup restore plan|table|database|instance|cluster|resume|rollback|takeover|cleanup|list|show`. Four commands work on the server with no sign-in, as the service user: `backup archive abandon --local`, `backup summaries off --local`, `backup status --local` and `backup restore rollback-local`.
 - **Stored secrets** ([[Credential Store]]): `secret list`, `show`, `discard`, `confirm-rotated` and `rekey`.
@@ -57,6 +57,28 @@ The commands follow the REST contract 0.56.0. The authority is `kingres-cli --he
 - **`kingres-cli upgrade upload add`** sends the signed checksum parts first ([[Upgrades]]).
 - **`kingres-cli config set jit on`** switches JIT on after the `kingres-jit` package is installed, and `kingres-cli database extension install ... --acknowledge-untrusted-language ID --reason TEXT` switches an untrusted language on ([[Optional Packages and Images]]).
 
+
+## Changed in 0.5.2
+
+**Read the Breaking list before you upgrade scripts** ([[Upgrades]]). The command line follows contract 0.58.0.
+
+**Confirmations: the nine older commands (scripts keep working in 0.5.2).** Nine commands that destroy or hand over something now ask `[y/N]` on a terminal: `backup expire`, `schema undistribute`, `export delete`, `upload delete`, `upgrade upload delete`, `server failover`, `server drain`, `failover restore-primaries` and `upgrade state restore-primaries`; so does `api call` for an operation that may change the cluster (not a GET, not a dry run). Without a terminal and without `--yes` they do not refuse: they run and print one warning line to standard error that **from release 0.6.0 they will need `--yes`** when not run in a terminal. `--yes` answers the question and silences the warning; `--dry-run` asks nothing. Add `--yes` to such scripts now. `task cancel` and `atomic-visibility kill` (the emergency switch) ask nothing.
+
+**The new commands that destroy something** (for example `ledger signing-key create`, `retire` and `revoke`, `ca-escrow set` and `rotate`) refuse without a terminal and without `--yes` from the start.
+
+**Commands for the administration that had none.** 41 new commands cover operations that were reachable only with `api call`:
+
+- **Grants:** `grant create`, `grant revoke` (asks first), `grant apply-template` (`readOnly`, `readWrite` or `owner`).
+- **Databases and tables:** `database update` and `database approximate-aggregates show` and `set`; `table partition create`, `attach`, `detach`, `drop`, `storage`; `table storage`; `table preview-change`; the time-partitioning policy (`table partition-policy show`, `set`, `remove`, `plan`, `run`, `runs`, `run-show`); `table ledger enable` (asks first: a table cannot leave the ledger) and `table signature-policy`.
+- **Ledger:** `ledger signing-key create`, `retire`, `revoke`; `ledger client-key register`, `revoke`; `ledger anchor-target show`, `create`, `update`, `delete` (credentials are read only from `--credentials-file`, a new kind of flag that refuses an inline value); `ledger bundle create [--include-anchors]`; `ledger aggregate`; `ledger settings-set`; `ledger upgrade-extension`; `ledger acknowledge-divergence`.
+- **Certificates:** `server certificates renew` and `revoke` (asks first); `ca-escrow show`, `set` and `rotate`.
+- **AI agents:** `mcp serve`, `mcp operations` and `mcp config` ([[MCP Server]]).
+
+The flags follow the contract (a partition bound is the text after `FOR VALUES`, durations of a policy are ISO 8601, the confirmations the server requires are sent for you). The operations still without a command are the first-run setup, the node-local pages, the log search and charts, and two downloads; `kingres-cli api list` and `api call` reach every operation.
+
+**Changes a script can see.** The column headers of `query` keep the case of the SQL column names (use `--json`). In `table list` the storage column shows the access method (`partitioned` with a count for a partitioned table) instead of JSON, and in `cluster status` the servers row reads `live 1, draining 1`. A required `--acknowledge-*` flag given as `=false` (also in `--data`) is refused with a usage error and exit code 2. The query flags that the contract types as booleans or integers check their value (`--changed true` still works) and a number flag refuses NaN and infinities. `logout` ends only the token in use (`KINGRES_TOKEN` or `--token-file` when one is given), leaves the session stored in the profile and says so. `ledger proof --out` refuses to overwrite a file unless `--force` is given. A config file owned by a user other than the current one and not by root (or a symlink to one) is refused on Unix, with the way out named (`--config`, `KINGRES_CONFIG`, chown).
+
+**Fixes.** `--data null` no longer stops the program with a Go panic; `database update` and `ledger settings-set` say that nothing was given when neither a flag nor `--data` is; `network set` keeps the TLS requirement unless `--tls-required` is given; `config restart`, `table distribute`, `bucket split`, `rebalance plan`, `server failover` and six listing commands can send the options the contract has; a 401, a timeout or a refusal that needs HTTPS says the remedy; `api call` says when an answer is larger than it reads instead of cutting it; a password or token file written by a Windows tool (byte order mark, or UTF-16) is read as its text; `--token-file` is read up to 64 KiB; `warmup policy set` sends only the options given, so `--priority 200` no longer un-pauses a table.
 
 ## Changed in 0.5.1
 
