@@ -1,6 +1,6 @@
 # Enterprise Architecture
 
-The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.5.2 (2026-12-17).
+The high-level view: how the components fit together as a platform, and the roadmap phases as a capability map. States are those of [[Status and Roadmap]], which follows [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md); where this page and the README differ, the README is right. The first release, 0.1.0, was published on 2026-11-28; the current release is 0.5.3 (2026-12-19).
 
 ## The platform in layers
 
@@ -57,13 +57,13 @@ flowchart TB
 
 ## Capability map
 
-"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.5.2 (2026-12-17).
+"Done" means written, tested and reviewed where the work log says so; the state is that of [kingres/README.md](https://github.com/KingresDB/Kingres/blob/kingres-18-0.5/kingres/README.md). The first release, 0.1.0, was published on 2026-11-28; the current release is 0.5.3 (2026-12-19).
 
 | Capability | Phase | Component | State |
 |---|---|---|---|
 | Fork, branches, rebrand, licence | 0 | Repository | Done |
 | Hash-distributed and reference tables, routing, correct statements on several groups | 1, 2 | `kingres_shard` | Done |
-| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 and 0.2.3; 0.41.0 in 0.3.0; 0.53.0 in 0.4.0; 0.54.0 in 0.4.1; 0.56.0 in 0.5.0; 0.57.0 in 0.5.1; 0.58.0 in 0.5.2 |
+| Control plane, REST API, console, package | 3 | `kingresd`, web, packaging | Done; REST contract 0.34.0 in 0.1.0, 0.37.0 in 0.2.2 and 0.2.3; 0.41.0 in 0.3.0; 0.53.0 in 0.4.0; 0.54.0 in 0.4.1; 0.56.0 in 0.5.0; 0.57.0 in 0.5.1; 0.58.0 in 0.5.2; 0.59.0 in 0.5.3 |
 | Moving buckets and rebalancing | 4 | `kingres_shard`, `kingresd` | Done |
 | High availability: standbys, leases, failover, automatic failover, switchover and hard failover of the map group, restore of preferred primaries, client entry point, CA key escrow (off until switched on) | 5 | `kingres_shard`, `kingresd`, `kingres-watchdog` | Done; failover is new, test your recovery procedure |
 | Ledger tables, digests, proofs, verifier | 6 | `kingres_ledger` 0.3, `kingres-verify` | Done |

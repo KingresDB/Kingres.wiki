@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.2 (2026-12-17, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.3 (2026-12-19, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,13 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.3
+
+- **Contract 0.59.0** (398 operations on 312 paths, additive): `InstalledPackage.name` has the value `kingres-cdc`; no operation is added ([[REST API Reference]]).
+- **Change data capture.** `kingresd` lists the package `kingres-cdc` from its package record; `GET /cdc/servers` reports per server the package, the runtime, the drivers, the socket, the runners and the free memory (new internal call `POST /host/cdc`); the test of a Debezium source works; a mirror start or a source test inside a container is refused with 422 `not_available_in_container` ([[Change Data Capture]]).
+- **`add_node`** confirms the prepared transaction of a node it adds when that node can answer (the node needs plpgsql).
+- **Failover and rewind.** `pg_rewind` and `pg_controldata` run with `LC_ALL=C`; the refusal of a mirror step while a group has no primary says what to do; a planned switchover that finds no row to mark logs a warning ([[Release Notes]]).
 
 ## New in 0.5.2
 

@@ -64,7 +64,7 @@ Release 0.3.0 (phase 16). Raised by the manager leader (checks about every 5 tim
 
 | Kind | Meaning |
 |---|---|
-| `packageSetDiffers` | `critical` when a server lacks a package that an installed extension needs; `warning` when the optional packages or their versions differ between servers; `info` when only the JIT package differs |
+| `packageSetDiffers` | `critical` when a server lacks a package that an installed extension needs; `warning` when the optional packages or their versions differ between servers; `info` when only the JIT package or `kingres-cdc` differs |
 | `authMethodUnavailable` | `critical`. A rule uses `gss`, `ldap` or `pam` and a server was built without it: the rule is `reject` there |
 | `kerberosKeytabMissing` | `critical`. A `gss` rule exists and a server has no usable keytab at `/etc/kingres/krb5.keytab` |
 | `ldapTlsUnverified` | `critical`. An `ldap` rule exists and the LDAP library of a server does not verify the certificate (or its state cannot be established): the rule is `reject` there |

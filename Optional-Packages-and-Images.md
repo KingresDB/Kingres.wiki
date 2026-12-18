@@ -13,6 +13,7 @@ Release 0.5.0 (2026-12-15) finishes phase 16 ([ADR 0081](https://github.com/King
 | `kingres-dev` | `kingres-pg<N>-devel` (also provides `kingres-dev`) | Headers, the PGXS kit (`pgxs.mk`, `Makefile.global`), `libpq.so` and the static helper libraries, so that `make USE_PGXS=1 PG_CONFIG=/opt/kingres/bin/pg_config` builds a third-party extension. `/opt/kingres/bin/pg_config` itself is in the main package. |
 | `kingres-cdc` | `kingres-pg<N>-cdc` | The runner for change data capture from MySQL, MariaDB, SQL Server, Oracle and Db2, with its own Java 21 runtime and the SQL Server and MariaDB JDBC drivers ([[Change Data Capture]]). |
 
+- Since 0.5.3 `kingres-cdc` ships a package record, so the server, the Servers page and `kingres-cli server packages` list it; in the alert `packageSetDiffers` a difference in it is information only, as for JIT.
 - Every optional package needs the main package of **exactly the same version** and the same PostgreSQL major. Install a version as a set, for example `apt-get install ./kingres_*.deb ./kingres-plpython_*.deb` or `dnf install ./*.rpm`.
 - The optional packages never restart the service. The **RPM main package restarts the service once** after an upgrade (`%posttrans`), and it restarts a service that had failed; it leaves the host's service alone when it is installed into another root.
 - The main Debian package refuses to stay beside a `kingres-cdc` of another version.
