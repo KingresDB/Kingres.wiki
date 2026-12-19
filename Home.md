@@ -18,8 +18,8 @@ KingresDB is derived from PostgreSQL. It is not PostgreSQL and is not endorsed b
 **What 0.5.4 changes** (the fourth patch release of the 0.5 line, 2026-12-19; the notes are on [[Release Notes]]). **It has a short Breaking list**: a change data capture source whose host name resolves to a refused address is refused again whenever a runner logs in, and IPv4 addresses inside Teredo or the local-use NAT64 prefix are judged as the address they carry (see [[Upgrades]]).
 
 - **Help beside every page of the console** (the Help button and the `h` key), **a step that blocks an action taken where the action waits** ("Turn on ... now", with a confirmation), and **a fresher look**. See [[Web Console]].
-- **Go 1.27.5** for every Go program (four findings of the Go standard library), the fixes of a third and a fourth review of the whole system (pull requests 95 and 96), and `PATCH /backup/settings` that can repair a stored settings document.
-- REST contract 0.59.0 (only descriptions corrected); no migration and no extension script changes. See [[Upgrades]].
+- **Go 1.27.5** for every Go program (four findings of the Go standard library), the fixes of a third and a fourth review of the whole system (pull requests 95 and 96), the items that review had left open (pull requests 97 and 98: `kingres_shard` 0.14, console fixes, small fixes of the control plane), and `PATCH /backup/settings` that can repair a stored settings document.
+- REST contract 0.59.0 (only descriptions corrected); no migration; `kingres_shard` goes from 0.13 to 0.14 and is updated in every database that has it, the other extensions keep their versions. See [[Upgrades]].
 
 **What 0.5.3 changed** (the third patch release of the 0.5 line, 2026-12-19). **It has no Breaking list**; the Breaking list of 0.5.2 on [[Upgrades]] still applies if you upgrade from 0.5.1 or earlier.
 

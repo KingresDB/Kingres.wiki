@@ -56,6 +56,10 @@ The gate of 0.5.0 follows the owner's rule of 2026-12-12: **no full test and no 
 - **Phase 17.** The tooling is built and has a go-ahead gate; **no benchmark, chaos or failover campaign was run**, so there is no performance figure ([[Benchmark and Chaos Tooling]]).
 - **Not run:** the upgrade path 0.4.1 to 0.5.0 on kind, and the Go tests of the control plane on Windows.
 
+## The checks of 0.5.4
+
+0.5.4 follows the same rule: only what a change touches is tested. For `kingres_shard` 0.14 the checks were: a build with `-Werror` on both PostgreSQL majors; the regress suite (28 of 28) and 15 TAP files on both majors; the update from 0.13 to 0.14 gives the same catalog as a fresh install of 0.14; and the new TAP test `t/384`, which fails on the 0.13 function and passes on 0.14. The rest is carried over from earlier records.
+
 
 ## Fuzzing and generated comparison
 
