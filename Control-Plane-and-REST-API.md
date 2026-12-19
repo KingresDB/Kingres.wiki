@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.3 (2026-12-19, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.4 (2026-12-19, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,14 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.4
+
+- **Contract 0.59.0, unchanged** (398 operations on 312 paths): only descriptions were corrected ([[REST API Reference]]).
+- **Backup settings.** A stored settings document that no longer validates answers 422 `backup_setting_conflict` on `GET` and `PATCH /backup/settings`; the `PATCH` of an operator is laid over the whole document and the result is validated, so it can repair a value that is out of range or two values that disagree (a document with an unknown name or a wrong type stays refused and is not written).
+- **Addresses.** The address of a Debezium source is checked whenever a runner gets its login; live transfers and S3 endpoints read an IPv4 address inside `64:ff9b:1::/48` or Teredo as the address it carries; the rule of GitHub release downloads also refuses `64:ff9b:1::/48`; guesses of the setup token through the state of a new node count per IPv6 /64.
+- **Requests.** A NUL byte or text that is not UTF-8 in a path or query value is 400 `validation_failed`; `POST /cdc/release` checks its limits before it starts a task.
+- **Scheduler and upgrade store.** A gated job that is started again waits for its pass still running; the store reserves the space of a package of unknown size.
 
 ## New in 0.5.3
 
