@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.4 (2026-12-19, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.5 (2026-12-20, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,10 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.5
+
+- **Contract 0.60.0, additive** (398 operations on 312 paths): `StoredSecretKind` lists `cdc-source` and `LiveTransferIncomingTable.keyColumns` is new and optional ([[REST API Reference]]). `GET /cdc/servers` answers `[]` for a server without runners or drivers; `listDatabases` leaves out the private databases of the service; an incoming live transfer is refused before the start when the distribution column is not part of the key (422 `preflight_failed`); `kingres_shard.serializable_across_groups` is a cluster-only parameter in the configuration API (the server and server group levels are refused with `config_level_not_allowed`).
 
 ## New in 0.5.4
 
