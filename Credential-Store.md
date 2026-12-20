@@ -39,6 +39,8 @@ To move from the default key file to your own: put a key file that holds the old
 
 `kingres-cli secret list` and `secret show <id>` (and the tab "Stored secrets" of the Security page) show the kind, the owner, the audience, the active and staged generation, a random version, who changed it and when, when it was last used, and the state on every server: `ok`, `behind`, `missing`, `unreadable`, `bindingMismatch`, `staged` or `unreachable`. No answer shows a secret.
 
+The audience decides which servers are listed: every server for an LDAP or a backup secret, and only the servers that host an instance of the map group for the login of a transfer connection, the replication password of a transfer and the login of a mirror source (`cdc-source`). In a cluster of three servers whose map group runs on two, those secrets therefore show two servers; that is expected, not a missing server.
+
 - `secret discard <id>` drops a staged generation that was not activated.
 - `secret rekey <server>` moves one server to a new root key (a task); a crash in the middle leaves both keys and the next run finishes.
 - `secret confirm-rotated <id> [--server <id>]` clears the reminder of a removed server.

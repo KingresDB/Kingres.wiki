@@ -210,7 +210,7 @@ Plans and runs the move of buckets between servers and keeps the reports of earl
 
 ## Security
 
-Tabs: Roles (with the cluster roles and the memberships), Access, Network access (the host-based rules), Certificate authority, Stored secrets and the Audit log. Stored secrets lists the sealed secrets of the credential store, among them the connections of mirrors and transfers (never their values); see [[Credential Store]] and [[Security Model]].
+Tabs: Roles (with the cluster roles and the memberships), Access, Network access (the host-based rules), Certificate authority, Stored secrets and the Audit log. Stored secrets lists the sealed secrets of the credential store, among them the connections of mirrors and transfers (never their values). A secret of a mirror or a transfer is listed on the servers of the map group only, because only they keep it (they can become the manager leader, which runs mirrors and transfers); the page says so under the list. A backup secret is on every server. See [[Credential Store]] and [[Security Model]].
 
 ![Roles](images/console/security-roles.png)
 
