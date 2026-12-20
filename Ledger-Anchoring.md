@@ -52,7 +52,7 @@ The standalone verifier re-checks anchors from the auditor's own inputs (`kingre
 ## Not built, and not proven
 
 - In release 0.2.0 the check `anchors` of a ledger verification and a scheduled audit of the publication are not built; in release 0.2.1, they are, as the server's own look at its evidence and not as the independent check. The verifier's own `anchors` command is built and checks evidence from the auditor's inputs.
-- RFC 3161 and OpenTimestamps were tested against local fakes only (the runs against real authorities are phase 18, task 2: not done). The "anchored" outcome of OpenTimestamps through the Bitcoin header source could not be shown through the wiring without a library change; the claim path is tested up to `claimed`, and a calendar's answer without a header source stays `submitted`.
+- RFC 3161 was tested against a local fake only. OpenTimestamps was tested against local fakes and, in phase 18 task 2 (built in 0.4.0), by a recorded run against the public calendars (`kingres-ots-run`, submitted on 2026-12-06 and confirmed in Bitcoin block 978980). The "anchored" outcome of OpenTimestamps through the Bitcoin header source could not be shown through the wiring without a library change; the claim path is tested up to `claimed`, and a calendar's answer without a header source stays `submitted`.
 - Not in the first release: the anchor probe from another server (phase 7 step 24).
 - After a restore of the system database the way back to signing is an operator's decision and forks the logs against a mirror ([[Ledger Signing and Publication]]).
 
