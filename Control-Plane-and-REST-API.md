@@ -14,7 +14,7 @@ State that belongs to the control plane (tasks, cluster settings, server groups,
 
 ## Status
 
-The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.5 (2026-12-20, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
+The control plane is part of the first release, 0.1.0, published on 2026-11-28, and of every release since; the current one is 0.5.6 (2026-12-21, [[Release Notes]]). It covers setup, servers, databases and tables, roles and grants, network access, rebalance and drain, high availability (standbys, failover, switchover of the map group, escrow of the CA key), the ledger operations, configuration from the console, distributed schemas, the table lifecycle and the export and import of tables and databases. It passes its integration suite on PostgreSQL 18 and 19. For the state of each phase see [[Status and Roadmap]].
 
 ## Running it
 
@@ -83,6 +83,13 @@ POST /api/v1/auth/login        {"username":"alice","password":"s3cret","issueTok
 GET  /api/v1/rebalance
 POST /api/v1/servers/{serverId}/failover   (body: {"mode":"hard","dryRun":true})
 ```
+
+## New in 0.5.6
+
+- **Contract 0.61.0, additive** (399 operations on 313 paths): the operation `repairRestoredTableLedger` (`POST /databases/{db}/schemas/{schema}/tables/{table}/ledger/repair-restored`, `kingres_admin`; issue 105), `FailoverPlan.warnings` (a two-server cluster says so; issue 111), `BackupOverview.runReadiness` (issue 114), and the problem codes `backup_archive_waiting` and `mirror_targets_database` ([[REST API Reference]]).
+- **Rebalance.** The plan, the preview, the `needed` check, the automatic mode and the drain balance each sharded database on its own over the servers (issue 110); `movesTotal` of a report is done + failed + skipped ([[Rebalancing]]).
+- **Backup.** `POST /backup/runs` answers 409 `backup_archive_waiting` between `backup enable` and the restart of the instances, a scheduled time is skipped with that reason, and the overview shows `runReadiness` (issue 114). `backup enable` also works on a single server without the internal API (issue 108).
+- **Other.** `dropDatabase` is refused with 409 `mirror_targets_database` while a mirror of change data capture targets the database, in any state of the mirror; `listDatabases` and `getDatabase` fill `ledgerSummary` (issue 106); a session takes a new atomic visibility mode at its next transaction (issue 101); the survivor of a two-server cluster says why it refuses a failover (issue 111); a standby member that the primary rejects is reported as rejected (issue 113); `--wait` follows a task through a short 503 (issue 109).
 
 ## New in 0.5.5
 
